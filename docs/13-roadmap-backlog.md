@@ -26,12 +26,13 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - [ ] Dependabot, PR template, issue templates active
 
 **S0-02 — Backend project init** · deps: S0-01
-- [ ] Spring Boot 4.1 / Java 25 / Gradle Kotlin DSL with version catalog in `backend/`, package `dev.leadlens`
-- [ ] Deps: web, validation, data-jpa, flyway, postgres, security, actuator, micrometer-prometheus, springdoc, spring-modulith (core, jpa events, test, docs), spring-ai ollama, jobrunr boot-4 starter, hibernate-spatial, hibernate-vector, jsoup, crawler-commons, libphonenumber; test: testcontainers postgresql, wiremock, assertj
-- [ ] Empty module packages with `package-info.java` (`@ApplicationModule`); `ModularityTests` green
-- [ ] `test` vs `integrationTest` tasks (JUnit tag `integration`), Spotless, JaCoCo, `exportOpenApi` task
-- [ ] `application.yml` with profiles `dev`, `test`, `docker`; LLM profile map as in doc 04
-- [ ] `scripts/claude-setup.sh` works in a fresh Ubuntu container
+- [x] Spring Boot 4.1 / Java 25 / Gradle Kotlin DSL with version catalog in `backend/`, package `dev.leadlens`
+- [x] Deps: web, validation, data-jpa, flyway, postgres, security, actuator, micrometer-prometheus, springdoc, spring-modulith (core, jpa events, test, docs), spring-ai ollama, jobrunr boot-4 starter, hibernate-spatial, hibernate-vector, jsoup, crawler-commons, libphonenumber; test: testcontainers postgresql, wiremock, assertj
+  *(Modulith events use the **JDBC** event publication registry, not the JPA one: it creates its own table, as docs 02/07 describe, and works with `ddl-auto=validate`. It still joins JPA transactions.)*
+- [x] Empty module packages with `package-info.java` (`@ApplicationModule`); `ModularityTests` green
+- [x] `test` vs `integrationTest` tasks (JUnit tag `integration`), Spotless, JaCoCo, `exportOpenApi` task
+- [x] `application.yml` with profiles `dev`, `test`, `docker`; LLM profile map as in doc 04
+- [x] `scripts/claude-setup.sh` works in a fresh Ubuntu container
 
 **S0-03 — Frontend project init** · deps: S0-01
 - [ ] Angular 22 workspace in `frontend/` (standalone, zoneless, SCSS, routing), Angular Material M3 theme with light/dark
