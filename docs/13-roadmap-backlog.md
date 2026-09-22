@@ -1,0 +1,101 @@
+# 13 — Roadmap & Backlog
+
+Assumption: part-time, **~10–12 h/week** alongside a full-time job, with Claude Code doing most of the typing.
+Each phase ends with a tagged release and a README/screenshot update (portfolio).
+
+```mermaid
+gantt
+  dateFormat YYYY-MM-DD
+  axisFormat %d.%m
+  section Phase 0 Foundation
+  S0 setup, CI, auth, schema, LLM gateway :p0, 2026-09-28, 7d
+  section Phase 1 MVP (v0.1)
+  Campaigns, OSM, crawler, extraction, leads UI, map :p1, after p0, 28d
+  section Phase 2 Intelligence (v0.2)
+  Jobsuche, taxonomy, embeddings, ER, scoring, dashboard :p2, after p1, 21d
+  section Phase 3 Product (v1.0)
+  CRM-lite, export, compliance, observability, e2e, extras :p3, after p2, 28d
+```
+
+Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick the ACs when they are done.
+
+## Phase 0 — Foundation (v0.0)
+**S0-01 — Repo & CI skeleton** · deps: none
+- [ ] GitHub repo with this starter pack, branch protection on `main`
+- [ ] `ci.yml` jobs run (backend/frontend jobs skip gracefully until the folders have code)
+- [ ] Dependabot, PR template, issue templates active
+
+**S0-02 — Backend project init** · deps: S0-01
+- [ ] Spring Boot 4.1 / Java 25 / Gradle Kotlin DSL with version catalog in `backend/`, package `dev.leadlens`
+- [ ] Deps: web, validation, data-jpa, flyway, postgres, security, actuator, micrometer-prometheus, springdoc, spring-modulith (core, jpa events, test, docs), spring-ai ollama, jobrunr boot-4 starter, hibernate-spatial, hibernate-vector, jsoup, crawler-commons, libphonenumber; test: testcontainers postgresql, wiremock, assertj
+- [ ] Empty module packages with `package-info.java` (`@ApplicationModule`); `ModularityTests` green
+- [ ] `test` vs `integrationTest` tasks (JUnit tag `integration`), Spotless, JaCoCo, `exportOpenApi` task
+- [ ] `application.yml` with profiles `dev`, `test`, `docker`; LLM profile map as in doc 04
+- [ ] `scripts/claude-setup.sh` works in a fresh Ubuntu container
+
+**S0-03 — Frontend project init** · deps: S0-01
+- [ ] Angular 22 workspace in `frontend/` (standalone, zoneless, SCSS, routing), Angular Material M3 theme with light/dark
+- [ ] ESLint + Prettier, Vitest, Playwright skeleton, `proxy.conf.json`, `gen:api` script
+- [ ] App shell: toolbar, side nav (Dashboard, Campaigns, Leads, Review, Settings), footer attribution
+
+**S0-04 — Local infrastructure** · deps: S0-01
+- [ ] `infra/docker-compose.yml` up. The DB has extensions postgis, vector, pg_trgm and unaccent (verified by an integration test)
+- [ ] Backup container writes a dump. The restore command is tested once and documented
+
+**S0-05 — Authentication** · deps: S0-02, S0-03
+- [ ] Session login with admin user from env (bcrypt); `/auth/me`; CSRF cookie repo; 401 → Angular redirects to login
+- [ ] Actuator health is public, everything else requires auth
+
+**S0-06 — Baseline schema** · deps: S0-02, S0-04
+- [ ] Flyway migrations implement doc 07 DDL. An integration test migrates an empty Testcontainers DB successfully
+
+**S0-07 — LLM gateway** · deps: S0-02
+- [ ] `LlmGateway` with Spring AI Ollama, profile-based model selection, timeout 120 s, logging to `llm_call`
+- [ ] `FakeChatModel`/`FakeEmbeddingModel` for tests; `/api/v1/system/llm` shows health + models
+- [ ] Manual check on the PC: `qwen3:4b` answers through the gateway, `ollama ps` shows 100 % GPU
+
+## Phase 1 — MVP (v0.1)
+**S1-01 — Campaign API** · deps: S0-06 — CRUD per doc 10; region types ADMIN_AREA and RADIUS; validation; tests. Ships `regions-de.geojson` (16 Bundesländer, simplified to ~1 km tolerance), generated once from OSM admin boundaries (`admin_level=4`) by `scripts/gen-regions.sh` (Overpass + `ogr2ogr`/mapshaper) and committed
+**S1-02 — Campaign wizard UI (basic)** · deps: S1-01, S0-03 — steps keyword, region, sources, and save; list page
+**S1-03 — PoliteHttpClient** · deps: S0-02 — per-host rate limit, robots.txt cache (24 h), UA, retries, metrics; unit tests with WireMock (429 + Retry-After, robots disallow)
+**S1-04 — Overpass connector** · deps: S1-03, S1-01
+- [ ] Ships `osm-tag-catalog.json` (~150 business-relevant tag=value pairs with German/English descriptions: `office=*`, `shop=*`, `craft=*`, `industrial=*`, `building=warehouse|industrial|commercial`, `amenity` subset), curated by hand + taginfo, committed
+- [ ] Builds the query from approved OSM_TAG + SEED keywords and the campaign region; stores raw documents; skips unchanged ones by hash
+- [ ] WireMock test with a recorded Overpass response (fixture in `src/test/resources/fixtures/overpass/`)
+**S1-05 — OSM → organization** · deps: S1-04, S0-06 — maps tags (`name`, `addr:*`, `website`, `phone`, `operator`) to a candidate; ER rules 1–2; location with geom; provenance rows
+**S1-06 — Website crawler** · deps: S1-03, S1-05 — per doc 08 §2; enqueued for new domains; clean_text; tests with a local fixture site
+**S1-07 — Rule extractors** · deps: S0-02 — all extractors of doc 09 §1, ≥ 30 unit test cases incl. obfuscated emails and multiple managing directors. Ships `plz-de.csv` (PLZ → city → Bundesland), generated from OSM `boundary=postal_code` by `scripts/gen-plz.sh` and committed (ODbL attribution)
+**S1-08 — LLM extraction + eval** · deps: S0-07, S1-06, S1-07
+- [ ] `ExtractedOrganization` via structured output, validation + hallucination guard, provenance with evidence
+- [ ] `src/eval/golden/`: 20 real Impressum pages (saved HTML, anonymisation not needed for business data) + expected JSON; `./gradlew extractionEval` prints a field-accuracy table
+- [ ] Accuracy ≥ 85 % on name/address/register (the 90 % target applies at v1.0)
+**S1-09 — Leads list + organization profile UI** · deps: S1-05, S0-03 — table, filters (text, category placeholder, city), profile page with provenance icons (temporary score = 0)
+**S1-10 — Map view** · deps: S1-09 — Leaflet, OSM tiles, clustering, click marker → profile
+**S1-11 — Keyword expansion** · deps: S0-07, S1-02 — LLM suggestions + approval chips in the wizard; OSM tags only from the catalog
+**Release v0.1:** a "warehouse" + NRW campaign run produces a list and a map from OSM + websites.
+
+## Phase 2 — Intelligence (v0.2)
+**S2-01 — Jobsuche connector + JOB_POSTING signals** · deps: S1-03, S1-05
+**S2-02 — Staffing agency detection** · deps: S2-01 — keyword list + LLM flag; excluded from intent signals; ≥ 10 test cases
+**S2-03 — Taxonomy + categorization + WZ** · deps: S0-07, S1-02 — propose/edit taxonomy in the wizard, classify job, review queue for unclassified. Ships `wz2008-divisions.json` (88 divisions, code + German + English label, from the Destatis WZ 2008 classification)
+**S2-04 — Embeddings + semantic search** · deps: S0-07 — EmbeddingJob, HNSW index, `similarTo` and semantic `q` in the leads API, "similar companies" in the profile
+**S2-05 — Entity resolution complete** · deps: S1-05, S2-04 — rules 3–5, merge operation, review UI; duplicate-rate test on a fixture set
+**S2-06 — Scoring** · deps: S2-01, S2-03 — per doc 09 §7, breakdown tooltip, nightly rescoring
+**S2-07 — Dashboard** · deps: S2-06 — KPIs and charts per doc 11
+**S2-08 — Scheduling** · deps: S1-01 — per-campaign cron as JobRunr recurring job; run history UI
+**S2-09 — Geocoding** · deps: S1-03 — Nominatim at 1 rps, only for locations without geom
+**S2-10 — CSV import** · deps: S1-05 — upload, column mapping UI, source label, runs through the same pipeline
+**Release v0.2**
+
+## Phase 3 — Product (v1.0)
+**S3-01 — Lead status + activities** · **S3-02 — CSV export (with suppression)** · **S3-03 — Suppression list** ·
+**S3-04 — Retention job** · **S3-05 — Subject requests (export/delete)** ·
+**S3-06 — Observability** (Prometheus/Grafana profile, dashboard JSON committed in `infra/observability/`, custom metrics) ·
+**S3-07 — Containerised app + e2e** (bootBuildImage, nginx image, GHCR push, Playwright flows, fake LLM profile) ·
+**S3-08 — Legal templates** (`docs/legal/lia.md`, `art14-notice.md`, `ropa.md`) ·
+**S3-09 — Wikidata connector** · **S3-10 — Google Places connector (optional, place_id only)** · **S3-11 — German UI translation** ·
+**S3-12 — Portfolio polish** (README screenshots/GIF, architecture diagram, blog-style write-up in `docs/case-study.md`)
+**Release v1.0:** success criteria of doc 01 are met.
+
+## Icebox (after v1.0, ideas only)
+Multi-user with Keycloak · Playwright-rendered crawling at scale · self-hosted Nominatim · change detection on websites → NEW_LOCATION signals · Outlook add-in to log contacts (reuses the owner's Outlook integration experience).

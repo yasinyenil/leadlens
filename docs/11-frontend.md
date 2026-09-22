@@ -1,0 +1,42 @@
+# 11 — Frontend (Angular 22)
+
+## Principles
+Standalone components · zoneless change detection · signals (`signal`, `computed`, `resource`/`httpResource` for reads) ·
+`OnPush` everywhere · typed reactive forms · generated API client only · Angular Material (M3 theme, light/dark) · lazy-loaded feature routes.
+State: a small signal-based store service per feature (`LeadsStore`) instead of NgRx (ADR-0006).
+
+## Structure
+```
+frontend/src/app/
+  api/                      # generated (openapi-generator typescript-angular) — do not edit
+  core/                     # auth guard, http interceptors (error → snackbar), layout shell
+  shared/ui/                # score-badge, status-chip, empty-state, confirm-dialog, map (Leaflet wrapper)
+  features/
+    dashboard/              # KPIs, leads per status (funnel), new leads per day, source health
+    campaigns/              # list, create/edit wizard (keyword → approve expansion → region → sources → taxonomy → schedule)
+    leads/                  # table (sort/filter/paginate), map view toggle, bulk status, CSV export
+    organization/           # profile: overview, locations map, persons, contacts, signals timeline, provenance, activity
+    review/                 # merge candidates, unclassified orgs
+    imports/                # CSV upload + column mapping
+    settings/               # suppressions, subject requests, LLM status
+  app.routes.ts, app.config.ts
+```
+
+## Screens and key interactions
+| Screen | Must have |
+|---|---|
+| Login | Username/password, error state |
+| Dashboard | 4 KPI tiles (leads total, new 7d, qualified, avg score), funnel by status, line chart new leads/day, table of last runs with status |
+| Campaign wizard | 5 steps. Step 2 shows LLM suggestions as chips (approve/reject/add). Step 3 region: Bundesland select **or** map click + radius slider |
+| Leads | Material table: name, category, city, score (badge + tooltip breakdown), signals icon, status. Filters in a side panel. Toggle to map (clustered markers coloured by score) |
+| Organization | Header with score and status dropdown. Tabs as listed above. Every field shows a small source icon (hover: source + date + evidence quote). "Similar companies" list |
+| Review | Side-by-side comparison of two orgs with the match reasons, buttons Merge / Keep apart |
+| Settings | Suppression list CRUD, subject request form, LLM health card |
+
+Footer: OSM/BA attribution. UI language: English (i18n-ready with `$localize`; German translation in Phase 3).
+
+## Dev proxy
+`proxy.conf.json`: `/api` → `http://localhost:8080` (secure false, changeOrigin true). In production nginx does the same, so everything stays same-origin and cookies + XSRF work without CORS.
+
+## Scripts (`package.json`)
+`start` (ng serve --proxy-config), `build`, `test` (vitest), `lint`, `e2e` (playwright), `gen:api` (openapi-generator-cli from `../api/openapi.yaml` into `src/app/api`).

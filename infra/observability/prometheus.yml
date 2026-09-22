@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: leadlens-backend
+    metrics_path: /actuator/prometheus
+    static_configs:
+      # backend in IDE on the host, or the 'backend' container in the app profile
+      - targets: ["host.docker.internal:8080"]

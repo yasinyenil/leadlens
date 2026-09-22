@@ -1,0 +1,177 @@
+# 07 — Data Model
+
+Schema `leadlens`. IDs are `uuid` (UUIDv7 generated in Java, which keeps them time-ordered and index-friendly).
+Timestamps are `timestamptz`, and every table has `created_at` and `updated_at`.
+Extensions: `postgis`, `vector`, `pg_trgm`, `unaccent` (created by `infra/postgres/init/01-extensions.sql`).
+
+## ER overview
+```mermaid
+erDiagram
+  campaign ||--o{ campaign_keyword : has
+  campaign ||--o{ taxonomy_category : defines
+  campaign ||--o{ source_run : triggers
+  source_run ||--o{ raw_document : fetched
+  raw_document ||--o{ field_provenance : "evidence for"
+  organization ||--o{ location : has
+  organization ||--o{ person : employs
+  organization ||--o{ contact_point : has
+  organization ||--o{ signal : shows
+  organization ||--o{ organization_alias : "known as"
+  organization ||--o{ organization_category : classified
+  taxonomy_category ||--o{ organization_category : ""
+  campaign ||--o{ lead : produces
+  organization ||--o{ lead : "is"
+  lead ||--o{ lead_activity : has
+```
+
+## Tables (reference DDL — implemented as Flyway migrations)
+```sql
+-- Campaigns -----------------------------------------------------------------
+create table campaign (
+  id uuid primary key,
+  name text not null,
+  description text,
+  region_type text not null check (region_type in ('ADMIN_AREA','RADIUS','POLYGON')),
+  region_code text,                       -- e.g. 'DE-NW' (ISO 3166-2) when ADMIN_AREA
+  region_center geography(Point,4326),    -- when RADIUS
+  region_radius_km int,
+  region_polygon geography(Polygon,4326), -- resolved polygon for all types (used in queries)
+  sources text[] not null,                -- {'OSM','JOBSUCHE','WEBSITE','CSV','PLACES'}
+  schedule_cron text,                     -- null = manual only
+  scoring_weights jsonb not null default '{}',
+  status text not null default 'ACTIVE' check (status in ('ACTIVE','PAUSED','ARCHIVED')),
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create table campaign_keyword (
+  id uuid primary key, campaign_id uuid not null references campaign on delete cascade,
+  term text not null, language text not null default 'de',
+  kind text not null check (kind in ('SEED','EXPANDED','OSM_TAG','NEGATIVE')),
+  approved boolean not null default false,  -- LLM-expanded terms need user approval
+  unique (campaign_id, term, kind)
+);
+create table taxonomy_category (
+  id uuid primary key, campaign_id uuid not null references campaign on delete cascade,
+  code text not null, label text not null, description text not null, -- description is fed to the LLM
+  unique (campaign_id, code)
+);
+
+-- Collection ----------------------------------------------------------------
+create table source_run (
+  id uuid primary key, campaign_id uuid references campaign on delete set null,
+  source text not null, status text not null check (status in ('RUNNING','SUCCEEDED','FAILED','PARTIAL')),
+  started_at timestamptz not null, finished_at timestamptz,
+  stats jsonb not null default '{}',      -- {fetched, new, unchanged, errors}
+  error text
+);
+create table raw_document (
+  id uuid primary key, source_run_id uuid references source_run on delete set null,
+  source text not null, external_id text,  -- osm 'node/123', jobsuche refnr, url
+  url text, content_type text not null,     -- 'application/json' | 'text/html' | 'text/csv'
+  content text not null,                    -- raw payload (pruned after 90 days)
+  clean_text text,                          -- extracted main text for LLM
+  content_hash text not null,               -- sha256, skip unchanged
+  fetched_at timestamptz not null,
+  processing_status text not null default 'PENDING'
+    check (processing_status in ('PENDING','RULES_DONE','LLM_DONE','SKIPPED','FAILED')),
+  unique (source, external_id, content_hash)
+);
+
+-- Organizations -------------------------------------------------------------
+create table organization (
+  id uuid primary key,
+  name text not null, name_normalized text not null,   -- lowercased, legal form stripped, unaccented
+  legal_form text,                                      -- GmbH, GmbH & Co. KG, AG, UG, e.K., ...
+  register_court text, register_number text,            -- e.g. 'Amtsgericht Krefeld', 'HRB 12345'
+  vat_id text,                                          -- DE123456789
+  domain text,                                          -- registrable domain, lowercased
+  wz_code text,                                         -- WZ 2008 division, e.g. '52' (Lagerei)
+  employee_range text check (employee_range in ('1-9','10-49','50-249','250-999','1000+')),
+  description text,                                     -- LLM summary, max 300 chars
+  embedding vector(768),                                -- nomic-embed-text of name+description+categories
+  merged_into uuid references organization,             -- set when merged (soft merge, keeps history)
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create unique index ux_org_register on organization (register_court, register_number) where register_number is not null and merged_into is null;
+create unique index ux_org_domain on organization (domain) where domain is not null and merged_into is null;
+create index ix_org_name_trgm on organization using gin (name_normalized gin_trgm_ops);
+create index ix_org_embedding on organization using hnsw (embedding vector_cosine_ops);
+
+create table organization_alias (organization_id uuid references organization on delete cascade, alias text not null, source text not null, primary key (organization_id, alias));
+create table organization_category (
+  organization_id uuid references organization on delete cascade,
+  category_id uuid references taxonomy_category on delete cascade,
+  confidence real not null check (confidence between 0 and 1),
+  primary key (organization_id, category_id)
+);
+create table location (
+  id uuid primary key, organization_id uuid not null references organization on delete cascade,
+  kind text not null check (kind in ('HQ','BRANCH','WAREHOUSE','UNKNOWN')),
+  street text, postal_code text, city text, country_code char(2) not null default 'DE',
+  geom geography(Point,4326), geocode_source text,      -- 'OSM','NOMINATIM'
+  osm_id text
+);
+create index ix_location_geom on location using gist (geom);
+
+create table person (             -- business role data only (see 12-compliance)
+  id uuid primary key, organization_id uuid not null references organization on delete cascade,
+  full_name text not null, role text,                   -- 'Geschäftsführer', 'Head of Logistics'
+  linkedin_url text,                                    -- entered manually only
+  last_confirmed_at timestamptz not null
+);
+create table contact_point (
+  id uuid primary key, organization_id uuid not null references organization on delete cascade,
+  person_id uuid references person on delete cascade,
+  type text not null check (type in ('PHONE','EMAIL','WEBSITE','FAX','FORM_URL')),
+  value text not null,                                  -- phone in E.164
+  is_generic boolean not null default true,             -- info@, zentrale: true
+  unique (organization_id, type, value)
+);
+create table signal (
+  id uuid primary key, organization_id uuid not null references organization on delete cascade,
+  type text not null check (type in ('JOB_POSTING','NEW_LOCATION','WEBSITE_CHANGE','MANUAL')),
+  title text not null, url text, occurred_at timestamptz not null, payload jsonb not null default '{}',
+  external_id text, unique (type, external_id)
+);
+create table field_provenance (   -- which document proved which field
+  id uuid primary key, entity_type text not null, entity_id uuid not null, field text not null,
+  raw_document_id uuid references raw_document on delete set null, method text not null check (method in ('RULE','LLM','MANUAL','SOURCE_FIELD')),
+  confidence real, observed_at timestamptz not null
+);
+create index ix_prov_entity on field_provenance (entity_type, entity_id);
+
+-- Leads ---------------------------------------------------------------------
+create table lead (
+  id uuid primary key, campaign_id uuid not null references campaign on delete cascade,
+  organization_id uuid not null references organization on delete cascade,
+  score int not null check (score between 0 and 100), score_breakdown jsonb not null,
+  status text not null default 'NEW' check (status in ('NEW','QUALIFIED','CONTACTED','WON','LOST','DISQUALIFIED')),
+  first_seen_at timestamptz not null, last_scored_at timestamptz not null,
+  unique (campaign_id, organization_id)
+);
+create table lead_activity (
+  id uuid primary key, lead_id uuid not null references lead on delete cascade,
+  type text not null check (type in ('NOTE','STATUS_CHANGE','CALL','MEETING','EXPORT')), body text, created_at timestamptz not null default now()
+);
+
+-- Compliance & ops ------------------------------------------------------------
+create table suppression_entry (   -- never collect / show / export these
+  id uuid primary key, kind text not null check (kind in ('DOMAIN','EMAIL','PHONE','ORG_REGISTER','PERSON_NAME_ORG')),
+  value_hash text not null unique, reason text not null, created_at timestamptz not null default now()
+);
+create table llm_call (
+  id uuid primary key, purpose text not null, model text not null, prompt_version text not null,
+  input_tokens int, output_tokens int, latency_ms int not null, success boolean not null,
+  validation_errors jsonb, raw_document_id uuid, created_at timestamptz not null default now()
+);
+create table audit_event (id uuid primary key, actor text not null, action text not null, target text, details jsonb, created_at timestamptz not null default now());
+```
+JobRunr and the Spring Modulith event publication registry create their own tables (let their auto-init run; both use the same DB).
+
+## Retention (implemented by `compliance.RetentionJob`, daily)
+| Data | Rule |
+|---|---|
+| `raw_document.content` | Set to empty string after 90 days (keep hash + metadata) |
+| `person` | Delete if `last_confirmed_at` > 12 months and no lead activity in 12 months |
+| `signal` | Delete JOB_POSTING signals older than 18 months |
+| `llm_call` | Delete after 180 days |
+| Suppressed values | Matching rows are deleted immediately when an entry is added and blocked on insert afterwards |

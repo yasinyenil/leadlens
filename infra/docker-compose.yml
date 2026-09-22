@@ -1,0 +1,84 @@
+name: leadlens
+
+services:
+  postgres:
+    build: ./postgres
+    image: leadlens/postgres:17
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      TZ: Europe/Berlin
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "work_mem=16MB", "-c", "max_connections=50"]
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits: { memory: 1536m }
+
+  backup:
+    image: leadlens/postgres:17
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      TZ: Europe/Berlin
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    volumes:
+      - ./postgres/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  backend:
+    profiles: ["app"]
+    image: ghcr.io/${GITHUB_OWNER:-owner}/leadlens-backend:latest
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-leadlens}
+      LEADLENS_OLLAMA_BASE_URL: http://host.docker.internal:11434
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["8080:8080", "8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 2g }
+
+  frontend:
+    profiles: ["app"]
+    image: ghcr.io/${GITHUB_OWNER:-owner}/leadlens-frontend:latest
+    restart: unless-stopped
+    ports: ["80:80"]
+    depends_on: [backend]
+
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    ports: ["9090:9090"]
+
+  grafana:
+    profiles: ["observability"]
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes: [grafanadata:/var/lib/grafana]
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  pgdata:
+  promdata:
+  grafanadata:

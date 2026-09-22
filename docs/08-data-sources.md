@@ -1,0 +1,67 @@
+# 08 — Data Sources
+
+Every connector implements `collection.spi.SourceConnector`:
+```java
+public interface SourceConnector {
+    SourceType type();
+    Stream<RawDocumentDraft> fetch(CampaignRunContext ctx);  // lazily fetched, stored in batches of 100
+}
+```
+All HTTP goes through `PoliteHttpClient`: identifying UA `LeadLensBot/1.0 (+mailto:${LEADLENS_CRAWLER_CONTACT_EMAIL})`,
+per-host token bucket, retry with exponential backoff on 429/5xx (max 3), honours `Retry-After`, robots.txt for websites.
+
+## Source matrix
+| # | Source | Phase | What we get | Access | Limits we enforce | Legal status |
+|---|---|---|---|---|---|---|
+| 1 | **OpenStreetMap – Overpass API** | 1 | Named POIs/buildings/offices: name, tags, address, coords, website, phone | Public, no key | 1 query at a time, `[timeout:180]`, ≤ 50 queries/day, split big regions into Kreise | ODbL: allowed, requires attribution "© OpenStreetMap contributors"; derived DB = share-alike only if published |
+| 2 | **Company websites** | 1 | Impressum (legal name, address, register no., VAT ID, managing directors, phone, email), about text, careers | HTTP | robots.txt, 1 req / 5 s per host, ≤ 5 pages/domain/run, re-crawl ≥ 30 days | Publicly required info (§5 DDG Impressum). Collected for B2B research. GDPR applies to persons (12) |
+| 3 | **Bundesagentur für Arbeit – Jobsuche API** | 2 | Job postings: employer, title, place, coords, date, refnr → intent signals | REST, public client key `X-API-Key: jobboerse-jobsuche` (documented by bund.dev/bundesAPI) | 1 req/s, `size=100`, `veroeffentlichtseit=30` | Public job-board data. Employer names are business data |
+| 4 | **CSV import** | 1 | Lists the user legitimately has (trade-fair exhibitor lists, association members, own CRM exports) | Upload | 10 MB/file | User is responsible for the list's origin. Import asks for the source label |
+| 5 | **Manual entry** | 1 | Any field, including LinkedIn URL | UI | — | — |
+| 6 | **Nominatim** (geocoding only) | 1 | Coordinates for addresses without coords | Public | **1 req/s**, results cached forever in `location.geom` | OSMF usage policy: allowed at this volume with UA + caching |
+| 7 | **Wikidata SPARQL** | 3 | Larger companies: industry, employees, website, HQ | Public | 1 query at a time | CC0 |
+| 8 | **Google Places API (New)** | 3, optional | Discovery of businesses + website URL | API key, billing account with a quota cap | Daily quota cap set in Cloud Console (e.g. 300 requests/day) | Google ToS: only `place_id` may be stored long-term. We store `place_id`, then crawl the website ourselves (ADR-0008) |
+
+### Excluded sources (enforced by CLAUDE.md "do not" list)
+| Source | Why | What to do instead |
+|---|---|---|
+| LinkedIn / Xing | ToS forbids automated collection; account bans; personal data | Manual research; paste profile URL into `person.linkedin_url` |
+| Google Maps / Search scraping | ToS | Places API (source 8) |
+| Indeed, StepStone | ToS forbids scraping | BA Jobsuche covers most German postings |
+| handelsregister.de | No API; strict rate limit (≈60 req/h) and ToS | Register number comes from the Impressum; the user can check the register manually |
+
+## 1. Overpass details
+Endpoint: `https://overpass-api.de/api/interpreter` (POST `data=`).
+Keyword → OSM tags mapping comes from `campaign_keyword` rows of kind `OSM_TAG`. They are suggested by the LLM from a built-in
+list of known tags (`osm-tag-catalog.json`, shipped with the app) and approved by the user. Example for "warehouse":
+```
+[out:json][timeout:180];
+area["ISO3166-2"="DE-NW"]["admin_level"="4"]->.r;
+(
+  nwr["building"="warehouse"]["name"](area.r);
+  nwr["industrial"~"warehouse|logistics"](area.r);
+  nwr["office"="logistics"](area.r);
+  nwr["shop"="wholesale"](area.r);
+  nwr["name"~"Logistik|Lager|Spedition|Fulfillment",i]["office"](area.r);
+);
+out center tags;
+```
+Rules: a name regex is always combined with a primary tag (`office`, `shop`, `craft`, `industrial`, `building`) because a bare name regex over a whole Bundesland times out.
+`external_id` = `node/123` / `way/456`. One raw document is created per element. Unchanged elements are skipped by `content_hash`.
+
+## 2. Website crawler details
+1. Seed URL: `website`/`contact:website` from OSM, from the Jobsuche employer site, the CSV, or Places.
+2. Fetch `/`, then follow at most 4 same-domain links whose text or href matches (case-insensitive):
+   `impressum|imprint|legal-notice` (priority 1), `kontakt|contact` (2), `über-uns|ueber-uns|about|unternehmen` (3), `karriere|jobs|career` (4).
+3. Static fetch with jsoup. If the main text is shorter than 300 characters **and** the domain is flagged `needs_js`, Playwright renders the page (off by default).
+4. Store raw HTML + `clean_text` (boilerplate removed: nav, footer, cookie banners except Impressum content).
+
+## 3. Jobsuche details
+`GET https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs?was={term}&wo={city|Bundesland}&umkreis={km}&angebotsart=1&veroeffentlichtseit=30&page={n}&size=100`
+Header `X-API-Key: jobboerse-jobsuche`. Relevant fields: `refnr`, `titel`, `arbeitgeber`, `arbeitsort{plz,ort,strasse,koordinaten}`, `aktuelleVeroeffentlichungsdatum`.
+- Each posting → `raw_document` (JSON) → organization candidate (employer) + `signal(JOB_POSTING)` with `external_id=refnr`.
+- **Staffing agencies**: postings from Personaldienstleister (keyword list + LLM check "is this a staffing agency?") are flagged `is_staffing_agency` and do **not** create an intent signal for the agency itself.
+- The API is unofficial but publicly documented. If it changes, the connector fails gracefully (`source_run.status=FAILED`) and the other sources continue.
+
+## Attribution in the UI
+The footer and exports show: "Contains data © OpenStreetMap contributors (ODbL) · Job data: Bundesagentur für Arbeit".

@@ -1,0 +1,31 @@
+# 10 — REST API (v1)
+
+Base `/api/v1`, JSON, session cookie auth, CSRF header `X-XSRF-TOKEN` on mutations.
+Errors use RFC 9457 `application/problem+json`. Lists use `?cursor=&limit=` (default 50, max 200) and return `{items, nextCursor}`.
+The contract is `api/openapi.yaml`, generated from code by springdoc and committed.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/auth/login` · `/auth/logout` · GET `/auth/me` | Session |
+| GET/POST | `/campaigns` | List / create |
+| GET/PATCH/DELETE | `/campaigns/{id}` | Read / update / archive |
+| POST | `/campaigns/{id}/keywords:expand` | LLM keyword + OSM tag suggestions |
+| PUT | `/campaigns/{id}/keywords` | Save approved keywords |
+| POST | `/campaigns/{id}/taxonomy:propose` · PUT `/campaigns/{id}/taxonomy` | Taxonomy |
+| POST | `/campaigns/{id}/runs` | Trigger a run now (returns runId) |
+| GET | `/campaigns/{id}/runs` · `/runs/{runId}` | Run history, stats |
+| GET | `/campaigns/{id}/leads` | Leads: filters `status, minScore, category, q (full text), near=lat,lon&radiusKm, similarTo={orgId}, hasSignal` sort `score|firstSeen` |
+| GET | `/campaigns/{id}/leads.csv` | Export (applies suppression, logs `EXPORT` activity) |
+| GET | `/campaigns/{id}/map` | GeoJSON FeatureCollection (lightweight) |
+| GET | `/campaigns/{id}/stats` | KPIs for the dashboard |
+| PATCH | `/leads/{id}` | Status change |
+| POST | `/leads/{id}/activities` | Notes/calls |
+| GET | `/organizations/{id}` | Full profile incl. locations, persons, contacts, signals, provenance, score breakdown |
+| PATCH | `/organizations/{id}` | Manual corrections (source MANUAL) |
+| POST | `/organizations` | Manual create |
+| GET | `/review/merge-candidates` · POST `/review/merge-candidates/{id}:merge|:reject` | ER review queue |
+| GET | `/review/unclassified` | Categorization review |
+| POST | `/imports/csv` (multipart) · GET `/imports/{id}` | CSV import with column mapping |
+| GET/POST/DELETE | `/compliance/suppressions` | Suppression list |
+| POST | `/compliance/subject-requests` | `{type: EXPORT|DELETE, name, organizationId?, email?}` → export JSON or delete |
+| GET | `/system/llm` | Current profile, models, Ollama health, avg latency |

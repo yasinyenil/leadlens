@@ -1,0 +1,95 @@
+# 09 — Processing Pipeline
+
+Guiding principle: **rules first, LLM second, human last.** With 4 GB VRAM the LLM is the bottleneck,
+so it only does work that deterministic code cannot do.
+
+```mermaid
+flowchart LR
+  A[raw_document] --> B[Clean text<br/>jsoup + boilerplate removal]
+  B --> C[Rule extractors<br/>phone, email, HRB, VAT, PLZ+city, legal form]
+  C --> D{Enough for a<br/>candidate?}
+  D -- "OSM/Jobsuche JSON:<br/>yes (structured)" --> F
+  D -- "Website text:<br/>needs LLM" --> E[LLM structured extraction<br/>qwen3:4b, temp 0, JSON schema]
+  E --> V[Validate + self-correct<br/>max 2 retries]
+  V --> F[OrganizationCandidate]
+  F --> G[Entity resolution]
+  G --> H[Categorize<br/>taxonomy + WZ]
+  H --> I[Embed<br/>nomic-embed-text]
+  I --> J[Score per campaign]
+```
+
+## 1. Rule extractors (`extraction.rules`)
+| Extractor | Method |
+|---|---|
+| Phone | libphonenumber `findNumbers(text, "DE")` → E.164 |
+| Email | RFC-lite regex + de-obfuscation (`[at]`, `(at)`, ` at `) |
+| Register | `(HRB|HRA|GnR|PR|VR)\s*\d+\s*[A-Z]?` + court `Amtsgericht\s+[\wäöüß\- ]+` |
+| VAT ID | `DE\s?\d{9}` |
+| Address | PLZ + city regex `\b\d{5}\s+[A-ZÄÖÜ][\wäöüß\-. ]+` near a street line |
+| Legal form | Dictionary: GmbH, GmbH & Co. KG, AG, SE, KG, OHG, UG (haftungsbeschränkt), e.K., GbR, eG, e.V. |
+| Managing directors | Pattern `Geschäftsführer(in)?:?\s*(.+)` / `Vertreten durch` (split on `,` `und` `&`). The LLM confirms these |
+
+## 2. LLM extraction (`extraction.llm`)
+- `LlmGateway.extract(ExtractionRequest)` → Spring AI `ChatClient...entity(ExtractedOrganization.class)` with Ollama options
+  `temperature=0`, `num_ctx=8192`, `think=false`, format = the JSON schema of the record. Spring AI 2.0 self-correcting structured output retries validation failures (max 2).
+- Input: `clean_text` truncated to 6,000 characters (Impressum section first) **plus** the rule results as hints.
+- Prompts live in `src/main/resources/prompts/*.st` (StringTemplate), versioned as `extract-org@v1`, and the version is logged in `llm_call.prompt_version`.
+
+```java
+public record ExtractedOrganization(
+    String legalName, String legalForm,
+    Address address, String registerCourt, String registerNumber, String vatId,
+    List<ExtractedPerson> managingDirectors,      // name + role only
+    List<String> phones, List<String> emails,
+    String shortDescription,                      // <= 300 chars, German or English as on the page
+    String employeeRangeGuess,                    // one of the enum values or null
+    boolean isStaffingAgency,
+    Map<String, String> evidence                  // field -> short quote from the text (for provenance/UI)
+) {}
+```
+**Validation (in Java, not trusted to the LLM):** register number format, VAT ID checksum, PLZ exists in `plz-de.csv`, every email/phone must literally occur in the source text (hallucination guard). If a field fails, it is dropped and a `validation_errors` entry is logged.
+
+## 3. Keyword expansion (`campaign`)
+The seed "warehouse" goes to the LLM (prompt `expand-keywords@v1`), which returns ≤ 15 German/English synonyms (Lager, Lagerhalle, Logistikzentrum, Kontraktlogistik, Fulfillment, 3PL, …),
+≤ 8 OSM tags chosen **only from** `osm-tag-catalog.json`, and ≤ 5 negative terms (e.g. "Lagerfeuer"). Everything is stored with `approved=false`.
+The user approves the terms in the UI, and only approved terms are used.
+
+## 4. Taxonomy & categorization
+- On campaign creation the LLM proposes 5–10 categories with descriptions (prompt `propose-taxonomy@v1`). The user edits and saves them.
+- Classification prompt `classify@v1`: input = org name, description, OSM tags, job titles, plus the category list. Output = `[{code, confidence}]` (max 2), chosen from the list only, plus a WZ 2008 division (2-digit, chosen from `wz2008-divisions.json`).
+- Confidence < 0.5 → category `UNCLASSIFIED`. These organizations appear in a review queue in the UI.
+
+## 5. Entity resolution (`organization.internal.matching`)
+Normalisation: lowercase, `unaccent`, strip legal forms and punctuation, `&`→`und`, collapse whitespace.
+Matching in order. The first rule that hits wins:
+
+| # | Rule | Action |
+|---|---|---|
+| 1 | Same `register_court` + `register_number` | merge |
+| 2 | Same registrable domain (via `InternetDomainName.topPrivateDomain`, excluding free-mail/hosting domains) | merge |
+| 3 | Same E.164 phone (non-generic hotline list excluded) **and** name trigram similarity ≥ 0.5 | merge |
+| 4 | Name similarity ≥ 0.85 **and** any location within 200 m | merge |
+| 5 | Name similarity ≥ 0.7 **and** same city, or embedding cosine ≥ 0.92 | candidate pair → **review queue** (UI: merge / keep apart) |
+| — | otherwise | new organization |
+
+A merge keeps the older ID, points `merged_into` of the other record to it, moves children (locations, contacts, signals, provenance) over, and adds the old name as an alias.
+Field conflicts are resolved by source priority: MANUAL > WEBSITE(Impressum) > PLACES > OSM > JOBSUCHE > CSV. Within the same source the newer observation wins.
+
+## 6. Embeddings & semantic search
+Text = `name + description + category labels + top 5 job titles`, embedded with `nomic-embed-text` (prefix `search_document: `). Queries are embedded with the prefix `search_query: `.
+Uses: "similar companies" (kNN on HNSW index), semantic filter in search, and match rule 5.
+
+## 7. Scoring (`scoring`)
+`score = fit (0–60) + intent (0–40)`. Weights can be edited per campaign in `campaign.scoring_weights`. Defaults:
+
+| Component | Points | Rule |
+|---|---|---|
+| Category fit | 0–30 | top category confidence × 30 (0 if UNCLASSIFIED or disqualified category) |
+| Region | 0–15 | inside region: 15. Within +25 km buffer: 7 |
+| Size | 0–15 | by `employee_range` vs campaign target (default: 10–249 → 15, 250+ → 10, 1–9 → 5, unknown → 5) |
+| Job postings | 0–25 | 1 relevant posting in 30 days: 15, 3 or more: 25 (staffing agencies excluded) |
+| New location / expansion | 0–10 | NEW_LOCATION signal within 90 days |
+| Reachability | 0–5 | has phone or contact form |
+
+`score_breakdown` stores each component, and the UI explains every score.
+Recalculation happens on `OrganizationUpserted`/`SignalDetected` and nightly for all active campaigns (signals age out).

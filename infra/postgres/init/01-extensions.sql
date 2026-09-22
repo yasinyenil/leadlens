@@ -1,0 +1,6 @@
+-- Runs once on first container start (empty volume).
+CREATE SCHEMA IF NOT EXISTS leadlens;
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS unaccent;

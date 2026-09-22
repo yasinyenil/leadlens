@@ -1,0 +1,84 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * *"   # nightly e2e
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    if: hashFiles('backend/gradlew') != '' && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew check integrationTest jacocoTestReport --no-daemon
+      - name: API contract is up to date
+        run: |
+          ./gradlew exportOpenApi --no-daemon
+          git diff --exit-code ../api/openapi.yaml || (echo "::error::api/openapi.yaml is stale. Run ./gradlew exportOpenApi and commit." && exit 1)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: backend-reports, path: backend/build/reports }
+
+  frontend:
+    if: hashFiles('frontend/package-lock.json') != '' && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('backend/gradlew') != '' && hashFiles('frontend/Dockerfile') != ''  # enabled once S3-07 adds frontend/Dockerfile
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Backend image (Buildpacks)
+        working-directory: backend
+        run: |
+          IMG=ghcr.io/${{ github.repository_owner }}/leadlens-backend
+          ./gradlew bootBuildImage --imageName=$IMG:${{ github.sha }} --no-daemon
+          docker tag $IMG:${{ github.sha }} $IMG:latest
+          docker push $IMG:${{ github.sha }} && docker push $IMG:latest
+      - name: Frontend image (nginx)
+        run: |
+          IMG=ghcr.io/${{ github.repository_owner }}/leadlens-frontend
+          docker build -t $IMG:${{ github.sha }} -t $IMG:latest frontend
+          docker push $IMG:${{ github.sha }} && docker push $IMG:latest
+
+  e2e:
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && hashFiles('frontend/e2e') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env && echo "LEADLENS_LLM_PROFILE=fake" >> .env
+      - run: docker compose -f infra/docker-compose.yml --profile app up -d --wait
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium && npm run e2e

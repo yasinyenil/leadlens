@@ -1,0 +1,91 @@
+# 02 — Architecture
+
+Style: **modular monolith** (Spring Modulith) + Angular SPA + PostgreSQL + native Ollama.
+See ADR-0001 for why this is not built as microservices.
+
+## C4 level 1 — System context
+```mermaid
+flowchart LR
+  U[Operator<br/>browser] -->|HTTPS| LL[LeadLens]
+  LL -->|Overpass QL| OSM[(OpenStreetMap<br/>Overpass API)]
+  LL -->|REST| BA[(BA Jobsuche API)]
+  LL -->|HTTP, robots.txt| WEB[(Company websites)]
+  LL -->|geocode 1 rps| NOM[(Nominatim)]
+  LL -.->|optional, Phase 3| GP[(Google Places API)]
+  LL -->|localhost:11434| OL[Ollama<br/>local LLM on GPU]
+```
+
+## C4 level 2 — Containers
+```mermaid
+flowchart TB
+  subgraph PC[Developer PC — Windows 11 + WSL2 + Docker Desktop]
+    FE[Angular 22 SPA<br/>nginx :80 / ng serve :4200]
+    BE[Spring Boot 4.1 app :8080<br/>REST + JobRunr workers<br/>JobRunr dashboard :8000]
+    DB[(PostgreSQL 17<br/>PostGIS + pgvector + pg_trgm :5432)]
+    OL[Ollama native :11434<br/>qwen3:4b + nomic-embed-text]
+    PR[Prometheus :9090]
+    GR[Grafana :3000]
+  end
+  FE -->|/api/v1 JSON, session cookie| BE
+  BE -->|JDBC / JPA| DB
+  BE -->|Spring AI| OL
+  PR -->|/actuator/prometheus| BE
+  GR --> PR
+```
+Ollama runs **natively on Windows** (not in Docker) so it has direct access to the GTX 1650 without GPU passthrough setup.
+Containers reach it through `host.docker.internal:11434`.
+
+## Backend modules (Spring Modulith, package root `dev.leadlens`)
+| Module | Responsibility | Publishes events | Listens to |
+|---|---|---|---|
+| `campaign` | Campaigns, keyword expansion, region, schedule, taxonomy | `CampaignRunRequested` | — |
+| `collection` | Source connectors, polite HTTP, raw document storage | `RawDocumentStored` | `CampaignRunRequested` |
+| `extraction` | HTML→text, rule extractors, `LlmGateway`, categorization, embeddings | `OrganizationCandidateExtracted` | `RawDocumentStored` |
+| `organization` | Organizations, locations, persons, contacts, signals, entity resolution, geocoding | `OrganizationUpserted`, `SignalDetected` | `OrganizationCandidateExtracted` |
+| `scoring` | Fit + intent scoring per campaign | `LeadScored` | `OrganizationUpserted`, `SignalDetected` |
+| `lead` | Lead status, notes, export, search API | — | `LeadScored` |
+| `compliance` | Suppression list, retention jobs, subject requests, audit | — | all "stored" events (suppression check) |
+| `shared` | `PoliteHttpClient`, geo utils, time, IDs, error handling | — | — |
+
+Events are persisted by Spring Modulith's **Event Publication Registry** (JDBC table), so if the app
+crashes in the middle of a pipeline, the unfinished work is picked up again on restart.
+This is the transactional outbox pattern with no extra infrastructure.
+
+## Data flow (one campaign run)
+```mermaid
+sequenceDiagram
+  participant S as JobRunr scheduler
+  participant C as collection
+  participant X as extraction
+  participant O as organization
+  participant SC as scoring
+  S->>C: CampaignRunRequested(campaignId)
+  C->>C: Overpass / Jobsuche / CSV → raw_document (dedup by content_hash)
+  C-->>X: RawDocumentStored
+  X->>X: rules first (regex: phone, email, HRB, VAT ID, PLZ)
+  X->>X: LLM structured output → ExtractedOrganization (validated)
+  X-->>O: OrganizationCandidateExtracted
+  O->>O: entity resolution → merge or create; geocode; enqueue website crawl
+  O-->>SC: OrganizationUpserted / SignalDetected
+  SC->>SC: score = fit(0-60) + intent(0-40)
+```
+Website crawling is a second loop: `organization` enqueues a `WebsiteCrawlJob` for each new domain.
+The crawl stores `raw_document`s (source `WEBSITE`), and those documents run through the same extraction path.
+
+## Job execution (JobRunr)
+| Queue / job | Concurrency | Notes |
+|---|---|---|
+| `CampaignRunJob` (recurring, cron per campaign) | 1 per campaign | Fans out connector jobs |
+| `OverpassQueryJob` | 1 | Overpass fair use |
+| `JobsucheFetchJob` | 1 | 1 request/s |
+| `WebsiteCrawlJob` | 4 | per-host limit 1 request/5 s enforced by `PoliteHttpClient` |
+| `LlmExtractionJob` | **1** | Only one model fits in 4 GB VRAM. Jobs are batched by model. |
+| `EmbeddingJob` | 1 | Runs after the extraction batch (model swap) |
+| `RetentionJob` (daily 03:30) | 1 | compliance |
+| `BackupJob` | — | `backup` container runs pg_dump daily |
+
+## Cross-cutting
+- **Security:** Spring Security session login (single admin user from env), CSRF cookie + Angular XSRF header, CORS disabled (same origin via proxy). ADR-0009.
+- **Errors:** RFC 9457 ProblemDetail; global `@RestControllerAdvice`.
+- **Observability:** Actuator, Micrometer → Prometheus → Grafana; custom metrics `leadlens_llm_latency_seconds`, `leadlens_documents_total{source}`, `leadlens_leads_total{campaign}`. Structured JSON logs (Boot's built-in structured logging, ECS format).
+- **Config:** `application.yml` + profiles `dev`, `test`, `docker`; secrets only from env/.env.
