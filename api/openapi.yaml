@@ -1,0 +1,9 @@
+openapi: 3.1.0
+info:
+  description: Keyword-driven B2B lead intelligence. See docs/10-api.md.
+  title: LeadLens API
+  version: v1
+servers:
+- url: /
+paths: {}
+components: {}

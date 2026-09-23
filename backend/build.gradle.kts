@@ -1,0 +1,110 @@
+// Gradle Kotlin DSL build (≈ a .csproj plus the `dotnet` CLI targets, but written as code).
+plugins {
+    java
+    jacoco
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spotless)
+}
+
+group = "dev.leadlens"
+
+version = "0.0.1-SNAPSHOT"
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+
+repositories { mavenCentral() }
+
+dependencies {
+    // BOMs pin the versions of whole library families (≈ importing a shared Directory.Packages.props).
+    implementation(platform(libs.spring.boot.bom))
+    implementation(platform(libs.spring.modulith.bom))
+    implementation(platform(libs.spring.ai.bom))
+
+    implementation(libs.spring.boot.starter.webmvc)
+    implementation(libs.spring.boot.starter.validation)
+    implementation(libs.spring.boot.starter.data.jpa)
+    implementation(libs.spring.boot.starter.flyway)
+    implementation(libs.spring.boot.starter.security)
+    implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.flyway.postgresql)
+    implementation(libs.micrometer.prometheus)
+    implementation(libs.hibernate.spatial)
+    implementation(libs.hibernate.vector)
+    implementation(libs.springdoc.webmvc.ui)
+    implementation(libs.spring.modulith.starter.core)
+    implementation(libs.spring.modulith.starter.jdbc)
+    implementation(libs.spring.ai.starter.ollama)
+    implementation(libs.jobrunr.starter)
+    implementation(libs.jsoup)
+    implementation(libs.crawler.commons)
+    implementation(libs.libphonenumber)
+    runtimeOnly(libs.postgresql)
+
+    testImplementation(libs.spring.boot.starter.test)
+    testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(libs.spring.boot.starter.security.test)
+    testImplementation(libs.spring.boot.testcontainers)
+    testImplementation(libs.spring.modulith.starter.test)
+    testImplementation(libs.spring.modulith.docs)
+    testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.wiremock)
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+// ---- Tests -----------------------------------------------------------------
+// Unit tests (`test`) run everywhere. Integration tests are tagged "integration" (Testcontainers,
+// needs Docker). The "openapi" tag is only used by `exportOpenApi`.
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    testLogging { events("failed", "skipped") }
+    jvmArgs("--enable-native-access=ALL-UNNAMED") // JNA (Testcontainers) on Java 25
+}
+
+tasks.test { useJUnitPlatform { excludeTags("integration", "openapi") } }
+
+tasks.register<Test>("integrationTest") {
+    description = "Runs integration tests (JUnit tag 'integration', needs Docker)."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags("integration")
+        excludeTags("openapi")
+    }
+    shouldRunAfter(tasks.test)
+}
+
+val openApiFile = layout.projectDirectory.file("../api/openapi.yaml").asFile.absolutePath
+
+tasks.register<Test>("exportOpenApi") {
+    description = "Boots the app against Testcontainers and writes api/openapi.yaml (ADR-0011)."
+    group = "documentation"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("openapi") }
+    systemProperty("leadlens.openapi.output", openApiFile)
+    outputs.file(openApiFile)
+    outputs.upToDateWhen { false }
+    extensions.configure<JacocoTaskExtension> { isEnabled = false }
+}
+
+// ---- Coverage (gate is added in Phase 2, see docs/06) ------------------------
+jacoco { toolVersion = libs.versions.jacoco.get() }
+
+tasks.jacocoTestReport {
+    // Unit + integration coverage. Runs after integrationTest when both are requested (CI) without forcing it.
+    mustRunAfter("integrationTest")
+    executionData.setFrom(
+        fileTree(layout.buildDirectory.dir("jacoco")).include("test.exec", "integrationTest.exec"))
+    reports { xml.required = true }
+}
+
+// ---- Formatting --------------------------------------------------------------
+spotless {
+    java {
+        target("src/**/*.java")
+        palantirJavaFormat(libs.versions.palantir.java.format.get())
+        formatAnnotations()
+    }
+}

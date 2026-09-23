@@ -1,0 +1,114 @@
+# Shared configuration. Profile documents follow below the `---` separators (≈ appsettings.{Environment}.json).
+# Secrets come only from environment variables or the repo-root .env file (docs/02, cross-cutting).
+spring:
+  application:
+    name: leadlens
+  profiles:
+    default: dev
+  datasource:
+    hikari:
+      # All LeadLens tables live in schema `leadlens` (docs/07). `public` stays on the path because the
+      # extensions (postgis, vector, pg_trgm, unaccent) may be installed there.
+      connection-init-sql: set search_path to leadlens, public
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # the schema is owned by Flyway, never by Hibernate
+    properties:
+      hibernate.default_schema: leadlens
+  flyway:
+    schemas: leadlens
+    default-schema: leadlens
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: true           # event_publication table (outbox), see docs/02
+  ai:
+    ollama:
+      base-url: ${LEADLENS_OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        pull-model-strategy: never
+      # Model names come from the active LLM profile below (docs/04). An unknown profile fails at startup.
+      chat:
+        model: ${leadlens.llm.profiles.${leadlens.llm.profile}.chat-model}
+      embedding:
+        model: ${leadlens.llm.profiles.${leadlens.llm.profile}.embedding-model}
+
+leadlens:
+  llm:
+    profile: ${LEADLENS_LLM_PROFILE:small}
+    # The embedding dimension (768) is fixed in the schema: every profile must use nomic-embed-text.
+    profiles:
+      tiny:                       # CPU only
+        chat-model: "qwen3:1.7b"
+        embedding-model: nomic-embed-text
+      small:                      # GTX 1650, 4 GB VRAM (default)
+        chat-model: "qwen3:4b"
+        embedding-model: nomic-embed-text
+      medium:                     # 8-12 GB VRAM
+        chat-model: "qwen3:8b"
+        embedding-model: nomic-embed-text
+      large:                      # 16 GB+ VRAM
+        chat-model: "qwen3:14b"
+        embedding-model: nomic-embed-text
+      fake:                       # CI / e2e / cloud sessions; S0-07 swaps in FakeChatModel/FakeEmbeddingModel
+        chat-model: fake
+        embedding-model: fake
+
+jobrunr:
+  background-job-server:
+    enabled: true
+  dashboard:
+    enabled: true
+    port: 8000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+
+springdoc:
+  writer-with-order-by-keys: true   # deterministic api/openapi.yaml (CI diffs it)
+  default-produces-media-type: application/json
+
+---
+# Daily development: backend in the IDE / bootRun, Postgres from infra/docker-compose.yml.
+spring:
+  config:
+    activate:
+      on-profile: dev
+    # Reads the repo-root .env (KEY=value is valid .properties syntax), so bootRun needs no extra plugin.
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${POSTGRES_DB:leadlens}
+    username: ${POSTGRES_USER:leadlens}
+    password: ${POSTGRES_PASSWORD:}
+
+---
+# Automated tests. The datasource is provided by Testcontainers (@ServiceConnection).
+spring:
+  config:
+    activate:
+      on-profile: test
+jobrunr:
+  background-job-server:
+    enabled: false
+  dashboard:
+    enabled: false
+
+---
+# Containerised app (compose profile `app`). Compose sets SPRING_DATASOURCE_URL and LEADLENS_OLLAMA_BASE_URL.
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: jdbc:postgresql://postgres:5432/${POSTGRES_DB:leadlens}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+logging:
+  structured:
+    format:
+      console: ecs
