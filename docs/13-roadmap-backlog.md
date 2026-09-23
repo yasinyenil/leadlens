@@ -51,7 +51,12 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - [ ] Actuator health is public, everything else requires auth
 
 **S0-06 — Baseline schema** · deps: S0-02, S0-04
-- [ ] Flyway migrations implement doc 07 DDL. An integration test migrates an empty Testcontainers DB successfully
+- [x] Flyway migrations implement doc 07 DDL. An integration test migrates an empty Testcontainers DB successfully
+  *(`BaselineSchemaIT`, 8 tests. Additions to the doc-07 DDL, all recorded in doc 07: `created_at`/`updated_at` with a
+  trigger, `organization.search_vector` for the full-text `q` filter, FK indexes, and `nulls not distinct` on the
+  `raw_document` dedup key. Ships `dev.leadlens.shared.Uuids` (UUIDv7), since the JDK has no v7 generator. Tables that
+  docs 09/10 need but doc 07 never defined — merge candidates, CSV imports, campaign runs — stay with their own
+  stories: S2-05, S2-10.)*
 
 **S0-07 — LLM gateway** · deps: S0-02
 - [ ] `LlmGateway` with Spring AI Ollama, profile-based model selection, timeout 120 s, logging to `llm_call`

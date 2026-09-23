@@ -1,8 +1,17 @@
 # 07 — Data Model
 
-Schema `leadlens`. IDs are `uuid` (UUIDv7 generated in Java, which keeps them time-ordered and index-friendly).
-Timestamps are `timestamptz`, and every table has `created_at` and `updated_at`.
-Extensions: `postgis`, `vector`, `pg_trgm`, `unaccent` (created by `infra/postgres/init/01-extensions.sql`).
+Schema `leadlens`. IDs are `uuid` (UUIDv7 generated in Java by `dev.leadlens.shared.Uuids`, which keeps them
+time-ordered and index-friendly).
+Timestamps are `timestamptz`. Every table has `created_at`; tables whose rows change also have `updated_at`, which is
+maintained by the `set_updated_at()` trigger (append-only tables — `organization_alias`, `field_provenance`,
+`lead_activity`, `suppression_entry`, `llm_call`, `audit_event` — only have `created_at`).
+Extensions: `postgis`, `vector`, `pg_trgm`, `unaccent` (created in schema `public` by
+`infra/postgres/init/01-extensions.sql`; the application runs with `search_path = leadlens, public`).
+
+The reference DDL below is implemented by `V202609232055__baseline_schema.sql` (S0-06). That migration additionally
+contains: the timestamp columns and triggers described above, indexes on the foreign keys the pipeline joins on, and
+`organization.search_vector` — a `tsvector` column (German dictionary, GIN index `ix_org_search`) generated from
+`name` and `description`, which backs the full-text `q` filter of doc 10.
 
 ## ER overview
 ```mermaid
