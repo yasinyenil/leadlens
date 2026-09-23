@@ -67,9 +67,11 @@ Full-stack demo: `docker compose --profile app --profile observability up -d`.
 | 80 | nginx (app profile) |
 
 ## Backup & restore
-- `backup` service: `pg_dump -Fc` daily at 02:30 into `infra/backups/leadlens-YYYYMMDD.dump`, retaining 7 days.
-- Weekly: the owner copies the newest dump to external storage/cloud drive (manual; documented in `docs/runbooks` later).
-- Restore: `docker compose exec -T postgres pg_restore -U leadlens -d leadlens --clean < infra/backups/<file>.dump`.
+- `backup` service: `pg_dump -Fc` daily at 02:30 into `infra/backups/leadlens-YYYYMMDD-HHMMSS.dump`, retaining 7 days.
+  On demand: `docker compose -f infra/docker-compose.yml run --rm --entrypoint /bin/sh backup /backup.sh once`.
+- Weekly: the owner copies the newest dump to external storage/cloud drive (manual).
+- Restore: `docker compose exec -T postgres pg_restore -U leadlens -d leadlens --clean --if-exists < infra/backups/<file>.dump`.
+- Full procedure, including the verified restore test: [docs/runbooks/backup-restore.md](runbooks/backup-restore.md).
 
 ## Environments
 | Env | Where | Data | Purpose |

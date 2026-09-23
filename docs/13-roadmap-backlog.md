@@ -40,8 +40,11 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - [ ] App shell: toolbar, side nav (Dashboard, Campaigns, Leads, Review, Settings), footer attribution
 
 **S0-04 — Local infrastructure** · deps: S0-01
-- [ ] `infra/docker-compose.yml` up. The DB has extensions postgis, vector, pg_trgm and unaccent (verified by an integration test)
-- [ ] Backup container writes a dump. The restore command is tested once and documented
+- [x] `infra/docker-compose.yml` up. The DB has extensions postgis, vector, pg_trgm and unaccent (verified by an integration test)
+  *(`DatabaseExtensionsIT` also proves they are usable through the app's `search_path`. The init script now pins them to
+  schema `public`; without that they landed in `leadlens` whenever `POSTGRES_USER=leadlens`.)*
+- [x] Backup container writes a dump. The restore command is tested once and documented
+  *(`backup.sh once` takes an on-demand dump; restore verified end to end, see `docs/runbooks/backup-restore.md`.)*
 
 **S0-05 — Authentication** · deps: S0-02, S0-03
 - [ ] Session login with admin user from env (bcrypt); `/auth/me`; CSRF cookie repo; 401 → Angular redirects to login
