@@ -16,7 +16,7 @@ import org.springframework.stereotype.Repository;
  * extraction pipeline never sees it again.
  */
 @Repository
-class RawDocumentStore {
+public class RawDocumentStore {
 
     private final JdbcClient jdbc;
 
@@ -27,13 +27,23 @@ class RawDocumentStore {
     /**
      * @return the id of the stored document, or empty when an identical one was already stored
      */
-    java.util.Optional<UUID> store(UUID sourceRunId, RawDocumentDraft draft) {
+    public java.util.Optional<UUID> store(UUID sourceRunId, RawDocumentDraft draft) {
+        return store(sourceRunId, draft, null);
+    }
+
+    /**
+     * @param cleanText the readable main text of an HTML document (docs/09); null for structured sources, whose
+     *     content is already the extraction input
+     * @return the id of the stored document, or empty when an identical one was already stored
+     */
+    public java.util.Optional<UUID> store(
+            UUID sourceRunId, RawDocumentDraft draft, @org.jspecify.annotations.Nullable String cleanText) {
         UUID id = Uuids.v7();
         int inserted = jdbc.sql("""
                         insert into raw_document (id, source_run_id, source, external_id, url, content_type,
-                                                  content, content_hash, fetched_at, processing_status)
+                                                  content, clean_text, content_hash, fetched_at, processing_status)
                         values (:id, :runId, :source, :externalId, :url, :contentType,
-                                :content, :hash, now(), 'PENDING')
+                                :content, :cleanText, :hash, now(), 'PENDING')
                         on conflict (source, external_id, content_hash) do nothing
                         """)
                 .param("id", id)
@@ -43,6 +53,7 @@ class RawDocumentStore {
                 .param("url", draft.url())
                 .param("contentType", draft.contentType())
                 .param("content", draft.content())
+                .param("cleanText", cleanText)
                 .param("hash", sha256(draft.content()))
                 .update();
         return inserted > 0 ? java.util.Optional.of(id) : java.util.Optional.empty();

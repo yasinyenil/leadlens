@@ -50,6 +50,7 @@ class OverpassConnectorTest {
                 Map.of(),
                 3,
                 Duration.ofSeconds(60),
+                Duration.ofSeconds(30),
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(30));

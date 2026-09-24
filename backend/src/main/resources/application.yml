@@ -52,7 +52,14 @@ leadlens:
       "[overpass-api.de]": 10s
     max-retries: 3
     max-retry-after: 60s
+    max-crawl-delay: 30s          # a robots.txt Crawl-delay is honoured up to here, then capped
     robots-cache-ttl: 24h
+  crawler:
+    # Website crawler (docs/08 §2). Politeness itself lives in leadlens.http above.
+    enabled: true
+    max-pages: 5                    # per domain and run, including the seed page
+    recrawl-after: 30d
+    min-text-length: 300            # below this the page probably needs JavaScript (Playwright, icebox)
   admin:
     # Single operator account (ADR-0009). A blank hash means a random password is generated and logged at startup.
     username: ${LEADLENS_ADMIN_USER:admin}
@@ -116,6 +123,8 @@ spring:
 leadlens:
   llm:
     profile: fake        # Ollama never runs in tests or CI (CLAUDE.md); S0-07 fakes take over
+  crawler:
+    enabled: false       # no test may reach a real company website; the crawler tests drive the job directly
 jobrunr:
   background-job-server:
     enabled: false

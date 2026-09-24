@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 
 /** The {@code source_run} audit row of docs/07: one per source and campaign run, with its statistics. */
 @Repository
-class SourceRunRepository {
+public class SourceRunRepository {
 
     private final JdbcClient jdbc;
 
@@ -17,7 +17,7 @@ class SourceRunRepository {
         this.jdbc = jdbc;
     }
 
-    UUID start(UUID campaignId, SourceType source) {
+    public UUID start(UUID campaignId, SourceType source) {
         UUID id = Uuids.v7();
         jdbc.sql("""
                         insert into source_run (id, campaign_id, source, status, started_at)
@@ -30,7 +30,7 @@ class SourceRunRepository {
         return id;
     }
 
-    void finish(UUID runId, String status, int fetched, int stored, int unchanged, @Nullable String error) {
+    public void finish(UUID runId, String status, int fetched, int stored, int unchanged, @Nullable String error) {
         jdbc.sql("""
                         update source_run
                            set status = :status,

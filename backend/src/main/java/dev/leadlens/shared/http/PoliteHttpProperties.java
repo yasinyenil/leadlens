@@ -15,6 +15,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param hostDelay per-host overrides, e.g. Jobsuche 1 req/s, Nominatim 1 req/s
  * @param maxRetries retries on 429 and 5xx, on top of the first attempt
  * @param maxRetryAfter a Retry-After longer than this is treated as "give up", not as a sleep
+ * @param maxCrawlDelay a robots.txt Crawl-delay is honoured up to this much; beyond it we use this cap
  * @param robotsCacheTtl how long a parsed robots.txt is reused
  */
 @ConfigurationProperties("leadlens.http")
@@ -25,6 +26,7 @@ public record PoliteHttpProperties(
         @DefaultValue Map<String, Duration> hostDelay,
         @DefaultValue("3") int maxRetries,
         @DefaultValue("60s") Duration maxRetryAfter,
+        @DefaultValue("30s") Duration maxCrawlDelay,
         @DefaultValue("24h") Duration robotsCacheTtl,
         @DefaultValue("10s") Duration connectTimeout,
         @DefaultValue("30s") Duration readTimeout) {

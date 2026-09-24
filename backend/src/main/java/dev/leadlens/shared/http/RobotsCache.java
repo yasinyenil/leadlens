@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import org.slf4j.Logger;
@@ -69,6 +70,20 @@ class RobotsCache {
 
         cache.put(origin, new Entry(rules, clock.instant().plus(ttl)));
         return rules;
+    }
+
+    /**
+     * The host's {@code Crawl-delay}, if robots.txt has already been read for it. Deliberately does not fetch: it is
+     * consulted while a request is being sent, and fetching robots.txt there would recurse.
+     */
+    Optional<Duration> crawlDelayIfKnown(URI uri) {
+        Entry cached = cache.get(origin(uri));
+        if (cached == null || cached.isExpired(clock.instant())) {
+            return Optional.empty();
+        }
+        long millis = cached.rules().getCrawlDelay();
+        // crawler-commons reports UNSET_CRAWL_DELAY (Long.MIN_VALUE) when the host does not ask for one.
+        return millis <= 0 ? Optional.empty() : Optional.of(Duration.ofMillis(millis));
     }
 
     private static String origin(URI uri) {

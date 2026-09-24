@@ -114,7 +114,7 @@ public class PoliteHttpClient {
         int attempt = 0;
 
         while (true) {
-            awaitSlot(host);
+            awaitSlot(uri);
             HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                     .timeout(properties.readTimeout())
                     .header("User-Agent", userAgent)
@@ -167,9 +167,22 @@ public class PoliteHttpClient {
         }
     }
 
-    /** Keeps at least {@code delayFor(host)} between two requests to the same host. */
-    private void awaitSlot(String host) {
+    /**
+     * Keeps at least the host delay between two requests to the same host. The delay is the larger of the configured
+     * one and the {@code Crawl-delay} the host asks for in robots.txt: a site may ask us to slow down, never to speed
+     * up. An absurd Crawl-delay is capped, because one line of robots.txt should not park a worker for an hour.
+     */
+    private void awaitSlot(URI uri) {
+        String host = uri.getHost();
         Duration delay = properties.delayFor(host);
+        Duration crawlDelay = robots.crawlDelayIfKnown(uri).orElse(Duration.ZERO);
+        if (crawlDelay.compareTo(properties.maxCrawlDelay()) > 0) {
+            log.info("robots.txt of {} asks for {}, capped at {}", host, crawlDelay, properties.maxCrawlDelay());
+            crawlDelay = properties.maxCrawlDelay();
+        }
+        if (crawlDelay.compareTo(delay) > 0) {
+            delay = crawlDelay;
+        }
         Object lock = hostLocks.computeIfAbsent(host, key -> new Object());
         Duration wait;
         synchronized (lock) {

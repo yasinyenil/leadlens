@@ -102,7 +102,7 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Decisions:* fetching **fails** without `LEADLENS_CRAWLER_CONTACT_EMAIL`, because an anonymous crawler is not
   defensible (docs/08, docs/12). Built on the JDK `HttpClient` instead of `RestClient` (doc 03) for retry and status
   control; gzip/deflate and the response charset are handled explicitly, which German ISO-8859-1 Impressum pages need.
-  robots `Crawl-delay` is parsed but not yet applied — S1-06 should take the larger of it and the configured delay.
+  robots `Crawl-delay` is parsed and, since S1-06, applied: the larger of it and the configured delay wins.
 **S1-04 — Overpass connector** · deps: S1-03, S1-01
 - [x] Ships `osm-tag-catalog.json` (~150 business-relevant tag=value pairs with German/English descriptions: `office=*`, `shop=*`, `craft=*`, `industrial=*`, `building=warehouse|industrial|commercial`, `amenity` subset), curated by hand + taginfo, committed
   *(149 entries across the six primary keys; the query builder silently drops anything not in the catalog, so a
@@ -131,6 +131,21 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   `InternetDomainName`, which doc 09 §5 already prescribes. Test domains use real TLDs, because `.example` is not on the
   public suffix list and would silently yield no domain at all.
 **S1-06 — Website crawler** · deps: S1-03, S1-05 — per doc 08 §2; enqueued for new domains; clean_text; tests with a local fixture site
+- [x] Seed URL from the OSM `website` tag; at most 5 pages per domain: the start page plus the Impressum, contact,
+  about and careers links, chosen by `LinkSelector` from link text *and* href (many sites link the Impressum as `/site/12`)
+- [x] `CleanText` (jsoup): scripts, navigation, cookie banners and footers out — except when the element contains
+  Impressum wording, because the legally required data is very often exactly in the footer. Block elements become
+  lines, which is what the address rules of S1-07 need
+- [x] Enqueued per registrable domain through `collection.WebsiteCrawls`, claimed in one statement in the new
+  `crawled_domain` table so two campaigns finding the same company cannot both crawl it; re-crawl after 30 days
+- [x] `WebsiteCrawlerTest` (8) against a five-page WireMock fixture site in `src/test/resources/fixtures/website/`,
+  `LinkSelectorTest` (8), `CleanTextTest` (6), `WebsiteCrawlServiceTest` (7), `WebsiteCrawlIT` (6)
+- [x] Carry-over from S1-03: robots.txt `Crawl-delay` is now applied — the larger of it and our own delay wins,
+  capped at `leadlens.http.max-crawl-delay` (3 tests)
+- *Decisions:* the crawl is dispatched through a `CrawlDispatcher`, JobRunr in production and inline without a
+  background job server, so no deployment silently queues work nothing executes. `leadlens.crawler.enabled` is false
+  in the test profile: no automated test may reach a real company website. `crawled_domain` is a new table (docs/07)
+  because `raw_document` deduplicates by hash and therefore cannot say when a site was last visited.
 **S1-07 — Rule extractors** · deps: S0-02 — all extractors of doc 09 §1, ≥ 30 unit test cases incl. obfuscated emails and multiple managing directors. Ships `plz-de.csv` (PLZ → city → Bundesland), generated from OSM `boundary=postal_code` by `scripts/gen-plz.sh` and committed (ODbL attribution)
 **S1-08 — LLM extraction + eval** · deps: S0-07, S1-06, S1-07
 - [ ] `ExtractedOrganization` via structured output, validation + hallucination guard, provenance with evidence

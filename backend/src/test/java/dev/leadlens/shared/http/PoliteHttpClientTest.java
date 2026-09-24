@@ -251,6 +251,50 @@ class PoliteHttpClientTest {
                 .isEqualTo(2);
     }
 
+    @Test
+    void get_robotsAsksForALongerCrawlDelay_theSiteWins() {
+        stubRobots("User-agent: *\nAllow: /\nCrawl-delay: 12\n");
+        server.stubFor(get(urlMatching("/page.*"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+        PoliteHttpClient client = client();
+
+        client.get(uri("/page1"));
+        client.get(uri("/page2"));
+
+        // 12 s beats the configured 5 s: robots.txt may ask us to slow down (docs/08, S1-06)
+        assertThat(sleeper.slept).contains(Duration.ofSeconds(12)).doesNotContain(Duration.ofSeconds(5));
+    }
+
+    @Test
+    void get_robotsAsksForAShorterCrawlDelay_ourOwnLimitWins() {
+        stubRobots("User-agent: *\nAllow: /\nCrawl-delay: 1\n");
+        server.stubFor(get(urlMatching("/page.*"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+        PoliteHttpClient client = client();
+
+        client.get(uri("/page1"));
+        client.get(uri("/page2"));
+
+        // robots.txt may never make us faster than our own politeness budget
+        assertThat(sleeper.slept).contains(Duration.ofSeconds(5));
+    }
+
+    @Test
+    void get_robotsAsksForAVeryLongCrawlDelay_isCapped() {
+        stubRobots("User-agent: *\nAllow: /\nCrawl-delay: 120\n");
+        server.stubFor(get(urlMatching("/page.*"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+        PoliteHttpClient client = new PoliteHttpClient(
+                propertiesWithContact("crawler@leadlens.test", Duration.ofSeconds(30)), meters, sleeper, clock);
+
+        client.get(uri("/page1"));
+        client.get(uri("/page2"));
+
+        // crawler-commons already refuses a host asking for more than 300 s, so the cap only has to handle the
+        // range below that: 120 s is a real value some sites publish, and 30 s is what we are willing to hold
+        assertThat(sleeper.slept).contains(Duration.ofSeconds(30)).doesNotContain(Duration.ofSeconds(120));
+    }
+
     // --- helpers ---------------------------------------------------------------
 
     private PoliteHttpClient client() {
@@ -262,6 +306,10 @@ class PoliteHttpClientTest {
     }
 
     private PoliteHttpProperties propertiesWithContact(String contactEmail) {
+        return propertiesWithContact(contactEmail, Duration.ofSeconds(30));
+    }
+
+    private PoliteHttpProperties propertiesWithContact(String contactEmail, Duration maxCrawlDelay) {
         return new PoliteHttpProperties(
                 contactEmail,
                 "LeadLensBot/1.0 (+mailto:{contact})",
@@ -269,6 +317,7 @@ class PoliteHttpClientTest {
                 Map.of(),
                 3,
                 Duration.ofSeconds(60),
+                maxCrawlDelay,
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(30));

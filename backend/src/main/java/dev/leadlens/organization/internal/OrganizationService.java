@@ -1,5 +1,6 @@
 package dev.leadlens.organization.internal;
 
+import dev.leadlens.collection.WebsiteCrawls;
 import dev.leadlens.extraction.OrganizationCandidate;
 import dev.leadlens.organization.OrganizationUpserted;
 import dev.leadlens.shared.Uuids;
@@ -24,16 +25,19 @@ class OrganizationService {
     private final OrganizationRepository organizations;
     private final OrganizationDetailRepository details;
     private final OrganizationResolver resolver;
+    private final WebsiteCrawls websiteCrawls;
     private final ApplicationEventPublisher events;
 
     OrganizationService(
             OrganizationRepository organizations,
             OrganizationDetailRepository details,
             OrganizationResolver resolver,
+            WebsiteCrawls websiteCrawls,
             ApplicationEventPublisher events) {
         this.organizations = organizations;
         this.details = details;
         this.resolver = resolver;
+        this.websiteCrawls = websiteCrawls;
         this.events = events;
     }
 
@@ -62,6 +66,12 @@ class OrganizationService {
         candidate.aliases().forEach(alias -> details.addAlias(organizationId, alias, "OSM"));
         writeLocation(candidate, organizationId);
         writeContacts(candidate, organizationId);
+
+        if (candidate.website() != null) {
+            // The Impressum behind this URL is where the legal name, the register entry and the managing directors
+            // come from (docs/08 §2). Asking on every sighting is safe: a recently crawled domain is ignored.
+            websiteCrawls.enqueue(organizationId, campaignId, candidate.website());
+        }
 
         // No personal data in the log: the company name is business data, but nothing else goes in (CLAUDE.md).
         log.debug("{} organization {} from {}", created ? "Created" : "Updated", organizationId, candidate.osmId());

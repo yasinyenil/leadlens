@@ -85,6 +85,16 @@ create table raw_document (
     check (processing_status in ('PENDING','RULES_DONE','LLM_DONE','SKIPPED','FAILED')),
   unique (source, external_id, content_hash)
 );
+-- S1-06: the website crawler's per-domain ledger. raw_document cannot answer "when did we last visit this
+-- company?", because an unchanged page is deduplicated by hash and stores no row at all.
+create table crawled_domain (
+  domain text primary key,                  -- registrable domain, lowercased (eTLD+1)
+  seed_url text not null,
+  last_crawled_at timestamptz,              -- null while the first crawl is still queued
+  last_status text not null check (last_status in ('PENDING','SUCCEEDED','FAILED')),
+  pages_stored int not null default 0,
+  error text
+);
 
 -- Organizations -------------------------------------------------------------
 create table organization (
