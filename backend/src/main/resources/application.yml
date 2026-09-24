@@ -42,6 +42,17 @@ spring:
         model: ${leadlens.llm.profiles.${leadlens.llm.profile}.embedding-model}
 
 leadlens:
+  http:
+    # Politeness (docs/08). The contact address is mandatory: fetching fails without it.
+    contact-email: ${LEADLENS_CRAWLER_CONTACT_EMAIL:}
+    default-delay: 5s               # company websites: 1 request / 5 s per host
+    host-delay:
+      "[rest.arbeitsagentur.de]": 1s
+      "[nominatim.openstreetmap.org]": 1s
+      "[overpass-api.de]": 10s
+    max-retries: 3
+    max-retry-after: 60s
+    robots-cache-ttl: 24h
   admin:
     # Single operator account (ADR-0009). A blank hash means a random password is generated and logged at startup.
     username: ${LEADLENS_ADMIN_USER:admin}

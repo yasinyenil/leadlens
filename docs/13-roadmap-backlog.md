@@ -82,6 +82,15 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 **S1-01 — Campaign API** · deps: S0-06 — CRUD per doc 10; region types ADMIN_AREA and RADIUS; validation; tests. Ships `regions-de.geojson` (16 Bundesländer, simplified to ~1 km tolerance), generated once from OSM admin boundaries (`admin_level=4`) by `scripts/gen-regions.sh` (Overpass + `ogr2ogr`/mapshaper) and committed
 **S1-02 — Campaign wizard UI (basic)** · deps: S1-01, S0-03 — steps keyword, region, sources, and save; list page
 **S1-03 — PoliteHttpClient** · deps: S0-02 — per-host rate limit, robots.txt cache (24 h), UA, retries, metrics; unit tests with WireMock (429 + Retry-After, robots disallow)
+- [x] `shared.http.PoliteHttpClient`: per-host delay (default 5 s, per-host overrides for Jobsuche/Nominatim/Overpass),
+  robots.txt via crawler-commons cached 24 h, identifying UA, retries on 429/5xx honouring `Retry-After`,
+  Micrometer metrics (`leadlens.http.requests|retries|request.duration|robots.blocked`)
+- [x] `PoliteHttpClientTest`: 16 WireMock tests incl. 429 + Retry-After, absurd Retry-After, robots disallow (also
+  agent-specific), robots 404 vs 5xx, cache reuse and expiry, backoff, UA header, ISO-8859-1 decoding
+- *Decisions:* fetching **fails** without `LEADLENS_CRAWLER_CONTACT_EMAIL`, because an anonymous crawler is not
+  defensible (docs/08, docs/12). Built on the JDK `HttpClient` instead of `RestClient` (doc 03) for retry and status
+  control; gzip/deflate and the response charset are handled explicitly, which German ISO-8859-1 Impressum pages need.
+  robots `Crawl-delay` is parsed but not yet applied — S1-06 should take the larger of it and the configured delay.
 **S1-04 — Overpass connector** · deps: S1-03, S1-01
 - [ ] Ships `osm-tag-catalog.json` (~150 business-relevant tag=value pairs with German/English descriptions: `office=*`, `shop=*`, `craft=*`, `industrial=*`, `building=warehouse|industrial|commercial`, `amenity` subset), curated by hand + taginfo, committed
 - [ ] Builds the query from approved OSM_TAG + SEED keywords and the campaign region; stores raw documents; skips unchanged ones by hash

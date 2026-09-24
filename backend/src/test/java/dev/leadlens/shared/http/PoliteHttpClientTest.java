@@ -1,0 +1,325 @@
+package dev.leadlens.shared.http;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.net.URI;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Unit tests against a local WireMock server: no Docker, no internet. A fake clock and a recording sleeper make the
+ * rate limit and the backoff observable without waiting for them.
+ */
+class PoliteHttpClientTest {
+
+    private WireMockServer server;
+    private MeterRegistry meters;
+    private RecordingSleeper sleeper;
+    private MutableClock clock;
+
+    @BeforeEach
+    void startServer() {
+        server = new WireMockServer(WireMockConfiguration.options().dynamicPort());
+        server.start();
+        meters = new SimpleMeterRegistry();
+        sleeper = new RecordingSleeper();
+        clock = new MutableClock(Instant.parse("2026-09-24T08:00:00Z"));
+    }
+
+    @AfterEach
+    void stopServer() {
+        server.stop();
+    }
+
+    @Test
+    void get_allowedByRobots_returnsTheBody() {
+        stubRobots("User-agent: *\nDisallow: /private\n");
+        server.stubFor(get(urlEqualTo("/impressum"))
+                .willReturn(aResponse().withStatus(200).withBody("<html>Impressum</html>")));
+
+        FetchResponse response = client().get(uri("/impressum"));
+
+        assertThat(response.isSuccess()).isTrue();
+        assertThat(response.body()).contains("Impressum");
+    }
+
+    @Test
+    void get_disallowedByRobots_isRejectedWithoutFetching() {
+        stubRobots("User-agent: *\nDisallow: /private\n");
+
+        assertThatThrownBy(() -> client().get(uri("/private/data"))).isInstanceOf(RobotsDisallowedException.class);
+
+        server.verify(0, getRequestedFor(urlEqualTo("/private/data")));
+        assertThat(meters.find("leadlens.http.robots.blocked").counter().count())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void get_disallowedForOurAgentOnly_isRejected() {
+        stubRobots("User-agent: LeadLensBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n");
+
+        assertThatThrownBy(() -> client().get(uri("/impressum"))).isInstanceOf(RobotsDisallowedException.class);
+    }
+
+    @Test
+    void get_robotsMissing_allowsEverything() {
+        server.stubFor(get(urlEqualTo("/robots.txt")).willReturn(aResponse().withStatus(404)));
+        server.stubFor(get(urlEqualTo("/impressum"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+
+        assertThat(client().get(uri("/impressum")).isSuccess()).isTrue();
+    }
+
+    @Test
+    void get_robotsServerError_blocksEverything() {
+        server.stubFor(get(urlEqualTo("/robots.txt")).willReturn(aResponse().withStatus(500)));
+
+        assertThatThrownBy(() -> client().get(uri("/impressum"))).isInstanceOf(RobotsDisallowedException.class);
+    }
+
+    @Test
+    void get_secondCall_reusesTheCachedRobotsTxt() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlMatching("/page.*"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+        PoliteHttpClient client = client();
+
+        client.get(uri("/page1"));
+        client.get(uri("/page2"));
+
+        server.verify(1, getRequestedFor(urlEqualTo("/robots.txt")));
+    }
+
+    @Test
+    void get_afterRobotsCacheExpired_refetchesRobotsTxt() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlMatching("/page.*"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+        PoliteHttpClient client = client();
+
+        client.get(uri("/page1"));
+        clock.advance(Duration.ofHours(25));
+        client.get(uri("/page2"));
+
+        server.verify(2, getRequestedFor(urlEqualTo("/robots.txt")));
+    }
+
+    @Test
+    void get_everyRequest_sendsTheIdentifyingUserAgent() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlEqualTo("/impressum"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+
+        client().get(uri("/impressum"));
+
+        server.verify(getRequestedFor(urlEqualTo("/impressum"))
+                .withHeader("User-Agent", equalTo("LeadLensBot/1.0 (+mailto:crawler@leadlens.test)")));
+    }
+
+    @Test
+    void get_withoutContactEmail_refusesToFetch() {
+        PoliteHttpClient anonymous = new PoliteHttpClient(propertiesWithContact(""), meters, sleeper, clock);
+
+        assertThatThrownBy(() -> anonymous.get(uri("/impressum")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("LEADLENS_CRAWLER_CONTACT_EMAIL");
+    }
+
+    @Test
+    void get_sameHostTwice_waitsTheConfiguredDelay() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlMatching("/page.*"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+        PoliteHttpClient client = client();
+
+        client.get(uri("/page1"));
+        client.get(uri("/page2"));
+
+        // robots.txt and /page1 are back to back, then the 5 s delay kicks in
+        assertThat(sleeper.slept).contains(Duration.ofSeconds(5));
+    }
+
+    @Test
+    void get_429WithRetryAfter_waitsExactlyThatLongAndSucceeds() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlEqualTo("/jobs"))
+                .inScenario("throttled")
+                .whenScenarioStateIs("Started")
+                .willReturn(aResponse().withStatus(429).withHeader("Retry-After", "7"))
+                .willSetStateTo("calm"));
+        server.stubFor(get(urlEqualTo("/jobs"))
+                .inScenario("throttled")
+                .whenScenarioStateIs("calm")
+                .willReturn(aResponse().withStatus(200).withBody("jobs")));
+
+        FetchResponse response = client().get(uri("/jobs"));
+
+        assertThat(response.isSuccess()).isTrue();
+        assertThat(sleeper.slept).contains(Duration.ofSeconds(7));
+        assertThat(meters.find("leadlens.http.retries").counter().count()).isEqualTo(1);
+    }
+
+    @Test
+    void get_429WithAbsurdRetryAfter_givesUpInsteadOfHoldingAWorker() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(
+                get(urlEqualTo("/jobs")).willReturn(aResponse().withStatus(429).withHeader("Retry-After", "3600")));
+
+        FetchResponse response = client().get(uri("/jobs"));
+
+        assertThat(response.status()).isEqualTo(429);
+        assertThat(sleeper.slept).doesNotContain(Duration.ofSeconds(3600));
+    }
+
+    @Test
+    void get_serverError_retriesWithExponentialBackoffAndReturnsTheLastResponse() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlEqualTo("/flaky")).willReturn(aResponse().withStatus(503)));
+
+        FetchResponse response = client().get(uri("/flaky"));
+
+        assertThat(response.status()).isEqualTo(503);
+        server.verify(4, getRequestedFor(urlEqualTo("/flaky"))); // first attempt + 3 retries
+        assertThat(sleeper.slept).contains(Duration.ofSeconds(2), Duration.ofSeconds(4), Duration.ofSeconds(8));
+    }
+
+    @Test
+    void get_notFound_isReturnedToTheCallerWithoutRetrying() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlEqualTo("/gone")).willReturn(aResponse().withStatus(404)));
+
+        FetchResponse response = client().get(uri("/gone"));
+
+        assertThat(response.status()).isEqualTo(404);
+        server.verify(1, getRequestedFor(urlEqualTo("/gone")));
+        assertThat(meters.find("leadlens.http.requests")
+                        .tag("outcome", "client_error")
+                        .counter()
+                        .count())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void get_pageInIso88591_isDecodedWithTheDeclaredCharset() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlEqualTo("/impressum"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/html; charset=ISO-8859-1")
+                        .withBody(
+                                "Geschäftsführer: Max Müller".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1))));
+
+        FetchResponse response = client().get(uri("/impressum"));
+
+        // Many German Impressum pages are still served as ISO-8859-1; decoding as UTF-8 would mangle the umlauts
+        assertThat(response.body()).isEqualTo("Geschäftsführer: Max Müller");
+    }
+
+    @Test
+    void get_successfulRequest_recordsDurationAndOutcomeMetrics() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlEqualTo("/impressum"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+
+        client().get(uri("/impressum"));
+
+        assertThat(meters.find("leadlens.http.requests")
+                        .tag("outcome", "success")
+                        .counter()
+                        .count())
+                .isEqualTo(2); // robots.txt and the page
+        assertThat(meters.find("leadlens.http.request.duration").timer().count())
+                .isEqualTo(2);
+    }
+
+    // --- helpers ---------------------------------------------------------------
+
+    private PoliteHttpClient client() {
+        return new PoliteHttpClient(properties(), meters, sleeper, clock);
+    }
+
+    private PoliteHttpProperties properties() {
+        return propertiesWithContact("crawler@leadlens.test");
+    }
+
+    private PoliteHttpProperties propertiesWithContact(String contactEmail) {
+        return new PoliteHttpProperties(
+                contactEmail,
+                "LeadLensBot/1.0 (+mailto:{contact})",
+                Duration.ofSeconds(5),
+                Map.of(),
+                3,
+                Duration.ofSeconds(60),
+                Duration.ofHours(24),
+                Duration.ofSeconds(10),
+                Duration.ofSeconds(30));
+    }
+
+    private void stubRobots(String body) {
+        server.stubFor(get(urlEqualTo("/robots.txt"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/plain")
+                        .withBody(body)));
+    }
+
+    private URI uri(String path) {
+        return URI.create("http://localhost:" + server.port() + path);
+    }
+
+    private static final class RecordingSleeper implements Sleeper {
+        private final List<Duration> slept = new ArrayList<>();
+
+        @Override
+        public void sleep(Duration duration) {
+            slept.add(duration);
+        }
+    }
+
+    /** A clock the test can move, so the 24 h robots cache can expire in a millisecond. */
+    private static final class MutableClock extends Clock {
+        private Instant now;
+
+        private MutableClock(Instant now) {
+            this.now = now;
+        }
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        @Override
+        public java.time.ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(java.time.ZoneId zone) {
+            return this;
+        }
+    }
+}

@@ -1,0 +1,261 @@
+package dev.leadlens.shared.http;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.InflaterInputStream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The only way out to the internet (CLAUDE.md, docs/08). It enforces what makes this project legally defensible:
+ * an identifying User-Agent with a contact address, a per-host rate limit, robots.txt, and backoff that honours
+ * {@code Retry-After} instead of hammering a struggling server.
+ *
+ * <p>Built on the JDK {@link HttpClient} rather than Spring's {@code RestClient}: retries, status inspection and
+ * redirect policy need low-level control here. Typed API clients (S2-01) can still use RestClient on top.
+ */
+public class PoliteHttpClient {
+
+    private static final Logger log = LoggerFactory.getLogger(PoliteHttpClient.class);
+
+    private final HttpClient http;
+    private final PoliteHttpProperties properties;
+    private final MeterRegistry meters;
+    private final Sleeper sleeper;
+    private final Clock clock;
+    private final RobotsCache robots;
+    private final Map<String, Object> hostLocks = new ConcurrentHashMap<>();
+    private final Map<String, Instant> lastRequestPerHost = new ConcurrentHashMap<>();
+
+    public PoliteHttpClient(PoliteHttpProperties properties, MeterRegistry meters) {
+        this(properties, meters, Sleeper.real(), Clock.systemUTC());
+    }
+
+    PoliteHttpClient(PoliteHttpProperties properties, MeterRegistry meters, Sleeper sleeper, Clock clock) {
+        this.properties = properties;
+        this.meters = meters;
+        this.sleeper = sleeper;
+        this.clock = clock;
+        this.http = HttpClient.newBuilder()
+                .connectTimeout(properties.connectTimeout())
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+        this.robots = new RobotsCache(clock, properties.robotsCacheTtl(), userAgentName());
+    }
+
+    /**
+     * Fetches a URL politely.
+     *
+     * @throws RobotsDisallowedException if robots.txt forbids it
+     * @throws PoliteHttpException on network failure or exhausted retries
+     */
+    public FetchResponse get(URI uri) {
+        if (!isAllowed(uri)) {
+            meters.counter("leadlens.http.robots.blocked", "host", uri.getHost())
+                    .increment();
+            throw new RobotsDisallowedException(uri);
+        }
+        return fetch(uri);
+    }
+
+    /** Whether robots.txt allows this URL for our user agent. Fetches and caches robots.txt on first use. */
+    public boolean isAllowed(URI uri) {
+        return robots.rulesFor(uri, this::fetch).isAllowed(uri.toString());
+    }
+
+    /** The User-Agent every request carries, e.g. for logging or for an API that wants it as a parameter. */
+    public String userAgent() {
+        return properties.userAgent();
+    }
+
+    // --- internals ---------------------------------------------------------------
+
+    /** The fetch itself: rate limit, send, retry. Used for robots.txt too, which must not re-check robots. */
+    private FetchResponse fetch(URI uri) {
+        String host = uri.getHost();
+        String userAgent = properties.userAgent(); // fails fast when no contact address is configured
+        Timer.Sample sample = Timer.start(meters);
+        int attempt = 0;
+
+        while (true) {
+            awaitSlot(host);
+            HttpRequest request = HttpRequest.newBuilder(uri)
+                    .GET()
+                    .timeout(properties.readTimeout())
+                    .header("User-Agent", userAgent)
+                    .header("Accept-Encoding", "gzip, deflate")
+                    .build();
+            try {
+                HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+                Duration retryIn = retryDelay(response, attempt);
+                if (retryIn != null && attempt < properties.maxRetries()) {
+                    attempt++;
+                    meters.counter(
+                                    "leadlens.http.retries",
+                                    "host",
+                                    host,
+                                    "status",
+                                    String.valueOf(response.statusCode()))
+                            .increment();
+                    log.info(
+                            "Retrying {} in {} (attempt {}, status {})", host, retryIn, attempt, response.statusCode());
+                    sleeper.sleep(retryIn);
+                    continue;
+                }
+                record(sample, host, outcome(response.statusCode()));
+                return new FetchResponse(
+                        uri,
+                        response.statusCode(),
+                        decodeBody(response),
+                        response.headers().map());
+            } catch (IOException e) {
+                if (attempt < properties.maxRetries()) {
+                    attempt++;
+                    meters.counter("leadlens.http.retries", "host", host, "status", "io")
+                            .increment();
+                    sleeper.sleep(backoff(attempt));
+                    continue;
+                }
+                record(sample, host, "failed");
+                throw new PoliteHttpException("GET " + uri + " failed after " + attempt + " retries", e);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                record(sample, host, "failed");
+                throw new PoliteHttpException("GET " + uri + " was interrupted", e);
+            }
+        }
+    }
+
+    /** Keeps at least {@code delayFor(host)} between two requests to the same host. */
+    private void awaitSlot(String host) {
+        Duration delay = properties.delayFor(host);
+        Object lock = hostLocks.computeIfAbsent(host, key -> new Object());
+        Duration wait;
+        synchronized (lock) {
+            Instant now = clock.instant();
+            Instant last = lastRequestPerHost.get(host);
+            wait = last == null ? Duration.ZERO : delay.minus(Duration.between(last, now));
+            lastRequestPerHost.put(host, wait.isPositive() ? now.plus(wait) : now);
+        }
+        if (wait.isPositive()) {
+            sleeper.sleep(wait);
+        }
+    }
+
+    /**
+     * The JDK client does not decompress, so gzip and deflate are handled here. The charset comes from the
+     * Content-Type header, which matters for the many German pages still served as ISO-8859-1.
+     */
+    private static String decodeBody(HttpResponse<byte[]> response) {
+        byte[] raw = response.body();
+        String encoding =
+                response.headers().firstValue("Content-Encoding").orElse("").toLowerCase(Locale.ROOT);
+        try {
+            if (encoding.contains("gzip")) {
+                try (var gzip = new GZIPInputStream(new ByteArrayInputStream(raw))) {
+                    raw = gzip.readAllBytes();
+                }
+            } else if (encoding.contains("deflate")) {
+                try (var inflater = new InflaterInputStream(new ByteArrayInputStream(raw))) {
+                    raw = inflater.readAllBytes();
+                }
+            }
+        } catch (IOException e) {
+            throw new PoliteHttpException("Could not decompress the response body", e);
+        }
+        return new String(raw, charsetOf(response));
+    }
+
+    private static Charset charsetOf(HttpResponse<byte[]> response) {
+        String contentType = response.headers().firstValue("Content-Type").orElse("");
+        int charsetAt = contentType.toLowerCase(Locale.ROOT).indexOf("charset=");
+        if (charsetAt < 0) {
+            return StandardCharsets.UTF_8;
+        }
+        String name = contentType.substring(charsetAt + "charset=".length()).trim();
+        name = name.split(";")[0].replace("\"", "").trim();
+        try {
+            return Charset.forName(name);
+        } catch (RuntimeException unknownCharset) {
+            return StandardCharsets.UTF_8;
+        }
+    }
+
+    /** How long to wait before retrying, or null when the response is final. */
+    private Duration retryDelay(HttpResponse<byte[]> response, int attempt) {
+        int status = response.statusCode();
+        boolean retryable = status == 429 || status == 503 || (status >= 500 && status < 600);
+        if (!retryable) {
+            return null;
+        }
+        Duration afterHeader = response.headers()
+                .firstValue("Retry-After")
+                .map(this::parseRetryAfter)
+                .orElse(null);
+        if (afterHeader == null) {
+            return backoff(attempt + 1);
+        }
+        if (afterHeader.compareTo(properties.maxRetryAfter()) > 0) {
+            return null; // the server asked for longer than we are willing to hold a worker
+        }
+        return afterHeader;
+    }
+
+    /** Retry-After is either seconds or an HTTP date. */
+    private Duration parseRetryAfter(String value) {
+        try {
+            return Duration.ofSeconds(Long.parseLong(value.trim()));
+        } catch (NumberFormatException notSeconds) {
+            try {
+                Instant until = Instant.from(java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME.parse(value.trim()));
+                Duration until_ = Duration.between(clock.instant(), until);
+                return until_.isNegative() ? Duration.ZERO : until_;
+            } catch (DateTimeParseException notADate) {
+                return null;
+            }
+        }
+    }
+
+    private static Duration backoff(int attempt) {
+        return Duration.ofSeconds((long) Math.pow(2, attempt)); // 2s, 4s, 8s
+    }
+
+    private void record(Timer.Sample sample, String host, String outcome) {
+        sample.stop(meters.timer("leadlens.http.request.duration", "host", host, "outcome", outcome));
+        meters.counter("leadlens.http.requests", "host", host, "outcome", outcome)
+                .increment();
+    }
+
+    private static String outcome(int status) {
+        if (status < 300) {
+            return "success";
+        }
+        return status < 500 ? "client_error" : "server_error";
+    }
+
+    /**
+     * The product token robots.txt matches against: "leadlensbot" out of the full User-Agent. crawler-commons requires
+     * the token in lower case and throws otherwise.
+     */
+    private String userAgentName() {
+        String agent = properties.userAgentTemplate();
+        int slash = agent.indexOf('/');
+        return (slash > 0 ? agent.substring(0, slash) : agent).toLowerCase(java.util.Locale.ROOT);
+    }
+}
