@@ -1,0 +1,90 @@
+package dev.leadlens.collection.internal.osm;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import dev.leadlens.campaign.RegionType;
+import dev.leadlens.collection.spi.CampaignRunContext;
+import dev.leadlens.collection.spi.CampaignRunContext.Region;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class OverpassQueryBuilderTest {
+
+    private final OsmTagCatalog catalog = new OsmTagCatalog();
+    private final OverpassQueryBuilder builder = new OverpassQueryBuilder(catalog);
+
+    @Test
+    void build_adminArea_filtersEveryStatementByTheBundeslandArea() {
+        String query = builder.build(context(Region.adminArea("DE-NW"), List.of("building=warehouse"), List.of()));
+
+        assertThat(query)
+                .startsWith("[out:json][timeout:180];")
+                .contains("area[\"ISO3166-2\"=\"DE-NW\"][\"admin_level\"=\"4\"]->.searchArea;")
+                .contains("nwr[\"building\"=\"warehouse\"](area.searchArea);")
+                .endsWith("out center tags;");
+    }
+
+    @Test
+    void build_radius_usesAroundWithMetres() {
+        String query =
+                builder.build(context(Region.radius(51.3388, 6.5853, 25), List.of("industrial=warehouse"), List.of()));
+
+        assertThat(query).contains("nwr[\"industrial\"=\"warehouse\"](around:25000,51.338800,6.585300);");
+        assertThat(query).doesNotContain("searchArea");
+    }
+
+    @Test
+    void build_seedTerms_combinesTheNameRegexWithEveryPrimaryKey() {
+        String query = builder.build(
+                context(Region.adminArea("DE-NW"), List.of("building=warehouse"), List.of("Logistik", "Spedition")));
+
+        // docs/08: a bare name regex over a Bundesland times out, so it is always paired with a primary tag
+        assertThat(query).contains("nwr[\"name\"~\"Logistik|Spedition\",i][\"office\"](area.searchArea);");
+        assertThat(query).contains("nwr[\"name\"~\"Logistik|Spedition\",i][\"shop\"](area.searchArea);");
+        assertThat(query).contains("[\"craft\"]").contains("[\"industrial\"]").contains("[\"building\"]");
+    }
+
+    @Test
+    void build_shortSeedTerm_isIgnored() {
+        String query = builder.build(context(Region.adminArea("DE-NW"), List.of("building=warehouse"), List.of("AG")));
+
+        assertThat(query).doesNotContain("name");
+    }
+
+    @Test
+    void build_seedTermWithRegexCharacters_isEscaped() {
+        String query = builder.build(
+                context(Region.adminArea("DE-NW"), List.of("building=warehouse"), List.of("Lager\"]|.*(evil)")));
+
+        assertThat(query).contains("nwr[\"name\"~\"Lagerevil\",i]");
+    }
+
+    @Test
+    void build_tagOutsideTheCatalog_isDroppedInsteadOfQueried() {
+        String query = builder.build(
+                context(Region.adminArea("DE-NW"), List.of("building=warehouse", "shop=weapons"), List.of()));
+
+        assertThat(query).contains("building").doesNotContain("weapons");
+    }
+
+    @Test
+    void build_withoutAnyApprovedTag_isRejected() {
+        assertThatThrownBy(() -> builder.build(context(Region.adminArea("DE-NW"), List.of("shop=weapons"), List.of())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("osm-tag-catalog.json");
+    }
+
+    @Test
+    void build_polygonRegion_isNotSupportedYet() {
+        Region polygon = new Region(RegionType.POLYGON, null, null, null, null);
+
+        assertThatThrownBy(() -> builder.build(context(polygon, List.of("building=warehouse"), List.of())))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static CampaignRunContext context(Region region, List<String> tags, List<String> seeds) {
+        return new CampaignRunContext(UUID.randomUUID(), region, tags, seeds);
+    }
+}

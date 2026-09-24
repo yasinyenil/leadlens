@@ -1,0 +1,56 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.7 recorded 2026-09-24",
+  "osm3s": {
+    "timestamp_osm_base": "2026-09-24T18:00:00Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 1234567890,
+      "lat": 51.3401,
+      "lon": 6.5912,
+      "tags": {
+        "name": "Rheinlager Krefeld GmbH",
+        "industrial": "warehouse",
+        "addr:street": "Hafenstraße",
+        "addr:housenumber": "12",
+        "addr:postcode": "47809",
+        "addr:city": "Krefeld",
+        "website": "https://rheinlager-krefeld.example",
+        "phone": "+49 2151 123456"
+      }
+    },
+    {
+      "type": "way",
+      "id": 234567891,
+      "center": { "lat": 51.4556, "lon": 6.7412 },
+      "tags": {
+        "name": "Ruhr Logistikzentrum",
+        "building": "warehouse",
+        "operator": "Ruhr Logistik GmbH & Co. KG",
+        "addr:city": "Duisburg"
+      }
+    },
+    {
+      "type": "way",
+      "id": 345678912,
+      "center": { "lat": 51.2277, "lon": 6.7735 },
+      "tags": {
+        "building": "warehouse",
+        "addr:city": "Düsseldorf"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 456789123,
+      "center": { "lat": 50.9375, "lon": 6.9603 },
+      "tags": {
+        "name": "Kölner Speditionshof",
+        "office": "logistics",
+        "contact:website": "https://koelner-spedition.example"
+      }
+    }
+  ]
+}

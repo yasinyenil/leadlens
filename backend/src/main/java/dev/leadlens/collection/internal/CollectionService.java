@@ -1,0 +1,86 @@
+package dev.leadlens.collection.internal;
+
+import dev.leadlens.campaign.SourceType;
+import dev.leadlens.collection.spi.CampaignRunContext;
+import dev.leadlens.collection.spi.RawDocumentDraft;
+import dev.leadlens.collection.spi.SourceConnector;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Runs one connector and records the result (docs/02 data flow). A failing source must not take the run down: it is
+ * recorded as FAILED and the other sources continue (docs/08 §3).
+ */
+@Service
+class CollectionService {
+
+    private static final Logger log = LoggerFactory.getLogger(CollectionService.class);
+
+    private final Map<SourceType, SourceConnector> connectors;
+    private final RawDocumentStore documents;
+    private final SourceRunRepository runs;
+
+    CollectionService(List<SourceConnector> connectors, RawDocumentStore documents, SourceRunRepository runs) {
+        this.connectors = connectors.stream().collect(java.util.stream.Collectors.toMap(SourceConnector::type, c -> c));
+        this.documents = documents;
+        this.runs = runs;
+    }
+
+    /**
+     * Collects from one source.
+     *
+     * <p>{@code REQUIRES_NEW} ≈ a nested {@code TransactionScope}: the run row and its documents commit on their own,
+     * so one failing source does not roll back what the others already stored.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public CollectionResult collect(SourceType source, CampaignRunContext context) {
+        SourceConnector connector = connectors.get(source);
+        if (connector == null) {
+            throw new IllegalArgumentException("No connector for source " + source);
+        }
+
+        java.util.UUID runId = runs.start(context.campaignId(), source);
+        int fetched = 0;
+        int stored = 0;
+        try (Stream<RawDocumentDraft> drafts = connector.fetch(context)) {
+            for (RawDocumentDraft draft : (Iterable<RawDocumentDraft>) drafts::iterator) {
+                fetched++;
+                if (documents.store(runId, draft)) {
+                    stored++;
+                }
+            }
+        } catch (RuntimeException e) {
+            // docs/08 §3: a failing source is recorded and the other sources continue. Rethrowing here would roll
+            // back this REQUIRES_NEW transaction, taking the FAILED row with it.
+            log.warn("Collection from {} failed for campaign {}: {}", source, context.campaignId(), e.getMessage());
+            runs.finish(runId, "FAILED", fetched, stored, fetched - stored, e.getMessage());
+            return new CollectionResult(
+                    runId, CollectionStatus.FAILED, fetched, stored, fetched - stored, e.getMessage());
+        }
+
+        int unchanged = fetched - stored;
+        runs.finish(runId, "SUCCEEDED", fetched, stored, unchanged, null);
+        log.info("{}: {} elements, {} new, {} unchanged", source, fetched, stored, unchanged);
+        return new CollectionResult(runId, CollectionStatus.SUCCEEDED, fetched, stored, unchanged, null);
+    }
+
+    enum CollectionStatus {
+        SUCCEEDED,
+        FAILED
+    }
+
+    /** @param error the failure message when {@code status} is FAILED, so the dashboard can show it (risk R4) */
+    record CollectionResult(
+            java.util.UUID sourceRunId,
+            CollectionStatus status,
+            int fetched,
+            int stored,
+            int unchanged,
+            @org.jspecify.annotations.Nullable String error) {}
+}

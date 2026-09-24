@@ -1,0 +1,51 @@
+package dev.leadlens.collection.internal;
+
+import dev.leadlens.campaign.SourceType;
+import dev.leadlens.shared.Uuids;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** The {@code source_run} audit row of docs/07: one per source and campaign run, with its statistics. */
+@Repository
+class SourceRunRepository {
+
+    private final JdbcClient jdbc;
+
+    SourceRunRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    UUID start(UUID campaignId, SourceType source) {
+        UUID id = Uuids.v7();
+        jdbc.sql("""
+                        insert into source_run (id, campaign_id, source, status, started_at)
+                        values (:id, :campaignId, :source, 'RUNNING', now())
+                        """)
+                .param("id", id)
+                .param("campaignId", campaignId)
+                .param("source", source.name())
+                .update();
+        return id;
+    }
+
+    void finish(UUID runId, String status, int fetched, int stored, int unchanged, @Nullable String error) {
+        jdbc.sql("""
+                        update source_run
+                           set status = :status,
+                               finished_at = now(),
+                               stats = jsonb_build_object('fetched', :fetched, 'new', :stored,
+                                                          'unchanged', :unchanged),
+                               error = :error
+                         where id = :id
+                        """)
+                .param("status", status)
+                .param("fetched", fetched)
+                .param("stored", stored)
+                .param("unchanged", unchanged)
+                .param("error", error)
+                .param("id", runId)
+                .update();
+    }
+}

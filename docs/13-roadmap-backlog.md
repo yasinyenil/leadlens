@@ -104,9 +104,19 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   control; gzip/deflate and the response charset are handled explicitly, which German ISO-8859-1 Impressum pages need.
   robots `Crawl-delay` is parsed but not yet applied — S1-06 should take the larger of it and the configured delay.
 **S1-04 — Overpass connector** · deps: S1-03, S1-01
-- [ ] Ships `osm-tag-catalog.json` (~150 business-relevant tag=value pairs with German/English descriptions: `office=*`, `shop=*`, `craft=*`, `industrial=*`, `building=warehouse|industrial|commercial`, `amenity` subset), curated by hand + taginfo, committed
-- [ ] Builds the query from approved OSM_TAG + SEED keywords and the campaign region; stores raw documents; skips unchanged ones by hash
-- [ ] WireMock test with a recorded Overpass response (fixture in `src/test/resources/fixtures/overpass/`)
+- [x] Ships `osm-tag-catalog.json` (~150 business-relevant tag=value pairs with German/English descriptions: `office=*`, `shop=*`, `craft=*`, `industrial=*`, `building=warehouse|industrial|commercial`, `amenity` subset), curated by hand + taginfo, committed
+  *(149 entries across the six primary keys; the query builder silently drops anything not in the catalog, so a
+  hallucinated tag can never reach Overpass)*
+- [x] Builds the query from approved OSM_TAG + SEED keywords and the campaign region; stores raw documents; skips unchanged ones by hash
+  *(`collection.spi.SourceConnector` + `OverpassConnector`; POST through `PoliteHttpClient`, since Overpass QL does not
+  fit in a URL. A name regex is always paired with a primary tag, as doc 08 requires. Unnamed elements are dropped.
+  Dedup is `on conflict (source, external_id, content_hash) do nothing`, and a `source_run` row records the stats.)*
+- [x] WireMock test with a recorded Overpass response (fixture in `src/test/resources/fixtures/overpass/`)
+  *(18 unit tests + `OverpassCollectionIT` (6) end to end: first run stores 3 of 4 elements, the re-run stores none,
+  an element changed at the source is stored as a new version, and a 504 leaves a FAILED `source_run`.)*
+- *Decisions:* a failing connector **returns** a FAILED result instead of throwing — rethrowing rolled back the
+  `REQUIRES_NEW` transaction and took the FAILED row with it, which is the opposite of what doc 08 §3 wants.
+  `PoliteHttpClient` gained `post()`.
 **S1-05 — OSM → organization** · deps: S1-04, S0-06 — maps tags (`name`, `addr:*`, `website`, `phone`, `operator`) to a candidate; ER rules 1–2; location with geom; provenance rows
 **S1-06 — Website crawler** · deps: S1-03, S1-05 — per doc 08 §2; enqueued for new domains; clean_text; tests with a local fixture site
 **S1-07 — Rule extractors** · deps: S0-02 — all extractors of doc 09 §1, ≥ 30 unit test cases incl. obfuscated emails and multiple managing directors. Ships `plz-de.csv` (PLZ → city → Bundesland), generated from OSM `boundary=postal_code` by `scripts/gen-plz.sh` and committed (ODbL attribution)

@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.InflaterInputStream;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -74,6 +75,21 @@ public class PoliteHttpClient {
         return fetch(uri);
     }
 
+    /**
+     * Posts a body politely, for APIs that take long queries (Overpass QL does not fit in a URL).
+     *
+     * @throws RobotsDisallowedException if robots.txt forbids it
+     * @throws PoliteHttpException on network failure or exhausted retries
+     */
+    public FetchResponse post(URI uri, String body, String contentType) {
+        if (!isAllowed(uri)) {
+            meters.counter("leadlens.http.robots.blocked", "host", uri.getHost())
+                    .increment();
+            throw new RobotsDisallowedException(uri);
+        }
+        return send(uri, new Body(body, contentType));
+    }
+
     /** Whether robots.txt allows this URL for our user agent. Fetches and caches robots.txt on first use. */
     public boolean isAllowed(URI uri) {
         return robots.rulesFor(uri, this::fetch).isAllowed(uri.toString());
@@ -88,6 +104,10 @@ public class PoliteHttpClient {
 
     /** The fetch itself: rate limit, send, retry. Used for robots.txt too, which must not re-check robots. */
     private FetchResponse fetch(URI uri) {
+        return send(uri, null);
+    }
+
+    private FetchResponse send(URI uri, @Nullable Body body) {
         String host = uri.getHost();
         String userAgent = properties.userAgent(); // fails fast when no contact address is configured
         Timer.Sample sample = Timer.start(meters);
@@ -95,12 +115,17 @@ public class PoliteHttpClient {
 
         while (true) {
             awaitSlot(host);
-            HttpRequest request = HttpRequest.newBuilder(uri)
-                    .GET()
+            HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                     .timeout(properties.readTimeout())
                     .header("User-Agent", userAgent)
-                    .header("Accept-Encoding", "gzip, deflate")
-                    .build();
+                    .header("Accept-Encoding", "gzip, deflate");
+            if (body == null) {
+                builder.GET();
+            } else {
+                builder.header("Content-Type", body.contentType())
+                        .POST(HttpRequest.BodyPublishers.ofString(body.content()));
+            }
+            HttpRequest request = builder.build();
             try {
                 HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
                 Duration retryIn = retryDelay(response, attempt);
@@ -133,11 +158,11 @@ public class PoliteHttpClient {
                     continue;
                 }
                 record(sample, host, "failed");
-                throw new PoliteHttpException("GET " + uri + " failed after " + attempt + " retries", e);
+                throw new PoliteHttpException(uri + " failed after " + attempt + " retries", e);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 record(sample, host, "failed");
-                throw new PoliteHttpException("GET " + uri + " was interrupted", e);
+                throw new PoliteHttpException(uri + " was interrupted", e);
             }
         }
     }
@@ -258,4 +283,6 @@ public class PoliteHttpClient {
         int slash = agent.indexOf('/');
         return (slash > 0 ? agent.substring(0, slash) : agent).toLowerCase(java.util.Locale.ROOT);
     }
+
+    private record Body(String content, String contentType) {}
 }
