@@ -32,7 +32,7 @@ Dependabot then proposes upgrades weekly (see 06).
 | Concern | Choice | Version line | Why |
 |---|---|---|---|
 | Framework | Angular | **22.x** | Standalone, signals, zoneless by default. Widely used in German enterprise, which makes it a strong CV item next to React |
-| Runtime | Node.js | **24 LTS** | Supported by Angular 22 |
+| Runtime | Node.js | **24 LTS** (24.19.0) | Angular 22 requires `^22.22.3 || ^24.15.0 || >=26` |
 | UI | Angular Material + CDK | 22.x | Official, accessible, table/sort/paginator out of the box |
 | Map | Leaflet | 1.9.x | OSM tiles, marker clustering (`leaflet.markercluster`) |
 | Charts | Apache ECharts via `ngx-echarts` | latest | Dashboard KPIs, funnel, time series |

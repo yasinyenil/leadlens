@@ -35,9 +35,13 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - [x] `scripts/claude-setup.sh` works in a fresh Ubuntu container
 
 **S0-03 — Frontend project init** · deps: S0-01
-- [ ] Angular 22 workspace in `frontend/` (standalone, zoneless, SCSS, routing), Angular Material M3 theme with light/dark
-- [ ] ESLint + Prettier, Vitest, Playwright skeleton, `proxy.conf.json`, `gen:api` script
-- [ ] App shell: toolbar, side nav (Dashboard, Campaigns, Leads, Review, Settings), footer attribution
+- [x] Angular 22 workspace in `frontend/` (standalone, zoneless, SCSS, routing), Angular Material M3 theme with light/dark
+  *(`color-scheme: light dark`, so the theme follows the OS setting; both verified in the browser)*
+- [x] ESLint + Prettier, Vitest, Playwright skeleton, `proxy.conf.json`, `gen:api` script
+  *(`gen:api` needs a JDK, because openapi-generator is a Java tool — the client committed here was generated with the
+  pinned generator 7.25.0. The generated folder is excluded from ESLint and Prettier.)*
+- [x] App shell: toolbar, side nav (Dashboard, Campaigns, Leads, Review, Settings), footer attribution
+  *(each nav entry is a lazy-loaded placeholder feature; real pages come with their own stories)*
 
 **S0-04 — Local infrastructure** · deps: S0-01
 - [x] `infra/docker-compose.yml` up. The DB has extensions postgis, vector, pg_trgm and unaccent (verified by an integration test)

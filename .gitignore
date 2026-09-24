@@ -10,3 +10,6 @@ frontend/dist/
 frontend/.angular/
 infra/backups/
 .DS_Store
+frontend/test-results/
+frontend/playwright-report/
+frontend/.vitest/

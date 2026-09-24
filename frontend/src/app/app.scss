@@ -1,0 +1,37 @@
+.shell-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.shell-title {
+  margin-left: 0.5rem;
+  font: var(--mat-sys-title-medium);
+}
+
+.shell-container {
+  // full viewport minus the toolbar
+  height: calc(100vh - var(--mat-toolbar-standard-height, 64px));
+}
+
+.shell-sidenav {
+  width: 15rem;
+  border-right: 1px solid var(--mat-sys-outline-variant);
+}
+
+.shell-content {
+  display: flex;
+  flex-direction: column;
+
+  main {
+    flex: 1;
+    padding: 1.5rem;
+  }
+}
+
+.shell-footer {
+  padding: 0.75rem 1.5rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}

@@ -72,7 +72,7 @@ jobs:
           docker push $IMG:${{ github.sha }} && docker push $IMG:latest
 
   e2e:
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && hashFiles('frontend/e2e') != ''
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && hashFiles('frontend/Dockerfile') != ''  # the compose 'app' profile needs the images from S3-07
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
