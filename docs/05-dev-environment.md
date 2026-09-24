@@ -25,9 +25,9 @@ processors=4
 
 Set the Ollama environment variables from [04](04-infrastructure.md#llm-profiles), restart Ollama, then:
 ```powershell
-ollama pull qwen3:4b
+ollama pull qwen3.5:2b-q4_K_M
 ollama pull nomic-embed-text
-ollama run qwen3:4b "Say hi in German"   # smoke test, check that nvidia-smi shows VRAM in use
+ollama run qwen3.5:2b-q4_K_M "Say hi in German"   # smoke test, check that nvidia-smi shows VRAM in use
 ```
 
 ## 2. Where the code lives

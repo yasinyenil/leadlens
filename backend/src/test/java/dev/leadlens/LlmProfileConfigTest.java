@@ -39,12 +39,12 @@ class LlmProfileConfigTest {
 
     @Test
     void chatModel_noProfileSet_defaultsToSmallProfile() {
-        assertThat(environment.getProperty(CHAT_MODEL)).isEqualTo("qwen3:4b");
+        assertThat(environment.getProperty(CHAT_MODEL)).isEqualTo("qwen3.5:2b-q4_K_M");
         assertThat(environment.getProperty(EMBEDDING_MODEL)).isEqualTo("nomic-embed-text");
     }
 
     @ParameterizedTest
-    @CsvSource({"tiny, qwen3:1.7b", "small, qwen3:4b", "medium, qwen3:8b", "large, qwen3:14b"})
+    @CsvSource({"tiny, qwen3.5:0.8b", "small, qwen3.5:2b-q4_K_M", "medium, qwen3.5:4b", "large, qwen3.5:9b"})
     void chatModel_profileSet_switchesModel(String profile, String expectedModel) {
         environment.setProperty("LEADLENS_LLM_PROFILE", profile);
 

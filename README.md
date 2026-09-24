@@ -21,7 +21,7 @@ Sales and marketing research is usually manual copy-paste from maps, job boards 
 ```bash
 cp .env.example .env               # set passwords
 docker compose -f infra/docker-compose.yml up -d
-ollama pull qwen3:4b && ollama pull nomic-embed-text
+ollama pull qwen3.5:2b-q4_K_M && ollama pull nomic-embed-text
 cd backend && ./gradlew bootRun    # http://localhost:8080
 cd frontend && npm ci && npm start # http://localhost:4200
 ```

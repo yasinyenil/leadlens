@@ -59,9 +59,14 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   stories: S2-05, S2-10.)*
 
 **S0-07 — LLM gateway** · deps: S0-02
-- [ ] `LlmGateway` with Spring AI Ollama, profile-based model selection, timeout 120 s, logging to `llm_call`
-- [ ] `FakeChatModel`/`FakeEmbeddingModel` for tests; `/api/v1/system/llm` shows health + models
-- [ ] Manual check on the PC: `qwen3:4b` answers through the gateway, `ollama ps` shows 100 % GPU
+- [x] `LlmGateway` with Spring AI Ollama, profile-based model selection, timeout 120 s, logging to `llm_call`
+  *(timeout via `spring.http.client.read-timeout`, which is what Spring AI's Ollama client uses)*
+- [x] `FakeChatModel`/`FakeEmbeddingModel` for tests; `/api/v1/system/llm` shows health + models
+  *(the fakes live in `src/main` under `extraction.internal.llm.fake`, because `LEADLENS_LLM_PROFILE=fake` is also used
+  by the containerised app for e2e, where test classes are absent. CLAUDE.md updated.)*
+- [x] Manual check on the PC: `qwen3.5:2b-q4_K_M` answers through the gateway, `ollama ps` shows 100 % GPU
+  *(repeatable as `./gradlew llmSmoke`, tag `llm`, never in CI. `ollama ps` during the run: 1.7 GB, 100 % GPU, 8192
+  context. The documented `qwen3:4b` does not fit 4 GB — see ADR-0013 and ADR-0012 for the module boundaries.)*
 
 ## Phase 1 — MVP (v0.1)
 **S1-01 — Campaign API** · deps: S0-06 — CRUD per doc 10; region types ADMIN_AREA and RADIUS; validation; tests. Ships `regions-de.geojson` (16 Bundesländer, simplified to ~1 km tolerance), generated once from OSM admin boundaries (`admin_level=4`) by `scripts/gen-regions.sh` (Overpass + `ogr2ogr`/mapshaper) and committed

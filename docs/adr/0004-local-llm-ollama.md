@@ -1,5 +1,5 @@
 # ADR-0004: Local LLM via Ollama and Spring AI; default model qwen3:4b
-- Status: Accepted · Date: 2026-09-22
+- Status: Accepted · Date: 2026-09-22 (model choice superseded by ADR-0013)
 ## Context
 Privacy and cost goals rule out cloud LLMs. The hardware is a GTX 1650 with 4 GB VRAM.
 ## Decision

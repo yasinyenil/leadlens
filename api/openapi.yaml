@@ -5,5 +5,42 @@ info:
   version: v1
 servers:
 - url: /
-paths: {}
-components: {}
+paths:
+  /api/v1/system/llm:
+    get:
+      operationId: llm
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LlmStatus"
+          description: OK
+      summary: "LLM runtime status: profile, models, availability and recent latency"
+      tags:
+      - system-llm-controller
+components:
+  schemas:
+    LlmStatus:
+      type: object
+      properties:
+        available:
+          type: boolean
+        averageLatencyMs:
+          type: number
+          format: double
+        callsLast24h:
+          type: integer
+          format: int64
+        chatModel:
+          type: string
+        detail:
+          type: string
+        embeddingModel:
+          type: string
+        installedModels:
+          type: array
+          items:
+            type: string
+        profile:
+          type: string

@@ -41,12 +41,18 @@ prompts/   Reusable prompts for Claude Code sessions
 If Docker is not available in your environment (e.g. Claude Code on the web), run only unit tests
 and say so in the PR description; CI runs the integration tests.
 **Ollama is never available in CI or in cloud sessions.** All LLM-dependent code must be testable
-with the `FakeChatModel` / `FakeEmbeddingModel` test doubles in `backend/src/test/java/.../llm/`.
+with the `FakeChatModel` / `FakeEmbeddingModel` doubles in
+`backend/src/main/java/dev/leadlens/extraction/internal/llm/fake/`. They live in `src/main` on purpose: the
+`LEADLENS_LLM_PROFILE=fake` profile is used by the containerised app for e2e (docs 04/06), where test
+classes are not on the classpath. Activate them with `LEADLENS_LLM_PROFILE=fake`.
 
 ## Coding rules — backend
 - Package root: `dev.leadlens`. Modules: `campaign`, `collection`, `extraction`, `organization`,
   `scoring`, `lead`, `compliance`, `shared`. A module may only use another module's **top-level
-  package** (its API); `internal` sub-packages are private. `ModularityTests` must pass.
+  package** (its API) or a package published with `@NamedInterface` (e.g. `extraction.llm`);
+  `internal` sub-packages are private. `shared` is an open module, so all of it may be used.
+  `extraction` is a leaf: it depends only on `shared` and takes everything else as arguments (ADR-0012).
+  `ModularityTests` must pass.
 - Cross-module side effects go through **Spring application events** (`@ApplicationModuleListener`),
   not direct service calls, when the caller does not need the result.
 - Use Java `record`s for DTOs, commands and events. Entities are JPA classes in `internal`.

@@ -9,7 +9,7 @@ flowchart LR
   B --> C[Rule extractors<br/>phone, email, HRB, VAT, PLZ+city, legal form]
   C --> D{Enough for a<br/>candidate?}
   D -- "OSM/Jobsuche JSON:<br/>yes (structured)" --> F
-  D -- "Website text:<br/>needs LLM" --> E[LLM structured extraction<br/>qwen3:4b, temp 0, JSON schema]
+  D -- "Website text:<br/>needs LLM" --> E[LLM structured extraction<br/>qwen3.5:2b-q4_K_M, temp 0, JSON schema]
   E --> V[Validate + self-correct<br/>max 2 retries]
   V --> F[OrganizationCandidate]
   F --> G[Entity resolution]

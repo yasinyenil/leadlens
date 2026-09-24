@@ -24,10 +24,16 @@ Configured by `LEADLENS_LLM_PROFILE`. Model names are pinned in `application.yml
 
 | Profile | Hardware | Chat / extraction model | Embedding model | Expected throughput* |
 |---|---|---|---|---|
-| `tiny` | CPU only | `qwen3:1.7b` | `nomic-embed-text` | ~40–60 docs/h |
-| **`small` (default)** | **GTX 1650 4 GB** | **`qwen3:4b`** (Q4_K_M, ~2.6 GB) | **`nomic-embed-text`** (768 dims) | **~150–250 docs/h** |
-| `medium` | 8–12 GB VRAM | `qwen3:8b` | `nomic-embed-text` | ~300–500 docs/h |
-| `large` | 16 GB+ VRAM | `qwen3:14b` | `nomic-embed-text` | ~400–700 docs/h, best quality |
+| `tiny` | CPU only | `qwen3.5:0.8b` (1.0 GB) | `nomic-embed-text` | ~40–60 docs/h |
+| **`small` (default)** | **GTX 1650 4 GB** | **`qwen3.5:2b-q4_K_M`** (1.9 GB) | **`nomic-embed-text`** (768 dims, 323 MB) | **~150–250 docs/h** |
+| `medium` | 8–12 GB VRAM, or 4 GB with CPU offload | `qwen3.5:4b` (3.7 GB) | `nomic-embed-text` | ~300–500 docs/h |
+| `large` | 16 GB+ VRAM | `qwen3.5:9b` | `nomic-embed-text` | ~400–700 docs/h, best quality |
+
+**Measured on the GTX 1650 (S0-07, ADR-0013):** `qwen3.5:2b-q4_K_M` (1.7 GB resident at 8192 context) and
+`nomic-embed-text` run at 100 % GPU. `qwen3.5:4b`
+(3.7 GB) does **not** fit and is split ~45 % CPU / 55 % GPU at both 4096 and 8192 context, which roughly halves
+throughput. The throughput column is still an estimate from the old model line; S1-08 re-measures it with
+`extractionEval`.
 | `fake` | CI / e2e / cloud sessions | `FakeChatModel` (canned JSON) | `FakeEmbeddingModel` (deterministic hash vectors) | instant, no Ollama needed |
 
 \*Doc = one cleaned page of ≤ 1,500 tokens in and ≤ 400 tokens out, at temperature 0. With the rules-first strategy (09), only ~40 % of documents need an LLM call at all.

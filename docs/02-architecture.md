@@ -22,7 +22,7 @@ flowchart TB
     FE[Angular 22 SPA<br/>nginx :80 / ng serve :4200]
     BE[Spring Boot 4.1 app :8080<br/>REST + JobRunr workers<br/>JobRunr dashboard :8000]
     DB[(PostgreSQL 17<br/>PostGIS + pgvector + pg_trgm :5432)]
-    OL[Ollama native :11434<br/>qwen3:4b + nomic-embed-text]
+    OL[Ollama native :11434<br/>qwen3.5:2b-q4_K_M + nomic-embed-text]
     PR[Prometheus :9090]
     GR[Grafana :3000]
   end
@@ -46,6 +46,18 @@ Containers reach it through `host.docker.internal:11434`.
 | `lead` | Lead status, notes, export, search API | — | `LeadScored` |
 | `compliance` | Suppression list, retention jobs, subject requests, audit | — | all "stored" events (suppression check) |
 | `shared` | `PoliteHttpClient`, geo utils, time, IDs, error handling | — | — |
+
+### Allowed dependency direction (ADR-0012)
+`extraction` is a **leaf**: it depends only on `shared` and never reads campaign, organization or lead data. Everything it
+needs is passed in as arguments, including the taxonomy categories it classifies against. Orchestration belongs to the
+module that owns the data: `campaign` calls the gateway for keyword expansion and taxonomy proposals, `organization`
+calls it for extraction, categorization and embeddings after entity resolution (the order in doc 09). So categorization
+and embedding *execute* in `extraction` but are *triggered* by `organization`.
+```
+campaign → extraction        organization → {campaign, extraction}        every module → shared
+```
+Cross-module access is limited to a module's top-level package or a package published with `@NamedInterface`
+(`extraction.llm`). `shared` is an open module. `ModularityTests` enforces this.
 
 Events are persisted by Spring Modulith's **Event Publication Registry** (JDBC table), so if the app
 crashes in the middle of a pipeline, the unfinished work is picked up again on restart.

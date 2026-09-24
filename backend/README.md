@@ -11,6 +11,7 @@ Spring Boot 4.1 / Java 25 modular monolith (created by story **S0-02**). Archite
 | Full check (format + unit tests) | `./gradlew check` |
 | Coverage report (`build/reports/jacoco`) | `./gradlew test integrationTest jacocoTestReport` |
 | Export OpenAPI spec to `api/openapi.yaml` (needs Docker) | `./gradlew exportOpenApi` |
+| LLM smoke test against the real Ollama (needs Ollama + Docker) | `./gradlew llmSmoke` |
 | Run locally (profile `dev`) | `docker compose -f ../infra/docker-compose.yml up -d`, then `./gradlew bootRun` |
 
 ## Layout

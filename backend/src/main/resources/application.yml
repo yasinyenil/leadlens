@@ -24,6 +24,12 @@ spring:
       jdbc:
         schema-initialization:
           enabled: true           # event_publication table (outbox), see docs/02
+  http:
+    client:
+      # S0-07: 120 s covers a slow extraction on 4 GB VRAM. Currently only Spring AI's Ollama client uses the
+      # auto-configured RestClient.Builder; the crawler gets its own timeouts in S1-03.
+      read-timeout: 120s
+      connect-timeout: 5s
   ai:
     ollama:
       base-url: ${LEADLENS_OLLAMA_BASE_URL:http://localhost:11434}
@@ -41,16 +47,16 @@ leadlens:
     # The embedding dimension (768) is fixed in the schema: every profile must use nomic-embed-text.
     profiles:
       tiny:                       # CPU only
-        chat-model: "qwen3:1.7b"
+        chat-model: "qwen3.5:0.8b"
         embedding-model: nomic-embed-text
-      small:                      # GTX 1650, 4 GB VRAM (default)
-        chat-model: "qwen3:4b"
+      small:                      # GTX 1650 4 GB (default): largest qwen3.5 that stays 100 % on the GPU
+        chat-model: "qwen3.5:2b-q4_K_M"
         embedding-model: nomic-embed-text
-      medium:                     # 8-12 GB VRAM
-        chat-model: "qwen3:8b"
+      medium:                     # 8-12 GB VRAM. Runs on 4 GB too, but ~45 % offloads to the CPU (ADR-0013)
+        chat-model: "qwen3.5:4b"
         embedding-model: nomic-embed-text
       large:                      # 16 GB+ VRAM
-        chat-model: "qwen3:14b"
+        chat-model: "qwen3.5:9b"
         embedding-model: nomic-embed-text
       fake:                       # CI / e2e / cloud sessions; S0-07 swaps in FakeChatModel/FakeEmbeddingModel
         chat-model: fake
@@ -92,6 +98,9 @@ spring:
   config:
     activate:
       on-profile: test
+leadlens:
+  llm:
+    profile: fake        # Ollama never runs in tests or CI (CLAUDE.md); S0-07 fakes take over
 jobrunr:
   background-job-server:
     enabled: false

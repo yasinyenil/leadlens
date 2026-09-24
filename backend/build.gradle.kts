@@ -61,7 +61,19 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED") // JNA (Testcontainers) on Java 25
 }
 
-tasks.test { useJUnitPlatform { excludeTags("integration", "openapi") } }
+tasks.test { useJUnitPlatform { excludeTags("integration", "openapi", "llm") } }
+
+// The S0-07 manual check. Needs Ollama on the PC, so it is never part of `check` or CI.
+tasks.register<Test>("llmSmoke") {
+    description = "Smoke-tests the LlmGateway against the real Ollama runtime (tag 'llm')."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("llm") }
+    testLogging { events("passed", "failed") }
+    outputs.upToDateWhen { false }
+    extensions.configure<JacocoTaskExtension> { isEnabled = false }
+}
 
 tasks.register<Test>("integrationTest") {
     description = "Runs integration tests (JUnit tag 'integration', needs Docker)."
@@ -70,7 +82,7 @@ tasks.register<Test>("integrationTest") {
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform {
         includeTags("integration")
-        excludeTags("openapi")
+        excludeTags("openapi", "llm")
     }
     shouldRunAfter(tasks.test)
 }
