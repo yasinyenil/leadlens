@@ -47,6 +47,130 @@ paths:
       summary: The signed-in operator. Returns 401 when there is no session.
       tags:
       - auth-controller
+  /api/v1/campaigns:
+    get:
+      operationId: list
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: includeArchived
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseCampaignView"
+          description: OK
+      summary: "Lists campaigns, newest last. Cursor pagination; archived ones are\
+        \ hidden by default."
+      tags:
+      - campaign-controller
+    post:
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCampaign"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignView"
+          description: OK
+      summary: Creates a campaign and resolves its region polygon.
+      tags:
+      - campaign-controller
+  /api/v1/campaigns/regions:
+    get:
+      operationId: regions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegionView"
+          description: OK
+      summary: The 16 Bundesländer a campaign can use as an ADMIN_AREA region.
+      tags:
+      - campaign-controller
+  /api/v1/campaigns/{id}:
+    delete:
+      operationId: archive
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      summary: Archives the campaign. Its leads and provenance stay.
+      tags:
+      - campaign-controller
+    get:
+      operationId: get
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignView"
+          description: OK
+      tags:
+      - campaign-controller
+    patch:
+      operationId: patch
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchCampaign"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignView"
+          description: OK
+      summary: Updates the given fields only; null means unchanged.
+      tags:
+      - campaign-controller
   /api/v1/system/llm:
     get:
       operationId: llm
@@ -62,6 +186,110 @@ paths:
       - system-llm-controller
 components:
   schemas:
+    CampaignView:
+      type: object
+      properties:
+        centerLatitude:
+          type: number
+          format: double
+        centerLongitude:
+          type: number
+          format: double
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        radiusKm:
+          type: integer
+          format: int32
+        regionCode:
+          type: string
+        regionName:
+          type: string
+        regionType:
+          type: string
+          enum:
+          - ADMIN_AREA
+          - RADIUS
+          - POLYGON
+        scheduleCron:
+          type: string
+        sources:
+          type: array
+          items:
+            type: string
+            enum:
+            - OSM
+            - JOBSUCHE
+            - WEBSITE
+            - CSV
+            - PLACES
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - PAUSED
+          - ARCHIVED
+        updatedAt:
+          type: string
+          format: date-time
+    CreateCampaign:
+      type: object
+      properties:
+        centerLatitude:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        centerLongitude:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        radiusKm:
+          type: integer
+          format: int32
+          maximum: 300
+          minimum: 1
+        regionCode:
+          type: string
+        regionType:
+          type: string
+          enum:
+          - ADMIN_AREA
+          - RADIUS
+          - POLYGON
+        scheduleCron:
+          type: string
+        sources:
+          type: array
+          items:
+            type: string
+            enum:
+            - OSM
+            - JOBSUCHE
+            - WEBSITE
+            - CSV
+            - PLACES
+          minItems: 1
+      required:
+      - name
+      - regionType
+      - sources
     CurrentUser:
       type: object
       properties:
@@ -106,3 +334,71 @@ components:
       required:
       - password
       - username
+    PageResponseCampaignView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CampaignView"
+        nextCursor:
+          type: string
+    PatchCampaign:
+      type: object
+      properties:
+        centerLatitude:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        centerLongitude:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        radiusKm:
+          type: integer
+          format: int32
+          maximum: 300
+          minimum: 1
+        regionCode:
+          type: string
+        regionType:
+          type: string
+          enum:
+          - ADMIN_AREA
+          - RADIUS
+          - POLYGON
+        scheduleCron:
+          type: string
+        sources:
+          type: array
+          items:
+            type: string
+            enum:
+            - OSM
+            - JOBSUCHE
+            - WEBSITE
+            - CSV
+            - PLACES
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - PAUSED
+          - ARCHIVED
+    RegionView:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string

@@ -40,7 +40,8 @@ class BaselineSchemaIT {
         var applied = jdbc.queryForList(
                 "select version from flyway_schema_history where success order by installed_rank", String.class);
 
-        assertThat(applied).containsExactly("202609232055");
+        // every migration applies in order; S1-01 added the MultiPolygon region column
+        assertThat(applied).startsWith("202609232055").contains("202609242123");
     }
 
     @Test

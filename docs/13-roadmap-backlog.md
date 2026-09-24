@@ -80,6 +80,18 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 
 ## Phase 1 — MVP (v0.1)
 **S1-01 — Campaign API** · deps: S0-06 — CRUD per doc 10; region types ADMIN_AREA and RADIUS; validation; tests. Ships `regions-de.geojson` (16 Bundesländer, simplified to ~1 km tolerance), generated once from OSM admin boundaries (`admin_level=4`) by `scripts/gen-regions.sh` (Overpass + `ogr2ogr`/mapshaper) and committed
+- [x] CRUD: list (cursor pagination, archived hidden), create, read, patch, archive, plus `GET /campaigns/regions`
+- [x] ADMIN_AREA resolves the Bundesland polygon; RADIUS stores the centre and a PostGIS buffer, so every later query
+  uses one column. POLYGON is rejected with a clear message until S1-02 can draw one
+- [x] Validation: region fields per type, unknown region code, empty sources, Spring cron expression
+- [x] `regions-de.geojson` (16 regions, ~209 kB, 3.8k points) + `scripts/gen-regions.sh`, `scripts/simplify-regions.mjs`
+- [x] `RegionCatalogTest` (5) and `CampaignApiIT` (15, incl. NRW area ≈ 34.000 km², Düsseldorf/Köln inside, München
+  outside, 25 km buffer ≈ 1.960 km²)
+- *Decisions:* boundaries come from **Nominatim** (1 req/s, identifying UA) and are simplified by a small
+  Ramer–Douglas–Peucker script, instead of Overpass + ogr2ogr: no GDAL install, and Overpass returns raw OSM relations
+  that still need assembling. A migration widens `region_polygon` to `geography(MultiPolygon)`, because Bundesländer
+  have islands and exclaves (doc 07 updated). The geography columns are written and read through PostGIS expressions,
+  not mapped in JPA.
 **S1-02 — Campaign wizard UI (basic)** · deps: S1-01, S0-03 — steps keyword, region, sources, and save; list page
 **S1-03 — PoliteHttpClient** · deps: S0-02 — per-host rate limit, robots.txt cache (24 h), UA, retries, metrics; unit tests with WireMock (429 + Retry-After, robots disallow)
 - [x] `shared.http.PoliteHttpClient`: per-host delay (default 5 s, per-host overrides for Jobsuche/Nominatim/Overpass),

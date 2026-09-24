@@ -1,0 +1,68 @@
+package dev.leadlens.campaign.internal;
+
+import dev.leadlens.campaign.CampaignStatus;
+import dev.leadlens.campaign.RegionType;
+import dev.leadlens.campaign.SourceType;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/** Request and response records of the campaign API (docs/10). Records ≈ C# records: immutable DTOs. */
+final class CampaignDtos {
+
+    private CampaignDtos() {}
+
+    /**
+     * Create request. Which region fields are required depends on {@code regionType}, which annotations cannot express
+     * on their own, so {@link CampaignService} checks the combination.
+     */
+    record CreateCampaign(
+            @NotBlank @Size(max = 200) String name,
+            @Nullable @Size(max = 2000) String description,
+            @NotNull RegionType regionType,
+            @Nullable String regionCode,
+            @Nullable @Min(-90) @Max(90) Double centerLatitude,
+            @Nullable @Min(-180) @Max(180) Double centerLongitude,
+            @Nullable @Min(1) @Max(300) Integer radiusKm,
+            @NotEmpty List<SourceType> sources,
+            @Nullable String scheduleCron) {}
+
+    /** Patch request: every field is optional, null means "leave unchanged" (docs/10 uses PATCH). */
+    record PatchCampaign(
+            @Nullable @Size(max = 200) String name,
+            @Nullable @Size(max = 2000) String description,
+            @Nullable RegionType regionType,
+            @Nullable String regionCode,
+            @Nullable @Min(-90) @Max(90) Double centerLatitude,
+            @Nullable @Min(-180) @Max(180) Double centerLongitude,
+            @Nullable @Min(1) @Max(300) Integer radiusKm,
+            @Nullable List<SourceType> sources,
+            @Nullable String scheduleCron,
+            @Nullable CampaignStatus status) {}
+
+    record CampaignView(
+            UUID id,
+            String name,
+            @Nullable String description,
+            RegionType regionType,
+            @Nullable String regionCode,
+            @Nullable String regionName,
+            @Nullable Double centerLatitude,
+            @Nullable Double centerLongitude,
+            @Nullable Integer radiusKm,
+            List<SourceType> sources,
+            @Nullable String scheduleCron,
+            CampaignStatus status,
+            Instant createdAt,
+            Instant updatedAt) {}
+
+    /** One entry of {@code GET /campaigns/regions}: what the wizard offers in the Bundesland dropdown. */
+    record RegionView(String code, String name) {}
+}

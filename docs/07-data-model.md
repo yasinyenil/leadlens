@@ -44,7 +44,8 @@ create table campaign (
   region_code text,                       -- e.g. 'DE-NW' (ISO 3166-2) when ADMIN_AREA
   region_center geography(Point,4326),    -- when RADIUS
   region_radius_km int,
-  region_polygon geography(Polygon,4326), -- resolved polygon for all types (used in queries)
+  region_polygon geography(MultiPolygon,4326), -- resolved polygon for all types (used in queries); MultiPolygon
+                                          -- because Bundesländer have islands and exclaves (S1-01)
   sources text[] not null,                -- {'OSM','JOBSUCHE','WEBSITE','CSV','PLACES'}
   schedule_cron text,                     -- null = manual only
   scoring_weights jsonb not null default '{}',
