@@ -42,6 +42,16 @@ Set Settings → Build → Gradle → *Build and run using: Gradle*. Set the JDK
 **VS Code (frontend).** Open `frontend/`. Recommended extensions (`.vscode/extensions.json`): Angular Language Service, ESLint, Prettier, Vitest.
 
 ## 4. Daily loop
+One command starts everything (Postgres, backend, frontend) and **Ctrl+C stops everything**:
+```bash
+./scripts/dev.sh start
+```
+It prints the URLs and, while `LEADLENS_ADMIN_PASSWORD_HASH` is empty, the generated admin password.
+The backend runs natively when a JDK 25+ is on the PATH, otherwise inside `gradle:9.7.1-jdk25` (slower, but no
+JDK needed). If a terminal is closed without Ctrl+C, `./scripts/dev.sh stop` cleans up the leftovers;
+`status` and `logs` are also available.
+
+Starting the parts by hand instead:
 ```bash
 docker compose -f infra/docker-compose.yml up -d        # postgres + backup
 cd backend && ./gradlew bootRun --args='--spring.profiles.active=dev'

@@ -13,3 +13,4 @@ infra/backups/
 frontend/test-results/
 frontend/playwright-report/
 frontend/.vitest/
+.dev/

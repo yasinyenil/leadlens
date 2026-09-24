@@ -18,12 +18,17 @@ Sales and marketing research is usually manual copy-paste from maps, job boards 
 - GDPR tooling: source tracking, retention jobs, suppression list, subject export/delete
 
 ## Quick start
+Start Docker Desktop and Ollama, then:
 ```bash
-cp .env.example .env               # set passwords
-docker compose -f infra/docker-compose.yml up -d
+./scripts/dev.sh start
+```
+That brings up Postgres, the backend and the frontend together, prints the URLs and the login,
+and **Ctrl+C stops all of them**. The backend runs natively when a JDK 25+ is on the PATH, otherwise in a
+container. Other subcommands: `stop` (clean up leftovers), `status`, `logs`.
+
+Once, before the first run:
+```bash
 ollama pull qwen3.5:2b-q4_K_M && ollama pull nomic-embed-text
-cd backend && ./gradlew bootRun    # http://localhost:8080
-cd frontend && npm ci && npm start # http://localhost:4200
 ```
 Full setup instructions: [docs/05-dev-environment.md](docs/05-dev-environment.md).
 
