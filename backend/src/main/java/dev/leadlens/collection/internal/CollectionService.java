@@ -1,6 +1,7 @@
 package dev.leadlens.collection.internal;
 
 import dev.leadlens.campaign.SourceType;
+import dev.leadlens.collection.RawDocumentStored;
 import dev.leadlens.collection.spi.CampaignRunContext;
 import dev.leadlens.collection.spi.RawDocumentDraft;
 import dev.leadlens.collection.spi.SourceConnector;
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,11 +27,17 @@ class CollectionService {
     private final Map<SourceType, SourceConnector> connectors;
     private final RawDocumentStore documents;
     private final SourceRunRepository runs;
+    private final ApplicationEventPublisher events;
 
-    CollectionService(List<SourceConnector> connectors, RawDocumentStore documents, SourceRunRepository runs) {
+    CollectionService(
+            List<SourceConnector> connectors,
+            RawDocumentStore documents,
+            SourceRunRepository runs,
+            ApplicationEventPublisher events) {
         this.connectors = connectors.stream().collect(java.util.stream.Collectors.toMap(SourceConnector::type, c -> c));
         this.documents = documents;
         this.runs = runs;
+        this.events = events;
     }
 
     /**
@@ -51,8 +59,12 @@ class CollectionService {
         try (Stream<RawDocumentDraft> drafts = connector.fetch(context)) {
             for (RawDocumentDraft draft : (Iterable<RawDocumentDraft>) drafts::iterator) {
                 fetched++;
-                if (documents.store(runId, draft)) {
+                java.util.Optional<java.util.UUID> documentId = documents.store(runId, draft);
+                if (documentId.isPresent()) {
                     stored++;
+                    // Published here, delivered after commit by the Modulith event registry (docs/02 outbox).
+                    events.publishEvent(
+                            new RawDocumentStored(documentId.get(), context.campaignId(), source, draft.externalId()));
                 }
             }
         } catch (RuntimeException e) {

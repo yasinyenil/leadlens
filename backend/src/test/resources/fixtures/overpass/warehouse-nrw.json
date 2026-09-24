@@ -18,7 +18,7 @@
         "addr:housenumber": "12",
         "addr:postcode": "47809",
         "addr:city": "Krefeld",
-        "website": "https://rheinlager-krefeld.example",
+        "website": "https://www.rheinlager-krefeld-gmbh.de",
         "phone": "+49 2151 123456"
       }
     },
@@ -49,7 +49,7 @@
       "tags": {
         "name": "Kölner Speditionshof",
         "office": "logistics",
-        "contact:website": "https://koelner-spedition.example"
+        "contact:website": "https://koelner-speditionshof.de"
       }
     }
   ]

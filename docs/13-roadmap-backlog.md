@@ -118,6 +118,18 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   `REQUIRES_NEW` transaction and took the FAILED row with it, which is the opposite of what doc 08 §3 wants.
   `PoliteHttpClient` gained `post()`.
 **S1-05 — OSM → organization** · deps: S1-04, S0-06 — maps tags (`name`, `addr:*`, `website`, `phone`, `operator`) to a candidate; ER rules 1–2; location with geom; provenance rows
+- [x] `extraction.OsmElementMapper`: name, `addr:*` (street + housenumber), `website`/`contact:website`, phones
+  normalised to E.164, emails, `operator`/`brand`/`alt_name` as aliases, node lat/lon or way/relation `center`
+- [x] ER rules 1–2 in `organization.internal.OrganizationResolver`; rule 1 (register) has no source until S1-06, rule 2
+  (registrable domain via Guava `InternetDomainName`) merges, with free-mail and site-builder domains excluded
+- [x] `location` with `geography(Point)` from the element's coordinates, upserted per `osm_id`; contact points;
+  `field_provenance` row per field, method `SOURCE_FIELD`, pointing at the raw document
+- [x] First real use of the **Modulith event registry**: `collection` publishes `RawDocumentStored`, `organization`
+  consumes it with `@ApplicationModuleListener`. `OsmToOrganizationIT` (6) covers the chain
+- *Decisions:* per ADR-0012 the listener lives in `organization`, not `extraction` — doc 02's module table and data flow
+  are corrected accordingly, and `OrganizationCandidateExtracted` is no longer needed. Guava was added for
+  `InternetDomainName`, which doc 09 §5 already prescribes. Test domains use real TLDs, because `.example` is not on the
+  public suffix list and would silently yield no domain at all.
 **S1-06 — Website crawler** · deps: S1-03, S1-05 — per doc 08 §2; enqueued for new domains; clean_text; tests with a local fixture site
 **S1-07 — Rule extractors** · deps: S0-02 — all extractors of doc 09 §1, ≥ 30 unit test cases incl. obfuscated emails and multiple managing directors. Ships `plz-de.csv` (PLZ → city → Bundesland), generated from OSM `boundary=postal_code` by `scripts/gen-plz.sh` and committed (ODbL attribution)
 **S1-08 — LLM extraction + eval** · deps: S0-07, S1-06, S1-07

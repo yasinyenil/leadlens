@@ -91,7 +91,7 @@ class OverpassConnectorTest {
         assertThat(first.content())
                 .contains("Rheinlager Krefeld GmbH")
                 .contains("\"addr:postcode\":\"47809\"")
-                .contains("rheinlager-krefeld.example");
+                .contains("rheinlager-krefeld-gmbh.de");
     }
 
     @Test

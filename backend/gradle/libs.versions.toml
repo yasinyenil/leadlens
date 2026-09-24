@@ -9,6 +9,7 @@ springdoc = "3.1.1"
 jsoup = "1.23.2"
 crawler-commons = "1.6"
 libphonenumber = "9.0.39"
+guava = "33.7.1-jre"
 wiremock = "3.13.2"
 spotless = "8.10.2"
 palantir-java-format = "2.98.0"
@@ -41,6 +42,7 @@ jobrunr-starter = { module = "org.jobrunr:jobrunr-spring-boot-4-starter", versio
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 crawler-commons = { module = "com.github.crawler-commons:crawler-commons", version.ref = "crawler-commons" }
 libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", version.ref = "libphonenumber" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
@@ -49,6 +51,7 @@ spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-te
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 testcontainers-junit = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 wiremock = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
+awaitility = { module = "org.awaitility:awaitility" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 [plugins]

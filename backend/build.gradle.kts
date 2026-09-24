@@ -38,6 +38,7 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.crawler.commons)
     implementation(libs.libphonenumber)
+    implementation(libs.guava) // InternetDomainName: registrable domain for entity resolution (docs/09 §5)
     runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)
@@ -49,6 +50,7 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.wiremock)
+    testImplementation(libs.awaitility) // asynchronous module listeners need a wait, not a sleep
     testRuntimeOnly(libs.junit.launcher)
 }
 

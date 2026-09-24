@@ -40,8 +40,8 @@ Containers reach it through `host.docker.internal:11434`.
 |---|---|---|---|
 | `campaign` | Campaigns, keyword expansion, region, schedule, taxonomy | `CampaignRunRequested` | — |
 | `collection` | Source connectors, polite HTTP, raw document storage | `RawDocumentStored` | `CampaignRunRequested` |
-| `extraction` | HTML→text, rule extractors, `LlmGateway`, categorization, embeddings | `OrganizationCandidateExtracted` | `RawDocumentStored` |
-| `organization` | Organizations, locations, persons, contacts, signals, entity resolution, geocoding | `OrganizationUpserted`, `SignalDetected` | `OrganizationCandidateExtracted` |
+| `extraction` | HTML→text, rule extractors, `LlmGateway`, categorization, embeddings | — | — (called directly, ADR-0012) |
+| `organization` | Organizations, locations, persons, contacts, signals, entity resolution, geocoding | `OrganizationUpserted`, `SignalDetected` | `RawDocumentStored` |
 | `scoring` | Fit + intent scoring per campaign | `LeadScored` | `OrganizationUpserted`, `SignalDetected` |
 | `lead` | Lead status, notes, export, search API | — | `LeadScored` |
 | `compliance` | Suppression list, retention jobs, subject requests, audit | — | all "stored" events (suppression check) |
@@ -73,10 +73,9 @@ sequenceDiagram
   participant SC as scoring
   S->>C: CampaignRunRequested(campaignId)
   C->>C: Overpass / Jobsuche / CSV → raw_document (dedup by content_hash)
-  C-->>X: RawDocumentStored
-  X->>X: rules first (regex: phone, email, HRB, VAT ID, PLZ)
-  X->>X: LLM structured output → ExtractedOrganization (validated)
-  X-->>O: OrganizationCandidateExtracted
+  C-->>O: RawDocumentStored
+  O->>X: map / extract this document (rules first, LLM second)
+  X-->>O: OrganizationCandidate (validated)
   O->>O: entity resolution → merge or create; geocode; enqueue website crawl
   O-->>SC: OrganizationUpserted / SignalDetected
   SC->>SC: score = fit(0-60) + intent(0-40)

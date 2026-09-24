@@ -25,9 +25,10 @@ class RawDocumentStore {
     }
 
     /**
-     * @return true when the document was new, false when an identical one was already stored
+     * @return the id of the stored document, or empty when an identical one was already stored
      */
-    boolean store(UUID sourceRunId, RawDocumentDraft draft) {
+    java.util.Optional<UUID> store(UUID sourceRunId, RawDocumentDraft draft) {
+        UUID id = Uuids.v7();
         int inserted = jdbc.sql("""
                         insert into raw_document (id, source_run_id, source, external_id, url, content_type,
                                                   content, content_hash, fetched_at, processing_status)
@@ -35,7 +36,7 @@ class RawDocumentStore {
                                 :content, :hash, now(), 'PENDING')
                         on conflict (source, external_id, content_hash) do nothing
                         """)
-                .param("id", Uuids.v7())
+                .param("id", id)
                 .param("runId", sourceRunId)
                 .param("source", draft.source().name())
                 .param("externalId", draft.externalId())
@@ -44,7 +45,7 @@ class RawDocumentStore {
                 .param("content", draft.content())
                 .param("hash", sha256(draft.content()))
                 .update();
-        return inserted > 0;
+        return inserted > 0 ? java.util.Optional.of(id) : java.util.Optional.empty();
     }
 
     static String sha256(String content) {
