@@ -1,39 +1,41 @@
-<mat-toolbar color="primary" class="shell-toolbar">
-  <button
-    matIconButton
-    type="button"
-    aria-label="Toggle navigation"
-    (click)="toggleSidenav()"
-  >
-    <mat-icon>menu</mat-icon>
-  </button>
-  <span class="shell-title">LeadLens</span>
-</mat-toolbar>
+@if (signedIn()) {
+  <mat-toolbar color="primary" class="shell-toolbar">
+    <button matIconButton type="button" aria-label="Toggle navigation" (click)="toggleSidenav()">
+      <mat-icon>menu</mat-icon>
+    </button>
+    <span class="shell-title">LeadLens</span>
+    <span class="shell-spacer"></span>
+    <span class="shell-user">{{ user()?.username }}</span>
+    <button matButton type="button" (click)="signOut()">Sign out</button>
+  </mat-toolbar>
 
-<mat-sidenav-container class="shell-container">
-  <mat-sidenav mode="side" [opened]="sidenavOpen()" class="shell-sidenav">
-    <mat-nav-list>
-      @for (item of navItems; track item.path) {
-        <a
-          mat-list-item
-          [routerLink]="item.path"
-          routerLinkActive
-          #active="routerLinkActive"
-          [activated]="active.isActive"
-        >
-          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-          <span matListItemTitle>{{ item.label }}</span>
-        </a>
-      }
-    </mat-nav-list>
-  </mat-sidenav>
+  <mat-sidenav-container class="shell-container">
+    <mat-sidenav mode="side" [opened]="sidenavOpen()" class="shell-sidenav">
+      <mat-nav-list>
+        @for (item of navItems; track item.path) {
+          <a
+            mat-list-item
+            [routerLink]="item.path"
+            routerLinkActive
+            #active="routerLinkActive"
+            [activated]="active.isActive"
+          >
+            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+            <span matListItemTitle>{{ item.label }}</span>
+          </a>
+        }
+      </mat-nav-list>
+    </mat-sidenav>
 
-  <mat-sidenav-content class="shell-content">
-    <main>
-      <router-outlet />
-    </main>
-    <footer class="shell-footer">
-      Contains data © OpenStreetMap contributors (ODbL) · Job data: Bundesagentur für Arbeit
-    </footer>
-  </mat-sidenav-content>
-</mat-sidenav-container>
+    <mat-sidenav-content class="shell-content">
+      <main>
+        <router-outlet />
+      </main>
+      <footer class="shell-footer">
+        Contains data © OpenStreetMap contributors (ODbL) · Job data: Bundesagentur für Arbeit
+      </footer>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+} @else {
+  <router-outlet />
+}

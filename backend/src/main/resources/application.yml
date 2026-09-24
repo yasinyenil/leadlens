@@ -42,6 +42,10 @@ spring:
         model: ${leadlens.llm.profiles.${leadlens.llm.profile}.embedding-model}
 
 leadlens:
+  admin:
+    # Single operator account (ADR-0009). A blank hash means a random password is generated and logged at startup.
+    username: ${LEADLENS_ADMIN_USER:admin}
+    password-hash: ${LEADLENS_ADMIN_PASSWORD_HASH:}
   llm:
     profile: ${LEADLENS_LLM_PROFILE:small}
     # The embedding dimension (768) is fixed in the schema: every profile must use nomic-embed-text.

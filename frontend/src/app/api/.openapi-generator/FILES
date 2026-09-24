@@ -4,13 +4,17 @@ README.md
 api.base.service.ts
 api.module.ts
 api/api.ts
+api/auth-controller.service.ts
+api/auth-controller.serviceInterface.ts
 api/system-llm-controller.service.ts
 api/system-llm-controller.serviceInterface.ts
 configuration.ts
 encoder.ts
 git_push.sh
 index.ts
+model/current-user.ts
 model/llm-status.ts
+model/login-request.ts
 model/models.ts
 param.ts
 provide-api.ts

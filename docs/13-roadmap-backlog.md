@@ -51,8 +51,14 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   *(`backup.sh once` takes an on-demand dump; restore verified end to end, see `docs/runbooks/backup-restore.md`.)*
 
 **S0-05 — Authentication** · deps: S0-02, S0-03
-- [ ] Session login with admin user from env (bcrypt); `/auth/me`; CSRF cookie repo; 401 → Angular redirects to login
-- [ ] Actuator health is public, everything else requires auth
+- [x] Session login with admin user from env (bcrypt); `/auth/me`; CSRF cookie repo; 401 → Angular redirects to login
+  *(A blank `LEADLENS_ADMIN_PASSWORD_HASH` makes the app generate a random password and log it, so a fresh checkout runs.
+  Since Spring Security 6 the CSRF token is lazy, so a `CsrfCookieFilter` renders it on every request — without it the SPA
+  would have no XSRF-TOKEN cookie for its first POST, which is the login itself. The saved-request cache is disabled, so
+  anonymous 401s no longer create a session.)*
+- [x] Actuator health is public, everything else requires auth
+  *(`AuthenticationIT` runs over real HTTP with a cookie-aware client: MockMvc has no servlet container and never emits a
+  JSESSIONID cookie. Note `/actuator/prometheus` now requires auth, so S3-06 must give Prometheus a way in.)*
 
 **S0-06 — Baseline schema** · deps: S0-02, S0-04
 - [x] Flyway migrations implement doc 07 DDL. An integration test migrates an empty Testcontainers DB successfully
