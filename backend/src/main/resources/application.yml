@@ -56,7 +56,7 @@ leadlens:
     robots-cache-ttl: 24h
   crawler:
     # Website crawler (docs/08 §2). Politeness itself lives in leadlens.http above.
-    enabled: true
+    enabled: ${LEADLENS_CRAWLER_ENABLED:true}   # false collects from OSM only, without following any website
     max-pages: 5                    # per domain and run, including the seed page
     recrawl-after: 30d
     min-text-length: 300            # below this the page probably needs JavaScript (Playwright, icebox)
