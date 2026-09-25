@@ -1,0 +1,41 @@
+.leads-filters {
+  margin-bottom: 1.5rem;
+
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+  }
+}
+
+.leads-filter-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.leads-table {
+  width: 100%;
+}
+
+.leads-verified {
+  font-size: 1rem;
+  height: 1rem;
+  width: 1rem;
+  vertical-align: middle;
+  margin-left: 0.25rem;
+  opacity: 0.6;
+}
+
+.leads-score {
+  font-variant-numeric: tabular-nums;
+}
+
+.leads-empty,
+.leads-error {
+  margin-top: 1.5rem;
+}
+
+.leads-more {
+  margin-top: 1rem;
+}

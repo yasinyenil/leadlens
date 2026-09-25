@@ -51,6 +51,24 @@ The backend runs natively when a JDK 25+ is on the PATH, otherwise inside `gradl
 JDK needed). If a terminal is closed without Ctrl+C, `./scripts/dev.sh stop` cleans up the leftovers;
 `status` and `logs` are also available.
 
+### Regenerating the API client
+
+`api/openapi.yaml` is exported from the backend and the TypeScript client is generated from it (ADR-0011):
+```bash
+cd backend && ./gradlew exportOpenApi
+cd frontend && npm run gen:api
+```
+`npm run gen:api` shells out to `java`, because openapi-generator is a Java tool. Without a JDK on the PATH it
+fails with `java is not recognized`; run the committed generator jar in the same container the backend uses:
+```bash
+docker run --rm -v "$PWD:/work" -w /work/frontend gradle:9.7.1-jdk25 \
+  java -jar node_modules/@openapitools/openapi-generator-cli/versions/7.25.0.jar \
+  generate -i ../api/openapi.yaml -g typescript-angular -o src/app/api \
+  --additional-properties=providedIn=root,withInterfaces=true,fileNaming=kebab-case
+```
+A new endpoint should carry an explicit `operationId`, otherwise springdoc names it after the Java method and
+appends a number when two controllers both have a `list`, which the client then inherits as `list1`.
+
 Starting the parts by hand instead:
 ```bash
 docker compose -f infra/docker-compose.yml up -d        # postgres + backup

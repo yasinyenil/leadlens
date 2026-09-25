@@ -1,0 +1,93 @@
+<h1>Leads</h1>
+
+<mat-card class="leads-filters">
+  <form [formGroup]="filters" (ngSubmit)="apply()">
+    <mat-form-field>
+      <mat-label>Campaign</mat-label>
+      <mat-select formControlName="campaignId">
+        @for (campaign of store.campaigns(); track campaign.id) {
+          <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Search</mat-label>
+      <input matInput formControlName="q" placeholder="Name or description" />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>City</mat-label>
+      <input matInput formControlName="city" />
+    </mat-form-field>
+
+    <div class="leads-filter-actions">
+      <button matButton="filled" type="submit">Apply</button>
+      <button matButton type="button" (click)="reset()">Reset</button>
+    </div>
+  </form>
+</mat-card>
+
+@if (store.loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading leads" />
+}
+
+@if (store.error(); as error) {
+  <p class="leads-error" role="alert">{{ error }}</p>
+}
+
+@if (store.isEmpty()) {
+  <p class="leads-empty">
+    No leads yet. A campaign produces leads once it has run and the sources have been read.
+  </p>
+} @else {
+  <table mat-table [dataSource]="store.items()" class="leads-table">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Company</th>
+      <td mat-cell *matCellDef="let lead">
+        <a [routerLink]="['/organizations', lead.organizationId]">{{ lead.name }}</a>
+        @if (lead.hasRegisterEntry) {
+          <mat-icon
+            class="leads-verified"
+            aria-label="Register entry known"
+            matTooltip="Commercial register entry known"
+            >verified</mat-icon
+          >
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="category">
+      <th mat-header-cell *matHeaderCellDef>Category</th>
+      <td mat-cell *matCellDef="let lead">
+        {{ lead.category ?? '—' }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="city">
+      <th mat-header-cell *matHeaderCellDef>City</th>
+      <td mat-cell *matCellDef="let lead">{{ lead.city ?? '—' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="score">
+      <th mat-header-cell *matHeaderCellDef>Score</th>
+      <td mat-cell *matCellDef="let lead">
+        <span class="leads-score" matTooltip="Scoring arrives with a later story">{{
+          lead.score
+        }}</span>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let lead">{{ lead.status }}</td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+
+  @if (store.hasMore()) {
+    <button matButton type="button" class="leads-more" (click)="store.loadMore()">Load more</button>
+  }
+}

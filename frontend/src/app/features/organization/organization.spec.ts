@@ -1,0 +1,113 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { render, screen } from '@testing-library/angular';
+import { describe, expect, it } from 'vitest';
+import { BASE_PATH } from '../../api/variables';
+import { Organization } from './organization';
+
+const ID = '0199a000-0000-7000-8000-000000000020';
+
+const profile = {
+  id: ID,
+  name: 'Rheinlager GmbH & Co. KG',
+  legalForm: 'GmbH & Co. KG',
+  registerCourt: 'Amtsgericht Krefeld',
+  registerNumber: 'HRB 12345',
+  vatId: 'DE123456788',
+  domain: 'rheinlager-krefeld.de',
+  createdAt: '2026-09-25T08:00:00Z',
+  locations: [
+    {
+      id: 'l1',
+      kind: 'UNKNOWN',
+      street: 'Hafenstraße 14',
+      postalCode: '47809',
+      city: 'Krefeld',
+      countryCode: 'DE',
+    },
+  ],
+  contacts: [{ type: 'EMAIL', value: 'info@rheinlager-krefeld.de', generic: true }],
+  people: [
+    { fullName: 'Anna Bergmann', role: 'Geschäftsführer', lastConfirmedAt: '2026-09-25T08:00:00Z' },
+  ],
+  aliases: ['Rheinlager Krefeld'],
+  provenance: [
+    {
+      field: 'register_number',
+      source: 'WEBSITE',
+      method: 'LLM',
+      confidence: 1,
+      observedAt: '2026-09-25T08:00:00Z',
+      evidence: 'Registernummer: HRB 12345',
+      sourceUrl: 'https://rheinlager-krefeld.de/impressum',
+    },
+    {
+      field: 'name',
+      source: 'OSM',
+      method: 'SOURCE_FIELD',
+      confidence: 1,
+      observedAt: '2026-09-24T08:00:00Z',
+      evidence: null,
+      sourceUrl: null,
+    },
+  ],
+};
+
+describe('Organization profile', () => {
+  const renderProfile = async (status = 200) => {
+    await render(Organization, {
+      inputs: { id: ID },
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: BASE_PATH, useValue: '' },
+      ],
+    });
+    const request = TestBed.inject(HttpTestingController).expectOne(`/api/v1/organizations/${ID}`);
+    if (status === 200) {
+      request.flush(profile);
+    } else {
+      request.flush('boom', { status, statusText: 'Error' });
+    }
+  };
+
+  it('shows the legal identity of the company', async () => {
+    await renderProfile();
+
+    expect(await screen.findByRole('heading', { name: /Rheinlager/ })).toBeTruthy();
+    expect(screen.getByText(/Amtsgericht Krefeld · HRB 12345/)).toBeTruthy();
+    expect(screen.getByText('DE123456788')).toBeTruthy();
+  });
+
+  it('names the people the Impressum names, with their role', async () => {
+    await renderProfile();
+
+    expect(await screen.findByText(/Anna Bergmann/)).toBeTruthy();
+    expect(screen.getByText('Geschäftsführer')).toBeTruthy();
+  });
+
+  it('shows where every field came from, with the quote it was read from', async () => {
+    await renderProfile();
+
+    expect(await screen.findByText('Registernummer: HRB 12345')).toBeTruthy();
+    expect(screen.getByText(/WEBSITE \(LLM\)/)).toBeTruthy();
+  });
+
+  it('puts a source marker next to the value itself', async () => {
+    await renderProfile();
+
+    // the icon carries the source, the method and the quote, so hovering a field answers "says who?"
+    const marker = await screen.findByLabelText(/WEBSITE · llm/);
+
+    expect(marker.textContent).toBe('language');
+  });
+
+  it('reports a failure instead of an empty page', async () => {
+    await renderProfile(404);
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+});

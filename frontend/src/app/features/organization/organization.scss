@@ -1,0 +1,63 @@
+.org-header h1 {
+  margin-bottom: 0.25rem;
+}
+
+.org-subtitle {
+  opacity: 0.7;
+}
+
+.org-description {
+  max-width: 60ch;
+}
+
+.org-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+dt {
+  opacity: 0.7;
+}
+
+dd {
+  margin: 0;
+}
+
+.org-location {
+  margin: 0 0 0.75rem;
+}
+
+.org-role {
+  opacity: 0.7;
+}
+
+.org-sources {
+  grid-column: 1 / -1;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid rgb(from currentColor r g b / 12%);
+    vertical-align: top;
+  }
+}
+
+.org-evidence {
+  opacity: 0.8;
+  max-width: 40ch;
+}

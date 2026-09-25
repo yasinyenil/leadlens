@@ -31,6 +31,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/leads/leads').then((m) => m.Leads),
   },
   {
+    // The leads table links here, so the route takes the organization id and binds it to the component input.
+    path: 'organizations/:id',
+    title: 'Organization · LeadLens',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/organization/organization').then((m) => m.Organization),
+  },
+  {
     path: 'review',
     title: 'Review · LeadLens',
     canActivate: [authGuard],

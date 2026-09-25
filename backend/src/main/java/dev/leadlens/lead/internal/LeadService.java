@@ -1,0 +1,95 @@
+package dev.leadlens.lead.internal;
+
+import dev.leadlens.lead.internal.LeadDtos.LeadListItem;
+import dev.leadlens.organization.OrganizationSearch;
+import dev.leadlens.shared.api.PageResponse;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The leads list of docs/10.
+ *
+ * <p>Two queries, not a join: {@code lead} owns the score and the status, {@code organization} owns the company, and
+ * a join across both would tie this module to the other module's tables. The filter is resolved to a set of ids by
+ * {@code organization}, and the page of leads is then read here.
+ */
+@Service
+@Transactional(readOnly = true)
+class LeadService {
+
+    private final LeadRepository leads;
+    private final OrganizationSearch organizations;
+
+    LeadService(LeadRepository leads, OrganizationSearch organizations) {
+        this.leads = leads;
+        this.organizations = organizations;
+    }
+
+    PageResponse<LeadListItem> list(UUID campaignId, LeadFilter filter, @Nullable String cursor, int limit) {
+        List<UUID> matching =
+                filter.organizationFilter().isEmpty() ? null : organizations.matching(filter.organizationFilter());
+        if (matching != null && matching.isEmpty()) {
+            return new PageResponse<>(List.of(), null);
+        }
+
+        // One row more than asked for: if it comes back, there is another page.
+        List<LeadRepository.LeadRow> rows = leads.page(
+                campaignId,
+                matching,
+                filter.status(),
+                filter.minScore(),
+                LeadCursor.decode(cursor).orElse(null),
+                limit + 1);
+        boolean hasMore = rows.size() > limit;
+        List<LeadRepository.LeadRow> page = hasMore ? rows.subList(0, limit) : rows;
+
+        Map<UUID, OrganizationSearch.Summary> summaries =
+                organizations
+                        .summaries(page.stream()
+                                .map(LeadRepository.LeadRow::organizationId)
+                                .toList())
+                        .stream()
+                        .collect(
+                                java.util.stream.Collectors.toMap(OrganizationSearch.Summary::id, Function.identity()));
+
+        List<LeadListItem> items = page.stream()
+                .filter(row -> summaries.containsKey(row.organizationId()))
+                .map(row -> toItem(row, summaries.get(row.organizationId())))
+                .toList();
+        LeadRepository.LeadRow last = page.isEmpty() ? null : page.getLast();
+        return new PageResponse<>(items, hasMore && last != null ? LeadCursor.encode(last.score(), last.id()) : null);
+    }
+
+    private static LeadListItem toItem(LeadRepository.LeadRow row, OrganizationSearch.Summary organization) {
+        return new LeadListItem(
+                row.id(),
+                organization.id(),
+                organization.name(),
+                organization.legalForm(),
+                organization.city(),
+                organization.postalCode(),
+                organization.website(),
+                null, // the taxonomy arrives with S2-03
+                organization.hasRegisterEntry(),
+                row.score(),
+                row.status(),
+                row.firstSeenAt());
+    }
+
+    /** @param minScore ignored until S2-06 gives leads a real score, but part of the contract of docs/10 */
+    record LeadFilter(
+            @Nullable String text,
+            @Nullable String city,
+            @Nullable String status,
+            @Nullable Integer minScore) {
+
+        OrganizationSearch.Filter organizationFilter() {
+            return new OrganizationSearch.Filter(text, city);
+        }
+    }
+}

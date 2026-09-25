@@ -1,0 +1,150 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading organization" />
+}
+
+@if (error(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+
+@if (profile(); as organization) {
+  <header class="org-header">
+    <h1>
+      {{ organization.name }}
+      <app-provenance-icon [entry]="source('name')" />
+    </h1>
+    @if (organization.legalForm) {
+      <span class="org-subtitle">
+        {{ organization.legalForm }}
+        <app-provenance-icon [entry]="source('legal_form')" />
+      </span>
+    }
+  </header>
+
+  @if (organization.description) {
+    <p class="org-description">
+      {{ organization.description }}
+      <app-provenance-icon [entry]="source('description')" />
+    </p>
+  }
+
+  <div class="org-grid">
+    <mat-card>
+      <mat-card-header><mat-card-title>Legal identity</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <dl>
+          <dt>Commercial register</dt>
+          <dd>
+            {{ register() ?? 'not known' }}
+            <app-provenance-icon [entry]="source('register_number')" />
+          </dd>
+
+          <dt>VAT identification number</dt>
+          <dd>
+            {{ organization.vatId ?? 'not known' }}
+            <app-provenance-icon [entry]="source('vat_id')" />
+          </dd>
+
+          <dt>Domain</dt>
+          <dd>
+            {{ organization.domain ?? 'not known' }}
+            <app-provenance-icon [entry]="source('domain')" />
+          </dd>
+
+          <dt>Employees</dt>
+          <dd>
+            {{ organization.employeeRange ?? 'not known' }}
+            <app-provenance-icon [entry]="source('employee_range')" />
+          </dd>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header><mat-card-title>Locations</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @for (location of organization.locations; track location.id) {
+          <p class="org-location">
+            @if (location.street) {
+              {{ location.street }}<br />
+            }
+            {{ location.postalCode }} {{ location.city }}
+            <app-provenance-icon [entry]="source('location')" />
+          </p>
+        } @empty {
+          <p>No address known.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header><mat-card-title>Contact</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <mat-list>
+          @for (contact of organization.contacts; track contact.value) {
+            <mat-list-item>
+              <mat-icon matListItemIcon>{{
+                contact.type === 'EMAIL' ? 'mail' : contact.type === 'PHONE' ? 'call' : 'language'
+              }}</mat-icon>
+              <span matListItemTitle>{{ contact.value }}</span>
+            </mat-list-item>
+          } @empty {
+            <p>No contact details known.</p>
+          }
+        </mat-list>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header><mat-card-title>People</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @for (person of organization.people; track person.fullName) {
+          <p>
+            {{ person.fullName }} <span class="org-role">{{ person.role }}</span>
+            <app-provenance-icon [entry]="personSource(person.fullName ?? '')" />
+          </p>
+        } @empty {
+          <p>Nobody named on the Impressum yet.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    @if (organization.aliases?.length) {
+      <mat-card>
+        <mat-card-header><mat-card-title>Also known as</mat-card-title></mat-card-header>
+        <mat-card-content>
+          <mat-chip-set>
+            @for (alias of organization.aliases; track alias) {
+              <mat-chip>{{ alias }}</mat-chip>
+            }
+          </mat-chip-set>
+        </mat-card-content>
+      </mat-card>
+    }
+
+    <mat-card class="org-sources">
+      <mat-card-header><mat-card-title>Where this came from</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Source</th>
+              <th scope="col">Seen</th>
+              <th scope="col">Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of organization.provenance; track $index) {
+              <tr>
+                <td>{{ entry.field }}</td>
+                <td>{{ entry.source }} ({{ entry.method }})</td>
+                <td>{{ entry.observedAt | date: 'mediumDate' }}</td>
+                <td class="org-evidence">{{ entry.evidence ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  </div>
+}

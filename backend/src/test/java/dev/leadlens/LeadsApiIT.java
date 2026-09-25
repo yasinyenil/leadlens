@@ -1,0 +1,215 @@
+package dev.leadlens;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+
+import dev.leadlens.shared.Uuids;
+import java.util.Locale;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+/**
+ * S1-09: the leads list and the organization profile of docs/10, against a real database.
+ *
+ * <p>The rows are inserted directly rather than produced by the pipeline: the pipeline is covered by
+ * {@code WebsiteToOrganizationIT}, and this is about what the API returns.
+ */
+@Tag("integration")
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
+@WithMockUser
+class LeadsApiIT {
+
+    private final MockMvcTester mvc;
+    private final JdbcTemplate jdbc;
+
+    private UUID campaignId;
+    private UUID krefeld;
+
+    LeadsApiIT(MockMvcTester mvc, JdbcTemplate jdbc) {
+        this.mvc = mvc;
+        this.jdbc = jdbc;
+    }
+
+    @BeforeEach
+    void seed() {
+        jdbc.update("delete from field_provenance");
+        jdbc.update("delete from lead");
+        jdbc.update("delete from person");
+        jdbc.update("delete from contact_point");
+        jdbc.update("delete from location");
+        jdbc.update("delete from organization_alias");
+        jdbc.update("delete from organization");
+        jdbc.update("delete from raw_document");
+        jdbc.update("delete from campaign");
+
+        campaignId = Uuids.v7();
+        jdbc.update("""
+                insert into campaign (id, name, region_type, region_code, sources)
+                values (?, 'Warehouse NRW', 'ADMIN_AREA', 'DE-NW', string_to_array('OSM', ','))
+                """, campaignId);
+
+        krefeld = organization("Rheinlager GmbH & Co. KG", "Kontraktlogistik am Niederrhein", "Krefeld", "47809");
+        UUID duesseldorf = organization("Rheinische Spedition AG", "Stückgut und Teilladungen", "Düsseldorf", "40213");
+        lead(krefeld);
+        lead(duesseldorf);
+    }
+
+    @Test
+    void leads_withoutFilters_returnsEveryLeadOfTheCampaign() {
+        MvcTestResult result = leads("");
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.items").asArray().hasSize(2);
+    }
+
+    @Test
+    void leads_textFilter_matchesTheFullTextIndex() {
+        MvcTestResult result = leadsWith("q", "Kontraktlogistik");
+
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[*].name")
+                .asArray()
+                .containsExactly("Rheinlager GmbH & Co. KG");
+    }
+
+    @Test
+    void leads_cityFilter_matchesRegardlessOfCase() {
+        // the filter is lower-cased on both sides, so the umlaut has to survive the round trip intact
+        MvcTestResult result = leadsWith("city", "düsseldorf");
+
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[*].city")
+                .asArray()
+                .containsExactly("Düsseldorf");
+    }
+
+    @Test
+    void leads_filterThatMatchesNothing_returnsAnEmptyPage() {
+        MvcTestResult result = leadsWith("city", "Hamburg");
+
+        assertThat(result).bodyJson().extractingPath("$.items").asArray().isEmpty();
+    }
+
+    @Test
+    void leads_scoreIsZeroUntilTheScoringExists() {
+        MvcTestResult result = leads("");
+
+        assertThat(result).bodyJson().extractingPath("$.items[0].score").isEqualTo(0);
+        assertThat(result).bodyJson().extractingPath("$.items[0].status").isEqualTo("NEW");
+    }
+
+    @Test
+    void leads_limitSmallerThanTheResult_returnsACursorThatContinuesTheList() throws Exception {
+        MvcTestResult firstPage = leads("?limit=1");
+        assertThat(firstPage).bodyJson().extractingPath("$.items").asArray().hasSize(1);
+        String cursor = new tools.jackson.databind.ObjectMapper()
+                .readTree(firstPage.getResponse().getContentAsString())
+                .get("nextCursor")
+                .stringValue();
+
+        MvcTestResult secondPage = leads("?limit=1&cursor=" + cursor);
+
+        assertThat(secondPage).bodyJson().extractingPath("$.items").asArray().hasSize(1);
+        assertThat(secondPage).bodyJson().extractingPath("$.nextCursor").isNull();
+    }
+
+    @Test
+    void leads_invalidCursor_isABadRequest() {
+        assertThat(leads("?cursor=not-a-cursor")).hasStatus(400);
+    }
+
+    @Test
+    void leads_anonymously_isUnauthorized() {
+        MvcTestResult result = mvc.get()
+                .uri("/api/v1/campaigns/{id}/leads", campaignId)
+                .with(anonymous())
+                .exchange();
+
+        assertThat(result).hasStatus(401);
+    }
+
+    @Test
+    void organization_existingId_returnsTheProfileWithItsProvenance() {
+        MvcTestResult result =
+                mvc.get().uri("/api/v1/organizations/{id}", krefeld).exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.name").isEqualTo("Rheinlager GmbH & Co. KG");
+        assertThat(result).bodyJson().extractingPath("$.locations[0].city").isEqualTo("Krefeld");
+        assertThat(result).bodyJson().extractingPath("$.provenance[0].field").isEqualTo("name");
+        assertThat(result).bodyJson().extractingPath("$.provenance[0].evidence").isEqualTo("Rheinlager GmbH & Co. KG");
+        assertThat(result).bodyJson().extractingPath("$.provenance[0].source").isEqualTo("WEBSITE");
+    }
+
+    @Test
+    void organization_unknownId_isNotFound() {
+        MvcTestResult result =
+                mvc.get().uri("/api/v1/organizations/{id}", Uuids.v7()).exchange();
+
+        assertThat(result).hasStatus(404);
+    }
+
+    // --- helpers ---------------------------------------------------------------
+
+    private MvcTestResult leads(String query) {
+        return mvc.get()
+                .uri("/api/v1/campaigns/" + campaignId + "/leads" + query)
+                .exchange();
+    }
+
+    /** Passes the filter as a request parameter rather than in the query string, so MockMvc does not have to
+     * guess the encoding of an umlaut. */
+    private MvcTestResult leadsWith(String name, String value) {
+        return mvc.get()
+                .uri("/api/v1/campaigns/" + campaignId + "/leads")
+                .param(name, value)
+                .exchange();
+    }
+
+    private UUID organization(String name, String description, String city, String postalCode) {
+        UUID id = Uuids.v7();
+        jdbc.update("""
+                insert into organization (id, name, name_normalized, description, domain)
+                values (?, ?, lower(?), ?, ?)
+                """, id, name, name, description, city.toLowerCase(Locale.GERMAN) + "-test.de");
+        jdbc.update("""
+                insert into location (id, organization_id, kind, city, postal_code, country_code)
+                values (?, ?, 'UNKNOWN', ?, ?, 'DE')
+                """, Uuids.v7(), id, city, postalCode);
+        UUID documentId = Uuids.v7();
+        jdbc.update("""
+                insert into raw_document (id, source, external_id, url, content_type, content, content_hash,
+                                          fetched_at)
+                values (?, 'WEBSITE', ?, ?, 'text/html', '<html></html>', md5(?), now())
+                """, documentId, "https://" + id + "/impressum", "https://" + id + "/impressum", id.toString());
+        jdbc.update("""
+                insert into field_provenance (id, entity_type, entity_id, field, raw_document_id, method,
+                                              confidence, evidence, observed_at)
+                values (?, 'organization', ?, 'name', ?, 'LLM', 1.0, ?, now())
+                """, Uuids.v7(), id, documentId, name);
+        return id;
+    }
+
+    private void lead(UUID organizationId) {
+        jdbc.update("""
+                insert into lead (id, campaign_id, organization_id, score, score_breakdown,
+                                  first_seen_at, last_scored_at)
+                values (?, ?, ?, 0, '{}'::jsonb, now(), now())
+                """, Uuids.v7(), campaignId, organizationId);
+    }
+}

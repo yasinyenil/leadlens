@@ -1,12 +1,72 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
+import { LeadsStore } from './leads-store';
 
-/** Placeholder page. The real feature arrives with its own story (docs/13). */
+/**
+ * The leads table of docs/11: name, category, city, score, status, with a filter panel beside it.
+ *
+ * Scores are 0 until the scoring of S2-06, and the category column until the taxonomy of S2-03. Both are shown as
+ * "not yet" rather than hidden, so the page does not silently change shape when they arrive.
+ */
 @Component({
   selector: 'app-leads',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <h1>Leads</h1>
-    <p>Coming with a later story.</p>
-  `,
+  providers: [LeadsStore],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatCardModule,
+    MatTableModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatTooltipModule,
+  ],
+  templateUrl: './leads.html',
+  styleUrl: './leads.scss',
 })
-export class Leads {}
+export class Leads implements OnInit {
+  protected readonly store = inject(LeadsStore);
+
+  protected readonly filters = inject(FormBuilder).nonNullable.group({
+    campaignId: '',
+    q: '',
+    city: '',
+  });
+
+  protected readonly columns = ['name', 'category', 'city', 'score', 'status'] as const;
+
+  async ngOnInit(): Promise<void> {
+    await this.store.init();
+    this.filters.patchValue({ campaignId: this.store.campaignId() ?? '' }, { emitEvent: false });
+  }
+
+  protected async apply(): Promise<void> {
+    const { campaignId, q, city } = this.filters.getRawValue();
+    this.store.text.set(q.trim());
+    this.store.city.set(city.trim());
+    if (campaignId && campaignId !== this.store.campaignId()) {
+      await this.store.selectCampaign(campaignId);
+      return;
+    }
+    await this.store.search();
+  }
+
+  protected async reset(): Promise<void> {
+    this.filters.patchValue({ q: '', city: '' });
+    await this.apply();
+  }
+}

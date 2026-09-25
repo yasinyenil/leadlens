@@ -1,0 +1,74 @@
+package dev.leadlens.organization.internal;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/** Wire format of the organization profile (docs/10, docs/11). */
+final class OrganizationDtos {
+
+    private OrganizationDtos() {}
+
+    /**
+     * Everything the profile page shows.
+     *
+     * @param provenance one entry per field that some document proved, which is what the source icons in the UI
+     *     hang off (docs/11)
+     */
+    @Schema(name = "OrganizationProfile")
+    record OrganizationProfile(
+            UUID id,
+            String name,
+            @Nullable String legalForm,
+            @Nullable String registerCourt,
+            @Nullable String registerNumber,
+            @Nullable String vatId,
+            @Nullable String domain,
+            @Nullable String description,
+            @Nullable String employeeRange,
+            Instant createdAt,
+            List<LocationView> locations,
+            List<ContactView> contacts,
+            List<PersonView> people,
+            List<String> aliases,
+            List<ProvenanceView> provenance) {}
+
+    @Schema(name = "OrganizationLocation")
+    record LocationView(
+            UUID id,
+            String kind,
+            @Nullable String street,
+            @Nullable String postalCode,
+            @Nullable String city,
+            String countryCode,
+            @Nullable Double latitude,
+            @Nullable Double longitude) {}
+
+    /** @param generic true for a switchboard or info@ address, which docs/12 treats as company data */
+    @Schema(name = "OrganizationContact")
+    record ContactView(String type, String value, boolean generic) {}
+
+    /** docs/12 allows exactly this: the name, the business role and when the source last confirmed it. */
+    @Schema(name = "OrganizationPerson")
+    record PersonView(String fullName, @Nullable String role, Instant lastConfirmedAt) {}
+
+    /**
+     * Where one field came from.
+     *
+     * @param method RULE, LLM, MANUAL or SOURCE_FIELD
+     * @param evidence the line of source text the value stands on; null for structured sources, where the value was
+     *     a field and there is no sentence to quote
+     * @param sourceUrl the page it was read from, so the user can check it
+     */
+    @Schema(name = "FieldProvenance")
+    record ProvenanceView(
+            String field,
+            String source,
+            String method,
+            @Nullable Float confidence,
+            Instant observedAt,
+            @Nullable String evidence,
+            @Nullable String sourceUrl) {}
+}

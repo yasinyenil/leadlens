@@ -112,6 +112,60 @@ paths:
       summary: The 16 Bundesländer a campaign can use as an ADMIN_AREA region.
       tags:
       - campaign-controller
+  /api/v1/campaigns/{campaignId}/leads:
+    get:
+      description: "Scores are 0 until the scoring of S2-06 exists. Filters: q (full\
+        \ text over name and description), city, status, minScore. Cursor pagination."
+      operationId: listLeads
+      parameters:
+      - in: path
+        name: campaignId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: city
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: minScore
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponseLeadListItem"
+          description: OK
+      summary: "Lists the leads of a campaign, highest score first."
+      tags:
+      - lead-controller
   /api/v1/campaigns/{id}:
     delete:
       operationId: archive
@@ -171,6 +225,28 @@ paths:
       summary: Updates the given fields only; null means unchanged.
       tags:
       - campaign-controller
+  /api/v1/organizations/{id}:
+    get:
+      description: "Includes locations, contacts, people, aliases and the provenance\
+        \ of every field, which is what the source icons of the UI show."
+      operationId: getOrganization
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationProfile"
+          description: OK
+      summary: The full profile of one organization.
+      tags:
+      - organization-controller
   /api/v1/system/llm:
     get:
       operationId: llm
@@ -299,6 +375,56 @@ components:
             type: string
         username:
           type: string
+    FieldProvenance:
+      type: object
+      properties:
+        confidence:
+          type: number
+          format: float
+        evidence:
+          type: string
+        field:
+          type: string
+        method:
+          type: string
+        observedAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+        sourceUrl:
+          type: string
+    LeadListItem:
+      type: object
+      properties:
+        category:
+          type: string
+        city:
+          type: string
+        firstSeenAt:
+          type: string
+          format: date-time
+        hasRegisterEntry:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        legalForm:
+          type: string
+        name:
+          type: string
+        organizationId:
+          type: string
+          format: uuid
+        postalCode:
+          type: string
+        score:
+          type: integer
+          format: int32
+        status:
+          type: string
+        website:
+          type: string
     LlmStatus:
       type: object
       properties:
@@ -334,6 +460,92 @@ components:
       required:
       - password
       - username
+    OrganizationContact:
+      type: object
+      properties:
+        generic:
+          type: boolean
+        type:
+          type: string
+        value:
+          type: string
+    OrganizationLocation:
+      type: object
+      properties:
+        city:
+          type: string
+        countryCode:
+          type: string
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        postalCode:
+          type: string
+        street:
+          type: string
+    OrganizationPerson:
+      type: object
+      properties:
+        fullName:
+          type: string
+        lastConfirmedAt:
+          type: string
+          format: date-time
+        role:
+          type: string
+    OrganizationProfile:
+      type: object
+      properties:
+        aliases:
+          type: array
+          items:
+            type: string
+        contacts:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganizationContact"
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        domain:
+          type: string
+        employeeRange:
+          type: string
+        id:
+          type: string
+          format: uuid
+        legalForm:
+          type: string
+        locations:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganizationLocation"
+        name:
+          type: string
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganizationPerson"
+        provenance:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldProvenance"
+        registerCourt:
+          type: string
+        registerNumber:
+          type: string
+        vatId:
+          type: string
     PageResponseCampaignView:
       type: object
       properties:
@@ -341,6 +553,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CampaignView"
+        nextCursor:
+          type: string
+    PageResponseLeadListItem:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeadListItem"
         nextCursor:
           type: string
     PatchCampaign:

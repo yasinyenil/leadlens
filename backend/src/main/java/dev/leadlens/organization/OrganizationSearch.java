@@ -1,0 +1,47 @@
+package dev.leadlens.organization;
+
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * What other modules may ask about organizations (docs/02). The leads list of docs/10 filters and displays company
+ * data, and this is how it gets it: {@code lead} owns the score and the status, {@code organization} owns the
+ * company, and neither reads the tables of the other.
+ */
+public interface OrganizationSearch {
+
+    /**
+     * @return the ids of organizations matching the filters, or all of them when no filter is set
+     */
+    List<UUID> matching(Filter filter);
+
+    /** @return one summary per id that still exists, in no particular order */
+    List<Summary> summaries(List<UUID> ids);
+
+    /**
+     * @param text full-text search over name and description (docs/10 {@code q})
+     * @param city matched against the city of any of the locations
+     */
+    record Filter(@Nullable String text, @Nullable String city) {
+
+        public boolean isEmpty() {
+            return isBlank(text) && isBlank(city);
+        }
+
+        private static boolean isBlank(@Nullable String value) {
+            return value == null || value.isBlank();
+        }
+    }
+
+    /** The company data the leads table shows (docs/11). */
+    record Summary(
+            UUID id,
+            String name,
+            @Nullable String legalForm,
+            @Nullable String city,
+            @Nullable String postalCode,
+            @Nullable String website,
+            @Nullable String domain,
+            boolean hasRegisterEntry) {}
+}
