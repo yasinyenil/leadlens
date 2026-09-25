@@ -221,6 +221,26 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   reports every element as zero-sized and Leaflet then culls every marker as off-screen, so the map spec stubs
   `clientWidth`/`clientHeight`; `fitBounds` is skipped on a zero-sized map in production code for the same reason.
 **S1-11 — Keyword expansion** · deps: S0-07, S1-02 — LLM suggestions + approval chips in the wizard; OSM tags only from the catalog
+**S1-12 — Campaign run trigger** · deps: S1-04, S1-01 — added during Phase 1: docs/10 promises `POST /campaigns/{id}/runs` and the roadmap had no story for it, so nothing could actually start a run
+- [x] `POST /api/v1/campaigns/{id}/runs` returns **202** and the run id; the sources are collected in the
+  background through `CampaignRunStarted` and the Modulith event registry, so a restart between the click and the
+  first query replays the run instead of losing it
+- [x] `GET /campaigns/{id}/runs` and `GET /runs/{runId}` with one outcome per source; new `campaign_run` table
+  (docs/07), and `source_run.campaign_run_id` links what each source did to the run that asked for it
+- [x] `PUT/GET /api/v1/campaigns/{id}/keywords` — saving and approving search terms. The LLM that *proposes* them
+  is still S1-11; this is only the half a run cannot do without
+- [x] 11 integration tests
+- *Decisions:* a run is **refused with 409** when the campaign is not ACTIVE, has no sources, has no approved
+  keyword, or is already running. The last one is enforced by a unique partial index rather than a read-then-write,
+  because two clicks a millisecond apart would both pass a check. The keyword rule is the important one: an empty
+  query would match every named thing in the Bundesland, which is not a lead list but a denial of service against a
+  volunteer-run API (docs/08).
+- *Decisions:* the trigger lives in `campaign` and the work in `collection`, connected by an event. `collection`
+  already depends on `campaign`, so the reverse call would have been a cycle; the event carries only ids and
+  `collection` reads the plan back through the new `campaign.CampaignPlans`, keeping one source of truth.
+- *Decisions:* sources run one after another. docs/08 allows one Overpass query at a time, and a failing source
+  must not stop the others, so a run can finish PARTIAL. A source without a connector yet is recorded as SKIPPED
+  rather than silently ignored.
 **Release v0.1:** a "warehouse" + NRW campaign run produces a list and a map from OSM + websites.
 
 ## Phase 2 — Intelligence (v0.2)

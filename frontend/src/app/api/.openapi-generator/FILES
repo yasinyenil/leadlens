@@ -6,6 +6,8 @@ api/auth-controller.service.ts
 api/auth-controller.serviceInterface.ts
 api/campaign-controller.service.ts
 api/campaign-controller.serviceInterface.ts
+api/campaign-run-controller.service.ts
+api/campaign-run-controller.serviceInterface.ts
 api/lead-controller.service.ts
 api/lead-controller.serviceInterface.ts
 api/organization-controller.service.ts
@@ -15,6 +17,8 @@ api/system-llm-controller.serviceInterface.ts
 configuration.ts
 encoder.ts
 index.ts
+model/campaign-keyword.ts
+model/campaign-run.ts
 model/campaign-view.ts
 model/create-campaign.ts
 model/current-user.ts
@@ -35,6 +39,8 @@ model/page-response-campaign-view.ts
 model/page-response-lead-list-item.ts
 model/patch-campaign.ts
 model/region-view.ts
+model/save-campaign-keywords.ts
+model/source-outcome.ts
 param.ts
 provide-api.ts
 query.params.ts

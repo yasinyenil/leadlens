@@ -31,6 +31,18 @@ class GlobalErrorHandler {
         return problem;
     }
 
+    /**
+     * The request was well formed but the thing it asks for cannot be done right now: a campaign that is already
+     * running, archived, or has nothing approved to search for. 409 rather than 400, because retrying the same
+     * request later can legitimately succeed.
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    ProblemDetail handleConflict(IllegalStateException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+        problem.setTitle("Conflict");
+        return problem;
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail handleValidation(MethodArgumentNotValidException exception) {
         String detail = exception.getBindingResult().getFieldErrors().stream()

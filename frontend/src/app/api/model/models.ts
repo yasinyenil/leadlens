@@ -1,3 +1,5 @@
+export * from './campaign-keyword';
+export * from './campaign-run';
 export * from './campaign-view';
 export * from './create-campaign';
 export * from './current-user';
@@ -17,3 +19,5 @@ export * from './page-response-campaign-view';
 export * from './page-response-lead-list-item';
 export * from './patch-campaign';
 export * from './region-view';
+export * from './save-campaign-keywords';
+export * from './source-outcome';

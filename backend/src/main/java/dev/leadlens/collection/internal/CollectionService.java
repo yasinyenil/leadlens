@@ -7,7 +7,9 @@ import dev.leadlens.collection.spi.RawDocumentDraft;
 import dev.leadlens.collection.spi.SourceConnector;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -40,6 +42,11 @@ class CollectionService {
         this.events = events;
     }
 
+    /** Whether a connector for this source exists yet. */
+    boolean supports(SourceType source) {
+        return connectors.containsKey(source);
+    }
+
     /**
      * Collects from one source.
      *
@@ -48,18 +55,24 @@ class CollectionService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public CollectionResult collect(SourceType source, CampaignRunContext context) {
+        return collect(source, context, null);
+    }
+
+    /** @param campaignRunId the run this belongs to, or null when a source is collected on its own */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public CollectionResult collect(SourceType source, CampaignRunContext context, @Nullable UUID campaignRunId) {
         SourceConnector connector = connectors.get(source);
         if (connector == null) {
             throw new IllegalArgumentException("No connector for source " + source);
         }
 
-        java.util.UUID runId = runs.start(context.campaignId(), source);
+        UUID runId = runs.start(context.campaignId(), source, campaignRunId);
         int fetched = 0;
         int stored = 0;
         try (Stream<RawDocumentDraft> drafts = connector.fetch(context)) {
             for (RawDocumentDraft draft : (Iterable<RawDocumentDraft>) drafts::iterator) {
                 fetched++;
-                java.util.Optional<java.util.UUID> documentId = documents.store(runId, draft);
+                java.util.Optional<UUID> documentId = documents.store(runId, draft);
                 if (documentId.isPresent()) {
                     stored++;
                     // Published here, delivered after commit by the Modulith event registry (docs/02 outbox).
@@ -89,10 +102,10 @@ class CollectionService {
 
     /** @param error the failure message when {@code status} is FAILED, so the dashboard can show it (risk R4) */
     record CollectionResult(
-            java.util.UUID sourceRunId,
+            UUID sourceRunId,
             CollectionStatus status,
             int fetched,
             int stored,
             int unchanged,
-            @org.jspecify.annotations.Nullable String error) {}
+            @Nullable String error) {}
 }

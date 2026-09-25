@@ -17,14 +17,16 @@ public class SourceRunRepository {
         this.jdbc = jdbc;
     }
 
-    public UUID start(UUID campaignId, SourceType source) {
+    /** @param campaignRunId the run that triggered this, so the history can show what each source did */
+    public UUID start(UUID campaignId, SourceType source, @Nullable UUID campaignRunId) {
         UUID id = Uuids.v7();
         jdbc.sql("""
-                        insert into source_run (id, campaign_id, source, status, started_at)
-                        values (:id, :campaignId, :source, 'RUNNING', now())
+                        insert into source_run (id, campaign_id, campaign_run_id, source, status, started_at)
+                        values (:id, :campaignId, :campaignRunId, :source, 'RUNNING', now())
                         """)
                 .param("id", id)
                 .param("campaignId", campaignId)
+                .param("campaignRunId", campaignRunId)
                 .param("source", source.name())
                 .update();
         return id;

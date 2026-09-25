@@ -269,6 +269,101 @@ paths:
       summary: Updates the given fields only; null means unchanged.
       tags:
       - campaign-controller
+  /api/v1/campaigns/{id}/keywords:
+    get:
+      operationId: listCampaignKeywords
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CampaignKeyword"
+          description: OK
+      summary: The search terms of a campaign.
+      tags:
+      - campaign-run-controller
+    put:
+      description: "The complete list, not a patch. Only approved terms are ever sent\
+        \ to a source."
+      operationId: saveCampaignKeywords
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveCampaignKeywords"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CampaignKeyword"
+          description: OK
+      summary: Replaces the search terms of a campaign.
+      tags:
+      - campaign-run-controller
+  /api/v1/campaigns/{id}/runs:
+    get:
+      operationId: listCampaignRuns
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CampaignRun"
+          description: OK
+      summary: "Run history of a campaign, newest first."
+      tags:
+      - campaign-run-controller
+    post:
+      description: "Returns 202 and the run id straight away; the sources are collected\
+        \ in the background. 409 when the campaign is already running, has no approved\
+        \ keywords, or is not ACTIVE."
+      operationId: startCampaignRun
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignRun"
+          description: OK
+      summary: Runs a campaign now.
+      tags:
+      - campaign-run-controller
   /api/v1/organizations/{id}:
     get:
       description: "Includes locations, contacts, people, aliases and the provenance\
@@ -291,6 +386,26 @@ paths:
       summary: The full profile of one organization.
       tags:
       - organization-controller
+  /api/v1/runs/{runId}:
+    get:
+      operationId: getCampaignRun
+      parameters:
+      - in: path
+        name: runId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignRun"
+          description: OK
+      summary: One run with what each source produced.
+      tags:
+      - campaign-run-controller
   /api/v1/system/llm:
     get:
       operationId: llm
@@ -306,6 +421,50 @@ paths:
       - system-llm-controller
 components:
   schemas:
+    CampaignKeyword:
+      type: object
+      properties:
+        approved:
+          type: boolean
+        kind:
+          type: string
+          minLength: 1
+        language:
+          type: string
+          maxLength: 8
+          minLength: 0
+        term:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - kind
+      - term
+    CampaignRun:
+      type: object
+      properties:
+        campaignId:
+          type: string
+          format: uuid
+        error:
+          type: string
+        finishedAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        outcomes:
+          type: array
+          items:
+            $ref: "#/components/schemas/SourceOutcome"
+        startedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+        triggeredBy:
+          type: string
     CampaignView:
       type: object
       properties:
@@ -713,3 +872,33 @@ components:
           type: string
         name:
           type: string
+    SaveCampaignKeywords:
+      type: object
+      properties:
+        keywords:
+          type: array
+          items:
+            $ref: "#/components/schemas/CampaignKeyword"
+      required:
+      - keywords
+    SourceOutcome:
+      type: object
+      properties:
+        error:
+          type: string
+        fetched:
+          type: integer
+          format: int32
+        source:
+          type: string
+          enum:
+          - OSM
+          - JOBSUCHE
+          - WEBSITE
+          - CSV
+          - PLACES
+        status:
+          type: string
+        stored:
+          type: integer
+          format: int32

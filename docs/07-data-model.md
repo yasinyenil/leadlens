@@ -18,7 +18,8 @@ contains: the timestamp columns and triggers described above, indexes on the for
 erDiagram
   campaign ||--o{ campaign_keyword : has
   campaign ||--o{ taxonomy_category : defines
-  campaign ||--o{ source_run : triggers
+  campaign ||--o{ campaign_run : triggers
+  campaign_run ||--o{ source_run : groups
   source_run ||--o{ raw_document : fetched
   raw_document ||--o{ field_provenance : "evidence for"
   organization ||--o{ location : has
@@ -66,8 +67,22 @@ create table taxonomy_category (
 );
 
 -- Collection ----------------------------------------------------------------
+-- S1-12: one row per press of "run now" (docs/10). source_run is per source, so without this "what happened when
+-- I started the run?" had nothing to point at.
+create table campaign_run (
+  id uuid primary key, campaign_id uuid not null references campaign on delete cascade,
+  status text not null check (status in ('RUNNING','SUCCEEDED','PARTIAL','FAILED')),
+  triggered_by text not null,               -- the operator, or 'SCHEDULE' from S2-08 on
+  started_at timestamptz not null, finished_at timestamptz,
+  outcomes jsonb not null default '[]',     -- [{source, status, fetched, stored, error}]
+  error text
+);
+-- One run at a time per campaign: Overpass allows a handful of queries a day (docs/08).
+create unique index ux_campaign_run_active on campaign_run (campaign_id) where status = 'RUNNING';
+
 create table source_run (
   id uuid primary key, campaign_id uuid references campaign on delete set null,
+  campaign_run_id uuid references campaign_run on delete set null,
   source text not null, status text not null check (status in ('RUNNING','SUCCEEDED','FAILED','PARTIAL')),
   started_at timestamptz not null, finished_at timestamptz,
   stats jsonb not null default '{}',      -- {fetched, new, unchanged, errors}

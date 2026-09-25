@@ -42,7 +42,7 @@ class WebsiteDocumentWriter {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int store(UUID campaignId, List<CrawledPage> pages) {
-        UUID runId = runs.start(campaignId, SourceType.WEBSITE);
+        UUID runId = runs.start(campaignId, SourceType.WEBSITE, null);
         int stored = 0;
         for (CrawledPage page : pages) {
             String url = page.url().toString();
