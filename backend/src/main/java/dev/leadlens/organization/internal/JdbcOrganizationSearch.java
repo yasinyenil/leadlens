@@ -73,6 +73,34 @@ class JdbcOrganizationSearch implements OrganizationSearch {
                 .list();
     }
 
+    @Override
+    public List<MapPoint> points(List<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        // The geography column is cast to geometry before st_y/st_x: on a geography those functions would
+        // measure on the sphere, and all we want here are the plain WGS84 degrees Leaflet expects.
+        return jdbc.sql("""
+                        select o.id as organization_id, l.id as location_id, o.name, l.city,
+                               st_y(l.geom::geometry) as latitude, st_x(l.geom::geometry) as longitude
+                          from location l
+                          join organization o on o.id = l.organization_id
+                         where l.organization_id in (:ids)
+                           and l.geom is not null
+                           and o.merged_into is null
+                         order by o.name, l.created_at
+                        """)
+                .param("ids", ids)
+                .query((rs, rowNum) -> new MapPoint(
+                        rs.getObject("organization_id", UUID.class),
+                        rs.getObject("location_id", UUID.class),
+                        rs.getString("name"),
+                        rs.getString("city"),
+                        rs.getDouble("latitude"),
+                        rs.getDouble("longitude")))
+                .list();
+    }
+
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }

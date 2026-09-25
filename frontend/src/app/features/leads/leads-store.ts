@@ -4,6 +4,7 @@ import { CampaignControllerService } from '../../api/api/campaign-controller.ser
 import { LeadControllerService } from '../../api/api/lead-controller.service';
 import { CampaignView } from '../../api/model/campaign-view';
 import { LeadListItem } from '../../api/model/lead-list-item';
+import { LeadMapFeature } from '../../api/model/lead-map-feature';
 
 /**
  * Signal store for the leads page (ADR-0006: a small store per feature instead of NgRx).
@@ -20,6 +21,8 @@ export class LeadsStore {
   private readonly cursor = signal<string | null>(null);
   private readonly busy = signal(false);
   private readonly failure = signal<string | null>(null);
+  private readonly features = signal<LeadMapFeature[]>([]);
+  private readonly truncated = signal(false);
 
   readonly campaigns = signal<CampaignView[]>([]);
   readonly campaignId = signal<string | null>(null);
@@ -27,6 +30,8 @@ export class LeadsStore {
   readonly city = signal('');
 
   readonly items = this.leads.asReadonly();
+  readonly mapFeatures = this.features.asReadonly();
+  readonly mapTruncated = this.truncated.asReadonly();
   readonly loading = this.busy.asReadonly();
   readonly error = this.failure.asReadonly();
   readonly hasMore = computed(() => this.cursor() !== null);
@@ -57,6 +62,26 @@ export class LeadsStore {
     this.cursor.set(null);
     this.leads.set([]);
     await this.fetch();
+  }
+
+  /**
+   * Loads the map for the current filters. Separate from the list because a map has no pages: it needs every
+   * point at once or it shows the companies in the wrong places.
+   */
+  async loadMap(): Promise<void> {
+    const campaignId = this.campaignId();
+    if (campaignId === null) {
+      return;
+    }
+    try {
+      const map = await firstValueFrom(
+        this.leadsApi.leadMap(campaignId, this.text() || undefined, this.city() || undefined),
+      );
+      this.features.set(map.features ?? []);
+      this.truncated.set(map.truncated ?? false);
+    } catch {
+      this.failure.set('The map could not be loaded.');
+    }
   }
 
   async loadMore(): Promise<void> {

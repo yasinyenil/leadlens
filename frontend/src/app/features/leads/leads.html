@@ -28,6 +28,24 @@
   </form>
 </mat-card>
 
+<div class="leads-view-toggle">
+  <mat-button-toggle-group
+    [value]="view()"
+    (change)="showMap($event.value)"
+    aria-label="Table or map"
+    hideSingleSelectionIndicator
+  >
+    <mat-button-toggle value="table">
+      <mat-icon>table_rows</mat-icon>
+      Table
+    </mat-button-toggle>
+    <mat-button-toggle value="map">
+      <mat-icon>map</mat-icon>
+      Map
+    </mat-button-toggle>
+  </mat-button-toggle-group>
+</div>
+
 @if (store.loading()) {
   <mat-progress-bar mode="indeterminate" aria-label="Loading leads" />
 }
@@ -36,7 +54,17 @@
   <p class="leads-error" role="alert">{{ error }}</p>
 }
 
-@if (store.isEmpty()) {
+@if (view() === 'map') {
+  @if (store.mapTruncated()) {
+    <p class="leads-truncated">
+      Only the first 5,000 locations are drawn. Narrow the filters to see the rest.
+    </p>
+  }
+  <app-lead-map
+    [features]="store.mapFeatures()"
+    (organizationSelected)="openOrganization($event)"
+  />
+} @else if (store.isEmpty()) {
   <p class="leads-empty">
     No leads yet. A campaign produces leads once it has run and the sources have been read.
   </p>

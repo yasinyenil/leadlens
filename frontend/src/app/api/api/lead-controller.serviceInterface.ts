@@ -11,6 +11,7 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { LeadMap } from '../model/models';
 import { PageResponseLeadListItem } from '../model/models';
 
 
@@ -21,6 +22,18 @@ import { Configuration }                                     from '../configurat
 export interface LeadControllerServiceInterface {
     defaultHeaders: HttpHeaders;
     configuration: Configuration;
+
+    /**
+     * The leads of a campaign as GeoJSON.
+     * Takes the same filters as the leads list. An organization with two sites appears twice. Capped at 5000 points; the response says when it was cut.
+     * @endpoint get /api/v1/campaigns/{campaignId}/map
+     * @param campaignId 
+     * @param q 
+     * @param city 
+     * @param status 
+     * @param minScore 
+     */
+    leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, extraHttpRequestParams?: any): Observable<LeadMap>;
 
     /**
      * Lists the leads of a campaign, highest score first.

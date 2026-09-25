@@ -14,6 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class LeadController {
 
+    /** More dots than this and the browser stops being a map and starts being a progress bar. */
+    private static final int MAX_MAP_POINTS = 5_000;
+
     private final LeadService leads;
 
     LeadController(LeadService leads) {
@@ -39,5 +42,20 @@ class LeadController {
                 new LeadService.LeadFilter(q, city, status, minScore),
                 cursor,
                 PageResponse.sanitiseLimit(limit));
+    }
+    /** docs/10: one point per location with coordinates, for the map view of docs/11. */
+    @GetMapping("/api/v1/campaigns/{campaignId}/map")
+    @Operation(
+            operationId = "leadMap",
+            summary = "The leads of a campaign as GeoJSON.",
+            description = "Takes the same filters as the leads list. An organization with two sites appears "
+                    + "twice. Capped at " + MAX_MAP_POINTS + " points; the response says when it was cut.")
+    MapDtos.FeatureCollection map(
+            @PathVariable UUID campaignId,
+            @RequestParam(required = false) @Nullable String q,
+            @RequestParam(required = false) @Nullable String city,
+            @RequestParam(required = false) @Nullable String status,
+            @RequestParam(required = false) @Nullable Integer minScore) {
+        return leads.map(campaignId, new LeadService.LeadFilter(q, city, status, minScore), MAX_MAP_POINTS);
     }
 }

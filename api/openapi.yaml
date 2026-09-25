@@ -166,6 +166,50 @@ paths:
       summary: "Lists the leads of a campaign, highest score first."
       tags:
       - lead-controller
+  /api/v1/campaigns/{campaignId}/map:
+    get:
+      description: Takes the same filters as the leads list. An organization with
+        two sites appears twice. Capped at 5000 points; the response says when it
+        was cut.
+      operationId: leadMap
+      parameters:
+      - in: path
+        name: campaignId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: city
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: minScore
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadMap"
+          description: OK
+      summary: The leads of a campaign as GeoJSON.
+      tags:
+      - lead-controller
   /api/v1/campaigns/{id}:
     delete:
       operationId: archive
@@ -424,6 +468,52 @@ components:
         status:
           type: string
         website:
+          type: string
+    LeadMap:
+      type: object
+      description: GeoJSON FeatureCollection of the leads that have coordinates.
+      properties:
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeadMapFeature"
+        truncated:
+          type: boolean
+        type:
+          type: string
+    LeadMapFeature:
+      type: object
+      properties:
+        geometry:
+          $ref: "#/components/schemas/LeadMapGeometry"
+        properties:
+          $ref: "#/components/schemas/LeadMapProperties"
+        type:
+          type: string
+    LeadMapGeometry:
+      type: object
+      properties:
+        coordinates:
+          type: array
+          items:
+            type: number
+            format: double
+        type:
+          type: string
+    LeadMapProperties:
+      type: object
+      properties:
+        city:
+          type: string
+        name:
+          type: string
+        organizationId:
+          type: string
+          format: uuid
+        score:
+          type: integer
+          format: int32
+        status:
           type: string
     LlmStatus:
       type: object

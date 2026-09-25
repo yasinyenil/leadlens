@@ -92,4 +92,40 @@ describe('Leads page', () => {
 
     expect(await screen.findByRole('alert')).toBeTruthy();
   });
+  it('asks for the map when the view is switched', async () => {
+    const { http } = await renderLeads();
+    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+
+    await userEvent.click(screen.getByRole('radio', { name: /map/i }));
+
+    await vi.waitFor(() =>
+      http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/map`).flush({
+        type: 'FeatureCollection',
+        features: [],
+        truncated: false,
+      }),
+    );
+  });
+
+  it('keeps the filters when switching to the map', async () => {
+    const { http } = await renderLeads();
+    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+
+    await userEvent.type(screen.getByLabelText(/city/i), 'Krefeld');
+    await userEvent.click(screen.getByRole('button', { name: /apply/i }));
+    await vi.waitFor(() =>
+      http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads?city=Krefeld`).flush(leadPage),
+    );
+
+    await userEvent.click(screen.getByRole('radio', { name: /map/i }));
+
+    // a map showing other companies than the table would be worse than no map
+    await vi.waitFor(() =>
+      http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/map?city=Krefeld`).flush({
+        type: 'FeatureCollection',
+        features: [],
+        truncated: false,
+      }),
+    );
+  });
 });

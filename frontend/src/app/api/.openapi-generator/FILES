@@ -20,6 +20,10 @@ model/create-campaign.ts
 model/current-user.ts
 model/field-provenance.ts
 model/lead-list-item.ts
+model/lead-map-feature.ts
+model/lead-map-geometry.ts
+model/lead-map-properties.ts
+model/lead-map.ts
 model/llm-status.ts
 model/login-request.ts
 model/models.ts

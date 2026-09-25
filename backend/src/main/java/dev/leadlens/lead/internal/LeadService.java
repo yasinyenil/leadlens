@@ -65,6 +65,39 @@ class LeadService {
         return new PageResponse<>(items, hasMore && last != null ? LeadCursor.encode(last.score(), last.id()) : null);
     }
 
+    /**
+     * The same leads as {@link #list}, as GeoJSON (docs/10).
+     *
+     * <p>No cursor: a map needs every point at once or it lies about where the companies are. It is capped
+     * instead, and says so, because a Bundesland-wide campaign can produce more dots than a browser can draw.
+     */
+    MapDtos.FeatureCollection map(UUID campaignId, LeadFilter filter, int maxPoints) {
+        List<UUID> matching =
+                filter.organizationFilter().isEmpty() ? null : organizations.matching(filter.organizationFilter());
+        if (matching != null && matching.isEmpty()) {
+            return MapDtos.FeatureCollection.of(List.of(), false);
+        }
+
+        List<LeadRepository.LeadRow> rows =
+                leads.page(campaignId, matching, filter.status(), filter.minScore(), null, maxPoints + 1);
+        boolean truncated = rows.size() > maxPoints;
+        List<LeadRepository.LeadRow> capped = truncated ? rows.subList(0, maxPoints) : rows;
+
+        Map<UUID, LeadRepository.LeadRow> byOrganization = capped.stream()
+                .collect(java.util.stream.Collectors.toMap(LeadRepository.LeadRow::organizationId, row -> row));
+        List<MapDtos.Feature> features = organizations.points(List.copyOf(byOrganization.keySet())).stream()
+                .map(point -> toFeature(point, byOrganization.get(point.organizationId())))
+                .toList();
+        return MapDtos.FeatureCollection.of(features, truncated);
+    }
+
+    private static MapDtos.Feature toFeature(OrganizationSearch.MapPoint point, LeadRepository.LeadRow lead) {
+        return MapDtos.Feature.of(
+                MapDtos.PointGeometry.of(point.latitude(), point.longitude()),
+                new MapDtos.Properties(
+                        point.organizationId(), point.name(), point.city(), lead.score(), lead.status()));
+    }
+
     private static LeadListItem toItem(LeadRepository.LeadRow row, OrganizationSearch.Summary organization) {
         return new LeadListItem(
                 row.id(),

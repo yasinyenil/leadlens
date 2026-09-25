@@ -164,6 +164,52 @@ class LeadsApiIT {
         assertThat(result).hasStatus(404);
     }
 
+    @Test
+    void map_leadsWithCoordinates_areGeoJsonFeatures() {
+        jdbc.update("update location set geom = st_point(6.5912, 51.3401, 4326)::geography where city = ?", "Krefeld");
+
+        MvcTestResult result =
+                mvc.get().uri("/api/v1/campaigns/" + campaignId + "/map").exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.type").isEqualTo("FeatureCollection");
+        assertThat(result).bodyJson().extractingPath("$.features").asArray().hasSize(1);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.features[0].properties.name")
+                .isEqualTo("Rheinlager GmbH & Co. KG");
+        // GeoJSON is longitude first (RFC 7946), which is the opposite of how everyone says it out loud
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.features[0].geometry.coordinates[0]")
+                .isEqualTo(6.5912);
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.features[0].geometry.coordinates[1]")
+                .isEqualTo(51.3401);
+    }
+
+    @Test
+    void map_leadWithoutCoordinates_isLeftOut() {
+        MvcTestResult result =
+                mvc.get().uri("/api/v1/campaigns/" + campaignId + "/map").exchange();
+
+        // both organizations exist, neither has a geom yet
+        assertThat(result).bodyJson().extractingPath("$.features").asArray().isEmpty();
+    }
+
+    @Test
+    void map_takesTheSameFiltersAsTheList() {
+        jdbc.update("update location set geom = st_point(6.7735, 51.2277, 4326)::geography");
+
+        MvcTestResult result = mvc.get()
+                .uri("/api/v1/campaigns/" + campaignId + "/map")
+                .param("city", "Krefeld")
+                .exchange();
+
+        assertThat(result).bodyJson().extractingPath("$.features").asArray().hasSize(1);
+    }
+
     // --- helpers ---------------------------------------------------------------
 
     private MvcTestResult leads(String query) {

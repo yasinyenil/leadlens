@@ -20,6 +20,12 @@ public interface OrganizationSearch {
     List<Summary> summaries(List<UUID> ids);
 
     /**
+     * The map points of docs/10: one per location that has coordinates. An organization with two sites appears
+     * twice, because that is what a map is for.
+     */
+    List<MapPoint> points(List<UUID> ids);
+
+    /**
      * @param text full-text search over name and description (docs/10 {@code q})
      * @param city matched against the city of any of the locations
      */
@@ -44,4 +50,13 @@ public interface OrganizationSearch {
             @Nullable String website,
             @Nullable String domain,
             boolean hasRegisterEntry) {}
+
+    /** One dot on the map (docs/10). Deliberately small: a campaign can have thousands. */
+    record MapPoint(
+            UUID organizationId,
+            UUID locationId,
+            String name,
+            @Nullable String city,
+            double latitude,
+            double longitude) {}
 }

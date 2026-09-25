@@ -35,3 +35,28 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+
+/* Map markers (S1-10). Global on purpose: Leaflet builds the marker HTML outside Angular, so a
+   component-scoped style would never reach it. The colour carries the score of docs/11 - every lead is
+   "not scored" until S2-06 exists, and the palette is here so that day needs no new CSS. */
+.lead-marker {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 85%);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  background: #78909c;
+
+  &--low {
+    background: #ef9a9a;
+  }
+
+  &--mid {
+    background: #ffb74d;
+  }
+
+  &--high {
+    background: #66bb6a;
+  }
+}

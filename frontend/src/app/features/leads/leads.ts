@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -7,9 +7,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { LeadMap } from '../../shared/ui/map/lead-map';
 import { LeadsStore } from './leads-store';
 
 /**
@@ -27,6 +29,8 @@ import { LeadsStore } from './leads-store';
     RouterLink,
     MatCardModule,
     MatTableModule,
+    MatButtonToggleModule,
+    LeadMap,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -40,6 +44,7 @@ import { LeadsStore } from './leads-store';
 })
 export class Leads implements OnInit {
   protected readonly store = inject(LeadsStore);
+  private readonly router = inject(Router);
 
   protected readonly filters = inject(FormBuilder).nonNullable.group({
     campaignId: '',
@@ -48,6 +53,9 @@ export class Leads implements OnInit {
   });
 
   protected readonly columns = ['name', 'category', 'city', 'score', 'status'] as const;
+
+  /** Table or map, as docs/11 describes it. The table stays the default: it is the one that can be read. */
+  protected readonly view = signal<'table' | 'map'>('table');
 
   async ngOnInit(): Promise<void> {
     await this.store.init();
@@ -60,9 +68,23 @@ export class Leads implements OnInit {
     this.store.city.set(city.trim());
     if (campaignId && campaignId !== this.store.campaignId()) {
       await this.store.selectCampaign(campaignId);
-      return;
+    } else {
+      await this.store.search();
     }
-    await this.store.search();
+    if (this.view() === 'map') {
+      await this.store.loadMap();
+    }
+  }
+
+  protected async showMap(view: 'table' | 'map'): Promise<void> {
+    this.view.set(view);
+    if (view === 'map') {
+      await this.store.loadMap();
+    }
+  }
+
+  protected async openOrganization(organizationId: string): Promise<void> {
+    await this.router.navigate(['/organizations', organizationId]);
   }
 
   protected async reset(): Promise<void> {

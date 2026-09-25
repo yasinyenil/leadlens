@@ -204,6 +204,22 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   an Angular Material shell is about 570 kB raw, 131 kB over the wire, and the old figure predates Material being
   wired into the shell.
 **S1-10 — Map view** · deps: S1-09 — Leaflet, OSM tiles, clustering, click marker → profile
+- [x] `GET /api/v1/campaigns/{id}/map` returns GeoJSON (RFC 7946, longitude first) with the same filters as the
+  leads list, one feature per location that has coordinates, capped at 5,000 points with `truncated` in the response
+- [x] Leaflet with `leaflet.markercluster`, OSM tiles, and the attribution on the map itself as the OSMF tile usage
+  policy requires — the footer alone is not enough
+- [x] A click on a marker opens the organization profile; the table/map toggle keeps the filters, so the two views
+  never show different companies
+- [x] Markers are `divIcon`s coloured by score. Every lead scores 0 until S2-06, and "not scored" is grey rather
+  than the bottom of the scale: grey says we do not know, red would say we looked and it is bad
+- [x] 8 new frontend tests (map rendering, attribution, marker click, empty result, colour bands, view toggle) and
+  3 backend tests for the GeoJSON shape
+- *Decisions:* Leaflet is imported dynamically. It touches `window` at import time, and it is 150 kB that nobody who
+  stays on the table should download. The map has no pagination: a map with a page of its points would put the
+  companies in the wrong places, so it is capped and says when it cut.
+- *Notes:* `allowedCommonJsDependencies` was needed for both Leaflet packages, which still ship UMD. In tests, jsdom
+  reports every element as zero-sized and Leaflet then culls every marker as off-screen, so the map spec stubs
+  `clientWidth`/`clientHeight`; `fitBounds` is skipped on a zero-sized map in production code for the same reason.
 **S1-11 — Keyword expansion** · deps: S0-07, S1-02 — LLM suggestions + approval chips in the wizard; OSM tags only from the catalog
 **Release v0.1:** a "warehouse" + NRW campaign run produces a list and a map from OSM + websites.
 
