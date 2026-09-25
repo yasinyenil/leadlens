@@ -51,9 +51,22 @@ The backend runs natively when a JDK 25+ is on the PATH, otherwise inside `gradl
 JDK needed). If a terminal is closed without Ctrl+C, `./scripts/dev.sh stop` cleans up the leftovers;
 `status` and `logs` are also available.
 
-On Windows run it as `.scriptsdev.cmd start` from PowerShell or cmd. Typing `dev.sh start` there opens the
+On Windows run it as `.\scripts\dev.cmd start` from PowerShell or cmd. Typing `dev.sh start` there opens the
 file in an editor instead of running it, because Windows resolves `.sh` through the shell association;
 `dev.cmd` hands it to Git Bash. Git Bash itself takes `./scripts/dev.sh start` directly.
+
+### A login that survives a restart
+
+While `LEADLENS_ADMIN_PASSWORD_HASH` is empty the app generates a password at every startup and logs it, which
+means the login changes every time you restart. To fix one, put a bcrypt hash of your own password in `.env`:
+
+```bash
+docker run --rm httpd:alpine htpasswd -bnBC 12 "" 'your-password' | tr -d ':\n'
+```
+
+Copy the output (it starts with `$2y$`) into `LEADLENS_ADMIN_PASSWORD_HASH` in the repo-root `.env`, and note
+that the command puts the password in your shell history. The username comes from `LEADLENS_ADMIN_USER`
+(default `admin`). Only the hash is ever stored, and `.env` is git-ignored (ADR-0009).
 
 ### Regenerating the API client
 
