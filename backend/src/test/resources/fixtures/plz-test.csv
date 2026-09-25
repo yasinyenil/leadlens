@@ -1,0 +1,8 @@
+# Test subset of plz-de.csv, so the rule tests do not depend on the generated file.
+postal_code;city;state
+47809;Krefeld;DE-NW
+40213;Düsseldorf;DE-NW
+50667;Köln;DE-NW
+28195;Bremen;DE-HB
+80331;München;DE-BY
+20095;;DE-HH
