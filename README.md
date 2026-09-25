@@ -26,6 +26,14 @@ That brings up Postgres, the backend and the frontend together, prints the URLs 
 and **Ctrl+C stops all of them**. The backend runs natively when a JDK 25+ is on the PATH, otherwise in a
 container. Other subcommands: `stop` (clean up leftovers), `status`, `logs`.
 
+On Windows, use the wrapper from PowerShell or cmd:
+```powershell
+.\scripts\dev.cmd start
+```
+Typing `dev.sh start` there does not run the script: Windows hands `.sh` files to whatever is registered for the
+extension, which is usually an editor. `dev.cmd` passes it to Git Bash instead. Git Bash itself takes
+`./scripts/dev.sh start` directly.
+
 Once, before the first run:
 ```bash
 ollama pull qwen3.5:2b-q4_K_M && ollama pull nomic-embed-text

@@ -51,6 +51,10 @@ The backend runs natively when a JDK 25+ is on the PATH, otherwise inside `gradl
 JDK needed). If a terminal is closed without Ctrl+C, `./scripts/dev.sh stop` cleans up the leftovers;
 `status` and `logs` are also available.
 
+On Windows run it as `.scriptsdev.cmd start` from PowerShell or cmd. Typing `dev.sh start` there opens the
+file in an editor instead of running it, because Windows resolves `.sh` through the shell association;
+`dev.cmd` hands it to Git Bash. Git Bash itself takes `./scripts/dev.sh start` directly.
+
 ### Regenerating the API client
 
 `api/openapi.yaml` is exported from the backend and the TypeScript client is generated from it (ADR-0011):
