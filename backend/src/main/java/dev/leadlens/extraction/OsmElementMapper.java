@@ -88,7 +88,7 @@ public class OsmElementMapper {
             }
         }
 
-        return Optional.of(new OrganizationCandidate(
+        return Optional.of(OrganizationCandidate.fromOsm(
                 rawDocumentId,
                 name,
                 List.copyOf(aliases),

@@ -59,7 +59,12 @@ final class LegalFormRule {
         return Optional.ofNullable(best);
     }
 
+    /**
+     * The long forms are matched case-insensitively, because an all-caps Impressum writes GMBH. The short ones
+     * are not: a case-insensitive KG would read every "50 kg" on a logistics page as a legal form.
+     */
     private static void put(String canonical, String regex) {
-        FORMS.put(canonical, Pattern.compile(regex));
+        boolean unambiguous = canonical.length() > 3 || canonical.contains(".");
+        FORMS.put(canonical, Pattern.compile(regex, unambiguous ? Pattern.CASE_INSENSITIVE : 0));
     }
 }

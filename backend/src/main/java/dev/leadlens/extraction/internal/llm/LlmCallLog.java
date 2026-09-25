@@ -19,6 +19,9 @@ interface LlmCallLog {
             @Nullable Integer outputTokens,
             @Nullable String validationErrors);
 
+    /** Attaches validation errors to the most recent call for the same purpose and document. */
+    void attachValidationErrors(LlmCall call, String validationErrors);
+
     /** Mean latency of successful calls in the last 24 h. */
     OptionalDouble averageLatencyMsLast24h();
 

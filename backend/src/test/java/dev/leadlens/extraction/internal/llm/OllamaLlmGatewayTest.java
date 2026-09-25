@@ -162,6 +162,7 @@ class OllamaLlmGatewayTest {
     private static final class RecordingCallLog implements LlmCallLog {
 
         private final List<LoggedCall> entries = new ArrayList<>();
+        private final List<String> attached = new ArrayList<>();
         private OptionalDouble averageLatency = OptionalDouble.empty();
         private long count;
 
@@ -175,6 +176,11 @@ class OllamaLlmGatewayTest {
                 @Nullable Integer outputTokens,
                 @Nullable String validationErrors) {
             entries.add(new LoggedCall(call.purpose(), model, latencyMs, success, validationErrors));
+        }
+
+        @Override
+        public void attachValidationErrors(LlmCall call, String validationErrors) {
+            attached.add(validationErrors);
         }
 
         @Override

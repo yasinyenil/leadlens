@@ -71,4 +71,18 @@ class JdbcLlmCallLog implements LlmCallLog {
                 "select count(*) from llm_call where created_at > now() - interval '24 hours'", Long.class);
         return count == null ? 0L : count;
     }
+
+    @Override
+    public void attachValidationErrors(LlmCall call, String validationErrors) {
+        try {
+            jdbc.update("""
+                    update llm_call set validation_errors = ?::jsonb
+                     where id = (select id from llm_call
+                                  where purpose = ? and raw_document_id is not distinct from ?
+                                  order by created_at desc limit 1)
+                    """, validationErrors, call.purpose(), call.rawDocumentId());
+        } catch (RuntimeException e) {
+            log.warn("Could not attach validation errors for purpose={}", call.purpose(), e);
+        }
+    }
 }

@@ -20,7 +20,7 @@ import org.jsoup.select.NodeVisitor;
  * <p>Line structure matters more than it looks: the rule extractors of S1-07 recognise an address by a street line
  * followed by a "PLZ Stadt" line, and {@code Element.text()} would run both into one line.
  */
-final class CleanText {
+public final class CleanText {
 
     /** Never carry page furniture into the extraction input. */
     private static final String DROPPED_TAGS = "script, style, noscript, template, svg, iframe, canvas, form, button";
@@ -80,7 +80,7 @@ final class CleanText {
 
     private CleanText() {}
 
-    static String from(String html, String baseUri) {
+    public static String from(String html, String baseUri) {
         Document document = Jsoup.parse(html, baseUri);
         document.select(DROPPED_TAGS).remove();
         removeUnlessLegal(document.select(DROPPED_LANDMARKS));

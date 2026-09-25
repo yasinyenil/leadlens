@@ -13,8 +13,17 @@ import org.springframework.context.annotation.Primary;
 @ConditionalOnProperty(name = "leadlens.llm.profile", havingValue = "fake")
 class FakeLlmConfiguration {
 
-    /** Valid JSON, so structured output conversion works without any test setup. */
-    private static final String DEFAULT_RESPONSE = "{}";
+    /**
+     * A complete but empty answer for the structured extraction call of docs/09 §2, so the conversion succeeds
+     * without any test setup and the rules alone decide the outcome. Tests that want the model to say something
+     * queue it with {@link FakeChatModel#enqueue(String)}.
+     */
+    private static final String DEFAULT_RESPONSE = """
+            {"legalName": null, "legalForm": null, "address": null, "registerCourt": null,
+             "registerNumber": null, "vatId": null, "managingDirectors": [], "phones": [],
+             "emails": [], "shortDescription": null, "employeeRangeGuess": null,
+             "isStaffingAgency": false}
+            """;
 
     /** The embedding dimension is fixed by the vector(768) column in docs/07. */
     private static final int EMBEDDING_DIMENSIONS = 768;

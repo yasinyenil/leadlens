@@ -173,8 +173,9 @@ class OsmToOrganizationIT {
                 .untilAsserted(() -> assertThat(count("organization")).isZero());
     }
 
+    /** The website path is covered by WebsiteToOrganizationIT; here it only has to stay harmless. */
     @Test
-    void nonOsmDocument_isLeftToTheExtractionPipeline() {
+    void websiteDocumentWithoutCleanText_yieldsNothing() {
         transactions.executeWithoutResult(status -> {
             UUID documentId = insertDocument("https://example.de/impressum", "text/html", "<html>Impressum</html>");
             events.publishEvent(

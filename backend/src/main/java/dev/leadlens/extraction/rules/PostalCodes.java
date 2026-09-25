@@ -33,7 +33,8 @@ public class PostalCodes {
         this(RESOURCE);
     }
 
-    PostalCodes(String resource) {
+    /** @param resource a classpath path to a catalogue in the same format; tests use a small subset */
+    public PostalCodes(String resource) {
         this.byCode = load(resource);
         log.info("Loaded {} German postal codes", byCode.size());
     }

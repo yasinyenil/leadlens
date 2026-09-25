@@ -1,6 +1,7 @@
 package dev.leadlens.extraction;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -8,13 +9,20 @@ import org.jspecify.annotations.Nullable;
  * What one document says about an organization, before entity resolution decides whether it is a new company or
  * another sighting of a known one (docs/09).
  *
+ * <p>The same record carries an OSM element and a crawled Impressum, because both end in the same
+ * {@code OrganizationService.upsert}. An OSM element simply leaves the legal fields empty. It deliberately does not
+ * carry the source: naming it would make {@code extraction} depend on {@code campaign}, and the caller knows it
+ * anyway (ADR-0012).
+ *
  * @param rawDocumentId the document this was read from, which becomes the provenance of every field
  * @param aliases other names seen on the same element, e.g. the OSM {@code operator}
+ * @param evidence field name to a short quote from the source, shown in the UI behind the provenance icon
  */
 public record OrganizationCandidate(
         UUID rawDocumentId,
         String name,
         List<String> aliases,
+        @Nullable String legalForm,
         @Nullable String website,
         @Nullable String domain,
         List<String> phones,
@@ -22,16 +30,64 @@ public record OrganizationCandidate(
         @Nullable Address address,
         @Nullable Double latitude,
         @Nullable Double longitude,
-        @Nullable String osmId) {
+        @Nullable String osmId,
+        @Nullable String registerCourt,
+        @Nullable String registerNumber,
+        @Nullable String vatId,
+        @Nullable String description,
+        @Nullable String employeeRange,
+        List<Person> people,
+        Map<String, String> evidence) {
 
     public OrganizationCandidate {
         aliases = List.copyOf(aliases);
         phones = List.copyOf(phones);
         emails = List.copyOf(emails);
+        people = List.copyOf(people);
+        evidence = Map.copyOf(evidence);
+    }
+
+    /** An OSM element: a place with tags, and none of the legal data that only an Impressum carries. */
+    public static OrganizationCandidate fromOsm(
+            UUID rawDocumentId,
+            String name,
+            List<String> aliases,
+            @Nullable String website,
+            @Nullable String domain,
+            List<String> phones,
+            List<String> emails,
+            @Nullable Address address,
+            @Nullable Double latitude,
+            @Nullable Double longitude,
+            @Nullable String osmId) {
+        return new OrganizationCandidate(
+                rawDocumentId,
+                name,
+                aliases,
+                null,
+                website,
+                domain,
+                phones,
+                emails,
+                address,
+                latitude,
+                longitude,
+                osmId,
+                null,
+                null,
+                null,
+                null,
+                null,
+                List.of(),
+                Map.of());
     }
 
     public boolean hasCoordinates() {
         return latitude != null && longitude != null;
+    }
+
+    public boolean hasRegisterEntry() {
+        return registerCourt != null && registerNumber != null;
     }
 
     /** @param countryCode ISO 3166-1 alpha-2, "DE" unless the source says otherwise */
@@ -45,4 +101,10 @@ public record OrganizationCandidate(
             return street == null && postalCode == null && city == null;
         }
     }
+
+    /**
+     * A person in a business role. docs/12 allows the name, the role, the organization and the source, and nothing
+     * else.
+     */
+    public record Person(String fullName, String role) {}
 }

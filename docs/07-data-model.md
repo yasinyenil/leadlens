@@ -155,6 +155,7 @@ create table signal (
 create table field_provenance (   -- which document proved which field
   id uuid primary key, entity_type text not null, entity_id uuid not null, field text not null,
   raw_document_id uuid references raw_document on delete set null, method text not null check (method in ('RULE','LLM','MANUAL','SOURCE_FIELD')),
+  evidence text,                            -- the line of source text the value stands on (docs/11 shows it)
   confidence real, observed_at timestamptz not null
 );
 create index ix_prov_entity on field_provenance (entity_type, entity_id);

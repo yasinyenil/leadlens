@@ -3,6 +3,8 @@ package dev.leadlens.organization.internal;
 import dev.leadlens.campaign.SourceType;
 import dev.leadlens.collection.RawDocumentStored;
 import dev.leadlens.collection.RawDocuments;
+import dev.leadlens.extraction.ExtractionResult;
+import dev.leadlens.extraction.ImpressumExtractor;
 import dev.leadlens.extraction.OrganizationCandidate;
 import dev.leadlens.extraction.OsmElementMapper;
 import java.util.Optional;
@@ -12,7 +14,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Turns a stored OSM document into an organization (docs/02 data flow).
+ * Turns a stored document into an organization (docs/02 data flow).
  *
  * <p>{@code @ApplicationModuleListener} ≈ a queue consumer: it runs after the publishing transaction commits, in its
  * own transaction, and the Modulith event registry keeps the event until this method succeeds. A crash in between
@@ -26,34 +28,64 @@ class RawDocumentListener {
     private static final Logger log = LoggerFactory.getLogger(RawDocumentListener.class);
 
     private final RawDocuments documents;
-    private final OsmElementMapper mapper;
+    private final OsmElementMapper osm;
+    private final ImpressumExtractor impressum;
     private final OrganizationService organizations;
 
-    RawDocumentListener(RawDocuments documents, OsmElementMapper mapper, OrganizationService organizations) {
+    RawDocumentListener(
+            RawDocuments documents,
+            OsmElementMapper osm,
+            ImpressumExtractor impressum,
+            OrganizationService organizations) {
         this.documents = documents;
-        this.mapper = mapper;
+        this.osm = osm;
+        this.impressum = impressum;
         this.organizations = organizations;
     }
 
     @ApplicationModuleListener
     void on(RawDocumentStored event) {
-        if (event.source() != SourceType.OSM) {
-            return; // websites and job postings need the extraction pipeline of S1-06 to S1-08
-        }
-
-        Optional<RawDocuments.StoredDocument> document = documents.find(event.documentId());
-        if (document.isEmpty()) {
+        Optional<RawDocuments.StoredDocument> found = documents.find(event.documentId());
+        if (found.isEmpty()) {
             log.warn("Document {} disappeared before it could be processed", event.documentId());
             return;
         }
+        RawDocuments.StoredDocument document = found.get();
 
-        Optional<OrganizationCandidate> candidate =
-                mapper.map(event.documentId(), document.get().content());
+        switch (event.source()) {
+            case OSM -> fromOsm(event, document);
+            case WEBSITE -> fromWebsite(event, document);
+            default -> log.debug("No extractor for source {} yet", event.source());
+        }
+    }
+
+    private void fromOsm(RawDocumentStored event, RawDocuments.StoredDocument document) {
+        Optional<OrganizationCandidate> candidate = osm.map(event.documentId(), document.content());
         if (candidate.isEmpty()) {
             log.debug("OSM element {} has nothing to map", event.externalId());
             return;
         }
+        organizations.upsert(candidate.get(), event.campaignId(), SourceType.OSM);
+    }
 
-        organizations.upsert(candidate.get(), event.campaignId());
+    private void fromWebsite(RawDocumentStored event, RawDocuments.StoredDocument document) {
+        if (!ImpressumExtractor.isLegalNotice(document.url(), document.cleanText())) {
+            // An about or careers page costs a full LLM call and says nothing about who the company legally is.
+            // Those pages are kept for the categorisation of S2-03 and the signals of S2-01.
+            log.debug("{} is not a legal notice; skipping extraction", event.externalId());
+            return;
+        }
+        Optional<ExtractionResult> result = impressum.extract(event.documentId(), document.url(), document.cleanText());
+        if (result.isEmpty()) {
+            log.debug("No company could be read from {}", event.externalId());
+            return;
+        }
+        if (!result.get().validationErrors().isEmpty()) {
+            log.info(
+                    "Dropped {} unverifiable field(s) from {}",
+                    result.get().validationErrors().size(),
+                    event.externalId());
+        }
+        organizations.upsert(result.get().candidate(), event.campaignId(), SourceType.WEBSITE);
     }
 }

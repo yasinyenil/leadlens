@@ -18,10 +18,14 @@ class OrganizationResolver {
     }
 
     Optional<OrganizationEntity> resolve(OrganizationCandidate candidate) {
-        // Rule 1: same commercial register entry. OSM rarely knows it, websites do (S1-06).
-        Optional<OrganizationEntity> byRegister = Optional.empty();
+        // Rule 1: same commercial register entry. The strongest identity a German company has, and since S1-08 the
+        // crawled Impressum actually provides it.
+        Optional<OrganizationEntity> byRegister = candidate.hasRegisterEntry()
+                ? organizations.findByRegisterCourtAndRegisterNumberAndMergedIntoIsNull(
+                        candidate.registerCourt(), candidate.registerNumber())
+                : Optional.empty();
 
-        // Rule 2: same registrable domain. Free-mail and site builders were already filtered out by the mapper.
+        // Rule 2: same registrable domain. Free-mail and site builders were already filtered out upstream.
         Optional<OrganizationEntity> byDomain = candidate.domain() == null
                 ? Optional.empty()
                 : organizations.findByDomainAndMergedIntoIsNull(candidate.domain());

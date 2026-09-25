@@ -7,12 +7,14 @@ import dev.leadlens.extraction.llm.LlmStatus;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.ollama.api.OllamaApi;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +33,12 @@ class OllamaLlmGateway implements LlmGateway {
     private final LlmProperties properties;
     private final ObjectProvider<OllamaApi> ollamaApi;
 
+    /**
+     * docs/09 §2. Null with the fake profile, where there is no Ollama to configure. The ChatClient takes a
+     * builder rather than built options and calls build() per request, so this is only read, never mutated.
+     */
+    private final OllamaChatOptions.@Nullable Builder chatOptions;
+
     OllamaLlmGateway(
             ChatModel chatModel,
             EmbeddingModel embeddingModel,
@@ -42,6 +50,7 @@ class OllamaLlmGateway implements LlmGateway {
         this.callLog = callLog;
         this.properties = properties;
         this.ollamaApi = ollamaApi;
+        this.chatOptions = properties.isFake() ? null : extractionOptions();
     }
 
     @Override
@@ -70,6 +79,18 @@ class OllamaLlmGateway implements LlmGateway {
             callLog.record(call, model, elapsedMs(startedAt), false, null, null, errorJson(e));
             throw new LlmException("Embedding failed with model " + model, e);
         }
+    }
+
+    @Override
+    public void recordValidationErrors(LlmCall call, List<String> errors) {
+        if (errors.isEmpty()) {
+            return;
+        }
+        // Only the reason, never the value: a dropped field can be personal data (CLAUDE.md).
+        String json = errors.stream()
+                .map(error -> "\"" + error.replace("\"", "") + "\"")
+                .collect(java.util.stream.Collectors.joining(",", "[", "]"));
+        callLog.attachValidationErrors(call, json);
     }
 
     @Override
@@ -119,8 +140,25 @@ class OllamaLlmGateway implements LlmGateway {
         }
     }
 
+    /**
+     * The options docs/09 §2 prescribes. {@code disableThinking()} is the one that matters most here: qwen3.5 is a
+     * reasoning model, and with thinking on it spends a minute or more talking to itself before the JSON, which on
+     * 4 GB of VRAM runs straight into the read timeout.
+     */
+    private static OllamaChatOptions.Builder extractionOptions() {
+        OllamaChatOptions.Builder builder = OllamaChatOptions.builder();
+        builder.temperature(0.0d); // extraction is not a creative task
+        builder.numCtx(8192);
+        builder.numPredict(2048); // a bounded answer: the schema is small, a longer reply is a runaway
+        builder.disableThinking();
+        return builder;
+    }
+
     private ChatClient.ChatClientRequestSpec prompt(LlmCall call) {
         ChatClient.ChatClientRequestSpec spec = chatClient.prompt().user(call.userText());
+        if (chatOptions != null) {
+            spec = spec.options(chatOptions);
+        }
         return call.systemText() == null ? spec : spec.system(call.systemText());
     }
 

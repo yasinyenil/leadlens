@@ -20,7 +20,7 @@ class JdbcRawDocuments implements RawDocuments {
     @Override
     public Optional<StoredDocument> find(UUID id) {
         return jdbc.sql("""
-                        select id, source, external_id, url, content_type, content
+                        select id, source, external_id, url, content_type, content, clean_text
                           from raw_document
                          where id = :id
                         """)
@@ -31,7 +31,8 @@ class JdbcRawDocuments implements RawDocuments {
                         rs.getString("external_id"),
                         rs.getString("url"),
                         rs.getString("content_type"),
-                        rs.getString("content")))
+                        rs.getString("content"),
+                        rs.getString("clean_text")))
                 .optional();
     }
 }

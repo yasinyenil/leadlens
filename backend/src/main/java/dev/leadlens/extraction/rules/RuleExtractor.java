@@ -36,4 +36,17 @@ public class RuleExtractor {
                 LegalFormRule.findIn(text).orElse(null),
                 ManagingDirectorRule.findIn(text));
     }
+
+    /**
+     * Whether a VAT identification number is real, not just nine digits. Exposed because the hallucination guard of
+     * docs/09 §2 runs the same check over what the model returns.
+     */
+    public static boolean isValidVatId(String vatId) {
+        return vatId != null && VatIdRule.hasValidChecksum(vatId);
+    }
+
+    /** Normalises a register number the model returned, e.g. "hrb12345" to "HRB 12345"; empty when it is not one. */
+    public static java.util.Optional<String> normaliseRegisterNumber(String registerNumber) {
+        return registerNumber == null ? java.util.Optional.empty() : RegisterRule.number(registerNumber);
+    }
 }

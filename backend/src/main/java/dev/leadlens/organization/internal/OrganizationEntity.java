@@ -38,6 +38,11 @@ class OrganizationEntity {
 
     @Nullable private String domain;
 
+    @Nullable private String description;
+
+    @Nullable @Column(name = "employee_range")
+    private String employeeRange;
+
     @Nullable @Column(name = "merged_into")
     private UUID mergedInto;
 
@@ -92,5 +97,42 @@ class OrganizationEntity {
 
     Instant getCreatedAt() {
         return createdAt;
+    }
+
+    @Nullable String getLegalForm() {
+        return legalForm;
+    }
+
+    void setLegalForm(@Nullable String legalForm) {
+        this.legalForm = legalForm;
+    }
+
+    void setRegister(String court, String number) {
+        this.registerCourt = court;
+        this.registerNumber = number;
+    }
+
+    @Nullable String getVatId() {
+        return vatId;
+    }
+
+    void setVatId(@Nullable String vatId) {
+        this.vatId = vatId;
+    }
+
+    @Nullable String getDescription() {
+        return description;
+    }
+
+    void setDescription(@Nullable String description) {
+        this.description = description;
+    }
+
+    @Nullable String getEmployeeRange() {
+        return employeeRange;
+    }
+
+    void setEmployeeRange(@Nullable String employeeRange) {
+        this.employeeRange = employeeRange;
     }
 }

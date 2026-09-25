@@ -1,0 +1,390 @@
+{
+  "01-rheinlager.html": {
+    "legalName": "Rheinlager GmbH & Co. KG",
+    "legalForm": "GmbH & Co. KG",
+    "street": "Hafenstraße 14",
+    "postalCode": "47809",
+    "city": "Krefeld",
+    "registerCourt": "Amtsgericht Krefeld",
+    "registerNumber": "HRB 12345",
+    "vatId": "DE123456788",
+    "managingDirectors": [
+      "Anna Bergmann",
+      "Dr. Tobias Klein"
+    ],
+    "phones": [
+      "+492151555123"
+    ],
+    "emails": [
+      "info@rheinlager-krefeld.de"
+    ]
+  },
+  "02-nordfracht.html": {
+    "legalName": "Nordfracht Spedition GmbH",
+    "legalForm": "GmbH",
+    "street": "Am Sandtorkai 62",
+    "postalCode": "20457",
+    "city": "Hamburg",
+    "registerCourt": "Amtsgericht Hamburg",
+    "registerNumber": "HRB 98211",
+    "vatId": "DE811907980",
+    "managingDirectors": [
+      "Henrik Sanders"
+    ],
+    "phones": [
+      "+49403020100"
+    ],
+    "emails": [
+      "kontakt@nordfracht-hamburg.de"
+    ]
+  },
+  "03-sauerland.html": {
+    "legalName": "Sauerland Kunststofftechnik GmbH",
+    "legalForm": "GmbH",
+    "street": "Gewerbering 8",
+    "postalCode": "58511",
+    "city": "Lüdenscheid",
+    "registerCourt": "Amtsgericht Iserlohn",
+    "registerNumber": "HRB 4471",
+    "vatId": "DE136695976",
+    "managingDirectors": [
+      "Markus Vogt"
+    ],
+    "phones": [
+      "+492351667700"
+    ],
+    "emails": [
+      "zentrale@sauerland-kunststoff.de"
+    ]
+  },
+  "04-elbe-metallbau.html": {
+    "legalName": "Elbe Metallbau e.K.",
+    "legalForm": "e.K.",
+    "street": "Große Bergstraße 201",
+    "postalCode": "22767",
+    "city": "Hamburg",
+    "registerCourt": "Amtsgericht Hamburg",
+    "registerNumber": "HRA 55021",
+    "vatId": null,
+    "managingDirectors": [
+      "Jonas Petersen"
+    ],
+    "phones": [
+      "+4940398822"
+    ],
+    "emails": [
+      "buero@elbe-metallbau.de"
+    ]
+  },
+  "05-havelland.html": {
+    "legalName": "Havelland Logistik UG (haftungsbeschränkt)",
+    "legalForm": "UG (haftungsbeschränkt)",
+    "street": "Zeppelinstraße 40",
+    "postalCode": "14469",
+    "city": "Potsdam",
+    "registerCourt": "Amtsgericht Potsdam",
+    "registerNumber": "HRB 30112 P",
+    "vatId": null,
+    "managingDirectors": [
+      "Sven Radtke"
+    ],
+    "phones": [
+      "+493312005510"
+    ],
+    "emails": [
+      "info@havelland-logistik.de"
+    ]
+  },
+  "06-bodensee.html": {
+    "legalName": "Bodensee Präzisionsteile AG",
+    "legalForm": "AG",
+    "street": "Reichenaustraße 19",
+    "postalCode": "78467",
+    "city": "Konstanz",
+    "registerCourt": "Amtsgericht Freiburg",
+    "registerNumber": "HRB 702355",
+    "vatId": "DE295147701",
+    "managingDirectors": [
+      "Dr. Katharina Weiß",
+      "Bernd Lohmann",
+      "Ulrike Frei"
+    ],
+    "phones": [
+      "+49753198450"
+    ],
+    "emails": [
+      "vorstand@bodensee-praezision.de"
+    ]
+  },
+  "07-pfalz-getraenke.html": {
+    "legalName": "Pfalz Getränkelogistik OHG",
+    "legalForm": "OHG",
+    "street": "Industriestraße 3-5",
+    "postalCode": "67059",
+    "city": "Ludwigshafen",
+    "registerCourt": "Amtsgericht Ludwigshafen am Rhein",
+    "registerNumber": "HRA 60120",
+    "vatId": "DE304561127",
+    "managingDirectors": [
+      "Ralf Hornung",
+      "Petra Seibold"
+    ],
+    "phones": [
+      "+496215904400"
+    ],
+    "emails": [
+      "info@pfalz-getraenke.de"
+    ]
+  },
+  "08-westfalen-kontraktlogistik.html": {
+    "legalName": "Westfalen Kontraktlogistik GmbH",
+    "legalForm": "GmbH",
+    "street": "Bornstraße 240",
+    "postalCode": "44309",
+    "city": "Dortmund",
+    "registerCourt": "Amtsgericht Dortmund",
+    "registerNumber": "HRB 21998",
+    "vatId": "DE190874533",
+    "managingDirectors": [
+      "Dieter Kampmann"
+    ],
+    "phones": [
+      "+492319500120"
+    ],
+    "emails": [
+      "info@westfalen-kontraktlogistik.de"
+    ]
+  },
+  "09-alt-berliner.html": {
+    "legalName": "Alt-Berliner Werkzeugbau GmbH",
+    "legalForm": "GmbH",
+    "street": "Ritterstraße 12a",
+    "postalCode": "10963",
+    "city": "Berlin",
+    "registerCourt": "Amtsgericht Charlottenburg",
+    "registerNumber": "HRB 145677 B",
+    "vatId": "DE255100440",
+    "managingDirectors": [
+      "Sabine Wollenhaupt"
+    ],
+    "phones": [
+      "+49306142200"
+    ],
+    "emails": [
+      "werkzeugbau@alt-berliner.de"
+    ]
+  },
+  "10-fraenkische-foerdertechnik.html": {
+    "legalName": "Fränkische Fördertechnik GmbH & Co. KG",
+    "legalForm": "GmbH & Co. KG",
+    "street": "Schweinauer Hauptstraße 61",
+    "postalCode": "90441",
+    "city": "Nürnberg",
+    "registerCourt": "Amtsgericht Nürnberg",
+    "registerNumber": "HRA 14882",
+    "vatId": "DE812345673",
+    "managingDirectors": [
+      "Andreas Schöllhorn"
+    ],
+    "phones": [
+      "+499116408800"
+    ],
+    "emails": [
+      "info@fraenkische-foerdertechnik.de"
+    ]
+  },
+  "11-kieler-kuehlhaus.html": {
+    "legalName": "Kieler Kühlhaus eG",
+    "legalForm": "eG",
+    "street": "Schoenrocksweg 4",
+    "postalCode": "24148",
+    "city": "Kiel",
+    "registerCourt": "Amtsgericht Kiel",
+    "registerNumber": "GnR 815",
+    "vatId": "DE445566772",
+    "managingDirectors": [
+      "Ingo Detlefsen",
+      "Merle Boysen"
+    ],
+    "phones": [
+      "+494317209900"
+    ],
+    "emails": [
+      "vorstand@kieler-kuehlhaus.de"
+    ]
+  },
+  "12-taunus-zeitarbeit.html": {
+    "legalName": "Taunus Zeitarbeit GmbH",
+    "legalForm": "GmbH",
+    "street": "Mainzer Landstraße 191",
+    "postalCode": "60329",
+    "city": "Frankfurt am Main",
+    "registerCourt": "Amtsgericht Frankfurt am Main",
+    "registerNumber": "HRB 77340",
+    "vatId": "DE901122337",
+    "managingDirectors": [
+      "Oliver Brandt"
+    ],
+    "phones": [
+      "+49692474400"
+    ],
+    "emails": [
+      "bewerbung@taunus-zeitarbeit.de"
+    ]
+  },
+  "13-erzgebirge.html": {
+    "legalName": "ERZGEBIRGE SONDERMASCHINEN GMBH",
+    "legalForm": "GmbH",
+    "street": "ANNABERGER STRASSE 240",
+    "postalCode": "09116",
+    "city": "CHEMNITZ",
+    "registerCourt": "Amtsgericht CHEMNITZ",
+    "registerNumber": "HRB 18442",
+    "vatId": "DE112233446",
+    "managingDirectors": [
+      "FRANK SEIDEL"
+    ],
+    "phones": [
+      "+493712600180"
+    ],
+    "emails": [
+      "kontakt@erzgebirge-sondermaschinen.de"
+    ]
+  },
+  "14-emsland-agrar.html": {
+    "legalName": "Emsland Agrarhandel GmbH",
+    "legalForm": "GmbH",
+    "street": "Am Hafen 7",
+    "postalCode": "49809",
+    "city": "Lingen",
+    "registerCourt": "Amtsgericht Osnabrück",
+    "registerNumber": "HRB 130455",
+    "vatId": "DE556677881",
+    "managingDirectors": [
+      "Heinrich Brinkmann",
+      "Lisa Wehrmann"
+    ],
+    "phones": [
+      "+4959191250"
+    ],
+    "emails": [
+      "handel@emsland-agrar.de"
+    ]
+  },
+  "15-saar-praezisionsguss.html": {
+    "legalName": "Saar Präzisionsguss GmbH",
+    "legalForm": "GmbH",
+    "street": "Hohenzollernstraße 63",
+    "postalCode": "66115",
+    "city": "Saarbrücken",
+    "registerCourt": "Amtsgericht Saarbrücken",
+    "registerNumber": "HRB 96421",
+    "vatId": "DE678912340",
+    "managingDirectors": [
+      "René Schäfer"
+    ],
+    "phones": [
+      "+496815890400"
+    ],
+    "emails": [
+      "info@saar-praezisionsguss.de"
+    ]
+  },
+  "16-allgaeu-naturkost.html": {
+    "legalName": "Allgäu Naturkost GmbH",
+    "legalForm": "GmbH",
+    "street": "Bahnhofstraße 18",
+    "postalCode": "87439",
+    "city": "Kempten",
+    "registerCourt": "Amtsgericht Kempten",
+    "registerNumber": "HRB 9820",
+    "vatId": null,
+    "managingDirectors": [
+      "Theresa Hoyer"
+    ],
+    "phones": [
+      "+498315123400"
+    ],
+    "emails": [
+      "bestellung@allgaeu-naturkost.de"
+    ]
+  },
+  "17-lausitz-bahntechnik.html": {
+    "legalName": "Lausitz Bahntechnik GmbH",
+    "legalForm": "GmbH",
+    "street": "Gewerbeparkstraße 12",
+    "postalCode": "03042",
+    "city": "Cottbus",
+    "registerCourt": "Amtsgericht Cottbus",
+    "registerNumber": "HRB 12280 CB",
+    "vatId": "DE234567894",
+    "managingDirectors": [
+      "Torsten Kurzweg",
+      "Maria Nowak"
+    ],
+    "phones": [
+      "+493554941200"
+    ],
+    "emails": [
+      "service@lausitz-bahntechnik.de"
+    ]
+  },
+  "18-bremer-hafenservice.html": {
+    "legalName": "Bremer Hafenservice GmbH & Co. KG",
+    "legalForm": "GmbH & Co. KG",
+    "street": "Konsul-Smidt-Straße 8",
+    "postalCode": "28217",
+    "city": "Bremen",
+    "registerCourt": "Amtsgericht Bremen",
+    "registerNumber": "HRA 24501",
+    "vatId": "DE345678914",
+    "managingDirectors": [
+      "Kai Osterloh"
+    ],
+    "phones": [
+      "+494213908800"
+    ],
+    "emails": [
+      "info@bremer-hafenservice.de"
+    ]
+  },
+  "19-mainzer-etikettendruck.html": {
+    "legalName": "Mainzer Etikettendruck GmbH",
+    "legalForm": "GmbH",
+    "street": "Robert-Koch-Straße 50",
+    "postalCode": "55130",
+    "city": "Mainz",
+    "registerCourt": "Amtsgericht Mainz",
+    "registerNumber": "HRB 44018",
+    "vatId": "DE456789125",
+    "managingDirectors": [
+      "Gerd Hillebrand",
+      "Nina Cakir"
+    ],
+    "phones": [
+      "+496131620440"
+    ],
+    "emails": [
+      "druck@mainzer-etiketten.de"
+    ]
+  },
+  "20-oberpfaelzer-holzwerke.html": {
+    "legalName": "Oberpfälzer Holzwerke GmbH",
+    "legalForm": "GmbH",
+    "street": "Sägewerkstraße 4",
+    "postalCode": "92637",
+    "city": "Weiden in der Oberpfalz",
+    "registerCourt": "Amtsgericht Weiden",
+    "registerNumber": "HRB 3477",
+    "vatId": "DE567891239",
+    "managingDirectors": [
+      "Ludwig Eichinger"
+    ],
+    "phones": [
+      "+4996138200"
+    ],
+    "emails": [
+      "holz@oberpfaelzer-holzwerke.de"
+    ]
+  }
+}

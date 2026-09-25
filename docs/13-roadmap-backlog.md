@@ -163,9 +163,27 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   large cities. It costs nothing today — `AddressRule` reads the city from the page and uses the catalogue to tell a
   postal code from five other digits and to name the Bundesland — but "PLZ → city" is not a lookup to rely on.
 **S1-08 — LLM extraction + eval** · deps: S0-07, S1-06, S1-07
-- [ ] `ExtractedOrganization` via structured output, validation + hallucination guard, provenance with evidence
-- [ ] `src/eval/golden/`: 20 real Impressum pages (saved HTML, anonymisation not needed for business data) + expected JSON; `./gradlew extractionEval` prints a field-accuracy table
-- [ ] Accuracy ≥ 85 % on name/address/register (the 90 % target applies at v1.0)
+- [x] `ExtractedOrganization` via Spring AI structured output, with the hallucination guard of doc 09 §2 in
+  `extraction.internal.ExtractionValidator`: a field survives only if the page says it too. Provenance carries the
+  line of source text the value stands on
+- [x] `src/eval/golden/`: 20 Impressum pages + `expected.json`; `./gradlew extractionEval` prints a field-accuracy table
+- [x] Accuracy **99.2 %** on name/address/register with `qwen3.5:2b-q4_K_M` (target 85 %). Per field: legal name,
+  postal code, city, register court, register number, VAT id, directors, phones, emails all 20/20; street 19/20
+- *Decisions:* `ExtractedOrganization` has **no** evidence field. A quote from the model would have to be checked
+  against the text anyway, so the quote is taken from the text instead and therefore cannot be invented. Phones and
+  emails come from the rules alone: libphonenumber and the email rule have already read the whole page, so the model
+  can only add mistakes there. A crawled page goes to the model only when it is a legal notice, because an about page
+  costs the same call and says nothing about who the company is.
+- *Deviation:* the twenty pages are **synthetic**, modelled on real layouts. An Impressum names its managing
+  directors, and committing twenty real ones to a public repository would publish those people for a purpose they
+  never heard of (docs/12). Everything that can be real is: the postal codes exist, the VAT ids pass the checksum,
+  and the courts are the ones that keep the register for that town. `src/eval/README.md` records this.
+- *Found by the eval:* the Ollama options of doc 09 §2 were never actually set. qwen3.5 is a reasoning model, and
+  with thinking on every call took over 136 s and ran into the read timeout, so **every** extraction silently fell
+  back to rules only. With `disableThinking()`, `temperature=0` and `num_ctx=8192` a call takes about 10 s.
+- *Found by the tests:* ids are assigned by us, so Spring Data treats a new `organization` as existing and **merges**
+  it — and merge returns a copy, so every field written after `save` was lost. The legal data reached the database
+  only after the managed instance was used.
 **S1-09 — Leads list + organization profile UI** · deps: S1-05, S0-03 — table, filters (text, category placeholder, city), profile page with provenance icons (temporary score = 0)
 **S1-10 — Map view** · deps: S1-09 — Leaflet, OSM tiles, clustering, click marker → profile
 **S1-11 — Keyword expansion** · deps: S0-07, S1-02 — LLM suggestions + approval chips in the wizard; OSM tags only from the catalog

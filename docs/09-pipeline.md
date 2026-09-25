@@ -43,11 +43,16 @@ public record ExtractedOrganization(
     List<String> phones, List<String> emails,
     String shortDescription,                      // <= 300 chars, German or English as on the page
     String employeeRangeGuess,                    // one of the enum values or null
-    boolean isStaffingAgency,
-    Map<String, String> evidence                  // field -> short quote from the text (for provenance/UI)
+    boolean isStaffingAgency
 ) {}
 ```
-**Validation (in Java, not trusted to the LLM):** register number format, VAT ID checksum, PLZ exists in `plz-de.csv`, every email/phone must literally occur in the source text (hallucination guard). If a field fails, it is dropped and a `validation_errors` entry is logged.
+The record deliberately has **no** evidence field. A quote the model returns would have to be checked against the
+text anyway, so S1-08 takes it from the text directly: `ImpressumExtractor` finds the line each accepted value
+stands on and writes it to `field_provenance.evidence`. A quote therefore cannot be invented.
+
+**Validation (in Java, not trusted to the LLM):** register number format, VAT ID checksum, PLZ exists in `plz-de.csv`, every email/phone must literally occur in the source text (hallucination guard). If a field fails, it is dropped and a `validation_errors` entry is logged. Phone numbers and emails are taken from
+the rules alone: libphonenumber and the email rule have already read the whole page, so the model can add nothing
+there except mistakes.
 
 ## 3. Keyword expansion (`campaign`)
 The seed "warehouse" goes to the LLM (prompt `expand-keywords@v1`), which returns ≤ 15 German/English synonyms (Lager, Lagerhalle, Logistikzentrum, Kontraktlogistik, Fulfillment, 3PL, …),

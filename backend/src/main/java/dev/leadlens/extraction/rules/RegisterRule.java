@@ -13,9 +13,17 @@ import java.util.regex.Pattern;
  */
 final class RegisterRule {
 
-    /** HRB/HRA (companies), GnR (cooperatives), PR (partnerships), VR (associations). */
+    /**
+     * HRB/HRA (companies), GnR (cooperatives), PR (partnerships), VR (associations), with the court suffix that
+     * some registers add ("HRB 145677 B").
+     *
+     * <p>Horizontal whitespace only, and the suffix may not be followed by a letter or a hyphen. Both restrictions
+     * exist for the same reason: on an Impressum the next line is usually "USt-IdNr.", and a plain whitespace class
+     * with a word-boundary suffix reads that as "HRB 12345 USt".
+     */
     private static final Pattern NUMBER = Pattern.compile(
-            "\\b(HRB|HRA|GnR|PR|VR)\\s*\\.?\\s*(\\d{1,7})(?:\\s*([A-Z]{1,3})\\b)?", Pattern.CASE_INSENSITIVE);
+            "\\b(HRB|HRA|GnR|PR|VR)[ \\t]*\\.?[ \\t]*(\\d{1,7})(?:[ \\t]*([A-Z]{1,3})(?![\\w-]))?",
+            Pattern.CASE_INSENSITIVE);
 
     /**
      * Only horizontal whitespace between the words: on an Impressum the court is on one line and the register

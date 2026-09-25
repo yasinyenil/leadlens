@@ -31,6 +31,12 @@ public interface LlmGateway {
      */
     float[] embed(String text);
 
+    /**
+     * Records what the hallucination guard threw away, against the call that produced it (docs/09 §2). Separate
+     * from {@link #structured} because validation can only happen once the answer is back.
+     */
+    void recordValidationErrors(LlmCall call, java.util.List<String> errors);
+
     /** Current profile, models, Ollama reachability and recent latency, for {@code GET /api/v1/system/llm}. */
     LlmStatus status();
 }

@@ -63,7 +63,7 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED") // JNA (Testcontainers) on Java 25
 }
 
-tasks.test { useJUnitPlatform { excludeTags("integration", "openapi", "llm") } }
+tasks.test { useJUnitPlatform { excludeTags("integration", "openapi", "llm", "eval") } }
 
 // The S0-07 manual check. Needs Ollama on the PC, so it is never part of `check` or CI.
 tasks.register<Test>("llmSmoke") {
@@ -84,9 +84,24 @@ tasks.register<Test>("integrationTest") {
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform {
         includeTags("integration")
-        excludeTags("openapi", "llm")
+        excludeTags("openapi", "llm", "eval")
     }
     shouldRunAfter(tasks.test)
+}
+
+
+// S1-08 extraction eval. Needs Ollama and Docker, so it is a manual measurement, never part of check or CI.
+tasks.register<Test>("extractionEval") {
+    description = "Scores the extractor against src/eval/golden and prints a field-accuracy table (tag eval)."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("eval") }
+    testLogging { events("passed", "failed") }
+    // The table is the point of the task, so its output must reach the console.
+    testLogging.showStandardStreams = true
+    outputs.upToDateWhen { false }
+    extensions.configure<JacocoTaskExtension> { isEnabled = false }
 }
 
 val openApiFile = layout.projectDirectory.file("../api/openapi.yaml").asFile.absolutePath
