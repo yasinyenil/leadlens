@@ -11,12 +11,15 @@ import { CampaignControllerService } from '../../api/api/campaign-controller.ser
 import { ReviewControllerService } from '../../api/api/review-controller.service';
 import { TaxonomyControllerService } from '../../api/api/taxonomy-controller.service';
 import { CampaignView } from '../../api/model/campaign-view';
+import { MergeCandidate } from '../../api/model/merge-candidate';
 import { TaxonomyCategory } from '../../api/model/taxonomy-category';
 import { UnclassifiedOrganization } from '../../api/model/unclassified-organization';
 
 /**
  * The categorization review of docs/11 (S2-03): companies the model could not place in any of the campaign's
- * categories, and a person placing them. The merge review of S2-05 joins this page later.
+ * categories, and a person placing them. Below it the merge review of S2-05: pairs that look like one company but
+ * not certainly enough to merge automatically, side by side, for a person to merge or keep apart. That queue is not
+ * per campaign, because an organization is shared by every campaign that finds it.
  */
 @Component({
   selector: 'app-review',
@@ -44,11 +47,16 @@ export class Review implements OnInit {
   protected readonly queue = signal<UnclassifiedOrganization[]>([]);
   /** The codes picked per organization, until "Assign" is pressed. */
   protected readonly picked = signal<Record<string, string[]>>({});
+  protected readonly duplicates = signal<MergeCandidate[]>([]);
+  protected readonly duplicatesLoaded = signal(false);
+  /** The pair being merged or rejected, so its buttons cannot be pressed twice. */
+  protected readonly deciding = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
+    void this.loadDuplicates();
     try {
       const page = await firstValueFrom(this.campaignsApi.list());
       this.campaigns.set(page.items ?? []);
@@ -102,6 +110,48 @@ export class Review implements OnInit {
       this.notice.set(`${organization.name} is sorted.`);
     } catch {
       this.error.set(`${organization.name} could not be sorted.`);
+    }
+  }
+
+  protected async loadDuplicates(): Promise<void> {
+    try {
+      this.duplicates.set(await firstValueFrom(this.reviewApi.listMergeCandidates()));
+    } catch {
+      this.error.set('The possible duplicates could not be loaded.');
+    } finally {
+      this.duplicatesLoaded.set(true);
+    }
+  }
+
+  protected async merge(candidate: MergeCandidate): Promise<void> {
+    await this.decide(candidate, 'merge');
+  }
+
+  protected async keepApart(candidate: MergeCandidate): Promise<void> {
+    await this.decide(candidate, 'reject');
+  }
+
+  private async decide(candidate: MergeCandidate, decision: 'merge' | 'reject'): Promise<void> {
+    const id = candidate.id!;
+    this.deciding.set(id);
+    this.error.set(null);
+    const names = `${candidate.left?.name} and ${candidate.right?.name}`;
+    try {
+      if (decision === 'merge') {
+        await firstValueFrom(this.reviewApi.mergeCandidate(id));
+        this.notice.set(`${names} are now one company.`);
+        // a merge can make other pairs of the merged company obsolete, so the queue is fetched again
+        await this.loadDuplicates();
+      } else {
+        await firstValueFrom(this.reviewApi.rejectCandidate(id));
+        this.notice.set(`${names} stay apart.`);
+        this.duplicates.update((rows) => rows.filter((row) => row.id !== id));
+      }
+    } catch {
+      this.error.set(`${names} could not be decided. Somebody else may have decided them already.`);
+      await this.loadDuplicates();
+    } finally {
+      this.deciding.set(null);
     }
   }
 }

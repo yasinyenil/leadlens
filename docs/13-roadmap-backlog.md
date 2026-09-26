@@ -340,6 +340,25 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Decisions:* semantic hits are a filter, not an ordering: the leads list stays sorted by score (S2-06). The similarity
   thresholds are configuration, because what nomic-embed-text scores as "related" shows only on real data.
 **S2-05 — Entity resolution complete** · deps: S1-05, S2-04 — rules 3–5, merge operation, review UI; duplicate-rate test on a fixture set
+- [x] Rule 3 (same phone + name ≥ 0.5, service numbers excluded) in `OrganizationResolver`; rule 5 (name ≥ 0.7 + same
+  city, or embedding ≥ 0.92) proposes pairs into `merge_candidate` (new migration) after each sighting and embedding
+- [x] `MergeService`: older ID survives, `merged_into`, children moved, name by source priority with the loser as
+  alias, gaps filled; `OrganizationsMerged` → `LeadMerger` merges the leads; old profile links show the survivor
+- [x] Review page "Possible duplicates": both sides next to each other, reason, Merge / Keep apart;
+  `GET /review/merge-candidates`, `POST …/{id}:merge|:reject`
+- [x] Duplicate-rate test on a 16-sighting / 10-company fixture (`DuplicateRateIT`): no false merge, 20 % automatic
+  duplicates, exactly the right pairs in the queue, one organization per company after review
+- [x] Tests: `OrganizationResolverTest` (9), `MergeIT` (4), `DuplicateRateIT` (1), 4 review page tests; the
+  organization, lead and campaign-run ITs re-run green
+- *Decisions:* a decided pair is never proposed again, whatever happens later: "keep apart" has to stick, or the
+  reviewer sees the same pair after every sighting. A later merge of either side drops its open pairs; the survivor's
+  next sighting or embedding proposes what still applies.
+- *Decisions:* only the name is decided by source priority on a merge; other fields fill gaps. Overwriting a register
+  entry or VAT ID is a correction for a person (S3-01), and nothing is lost: the merged record keeps its values.
+- *Decisions:* `LeadCreator` asks `OrganizationSearch.current(id)`, so a sighting handled after its organization was
+  merged away creates no orphan lead.
+- *Not in this story:* taking back a staffing-agency flag (S2-02 pointed it here). It is a field correction, not a
+  duplicate decision, and belongs with the manual corrections of `PATCH /organizations/{id}` (S3-01).
 **S2-06 — Scoring** · deps: S2-01, S2-03 — per doc 09 §7, breakdown tooltip, nightly rescoring
 **S2-07 — Dashboard** · deps: S2-06 — KPIs and charts per doc 11
 **S2-08 — Scheduling** · deps: S1-01 — per-campaign cron as JobRunr recurring job; run history UI

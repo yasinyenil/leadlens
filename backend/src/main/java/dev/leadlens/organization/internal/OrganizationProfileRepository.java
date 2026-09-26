@@ -38,7 +38,12 @@ class OrganizationProfileRepository {
         this.wz = wz;
     }
 
-    Optional<OrganizationProfile> find(UUID id) {
+    /**
+     * The profile of an organization, or of the one it was merged into (S2-05): old links keep working, and show the
+     * company as it is now.
+     */
+    Optional<OrganizationProfile> find(UUID requested) {
+        UUID id = survivorOf(requested);
         return jdbc.sql("""
                         select id, name, legal_form, register_court, register_number, vat_id, domain,
                                description, employee_range, is_staffing_agency, wz_code, created_at
@@ -70,6 +75,20 @@ class OrganizationProfileRepository {
                         signals(id),
                         provenance(id)))
                 .optional();
+    }
+
+    /** Follows merged_into to the organization that stands for this one now; a chain is followed to its end. */
+    /** The organization an id stands for now: itself, or the survivor of its merges (S2-05). */
+    UUID survivorOf(UUID id) {
+        return jdbc.sql("""
+                        with recursive chain(id, merged_into, depth) as (
+                            select id, merged_into, 0 from organization where id = :id
+                            union all
+                            select o.id, o.merged_into, c.depth + 1
+                              from organization o join chain c on o.id = c.merged_into
+                             where c.depth < 10)
+                        select id from chain where merged_into is null
+                        """).param("id", id).query(UUID.class).optional().orElse(id);
     }
 
     /** Labels come from the campaigns that own the categories; this module only knows the assignment. */

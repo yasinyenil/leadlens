@@ -117,4 +117,28 @@ final class OrganizationDtos {
     @Schema(name = "SimilarOrganization")
     record SimilarView(
             UUID organizationId, String name, @Nullable String city, float similarity) {}
+
+    /**
+     * One pair of the merge review (docs/11: side-by-side with the match reasons).
+     *
+     * @param rule NAME_CITY or EMBEDDING (docs/09 §5 rule 5)
+     */
+    @Schema(name = "MergeCandidate")
+    record MergeCandidateView(
+            UUID id, String rule, String reason, @Nullable Float similarity, MergeSide left, MergeSide right) {}
+
+    /** What the operator compares: the facts that make two records one company, or two. */
+    @Schema(name = "MergeSide")
+    record MergeSide(
+            UUID organizationId,
+            String name,
+            @Nullable String legalForm,
+            @Nullable String domain,
+            @Nullable String register,
+            @Nullable String address,
+            List<String> phones,
+            List<String> sources) {}
+
+    @Schema(name = "MergeResult")
+    record MergeResult(UUID survivorId) {}
 }
