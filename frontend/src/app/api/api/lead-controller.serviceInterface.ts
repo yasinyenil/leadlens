@@ -55,6 +55,19 @@ export interface LeadControllerServiceInterface {
     changeLeadStatus(id: string, leadStatusChange: LeadStatusChange, extraHttpRequestParams?: any): Observable<Lead>;
 
     /**
+     * Exports the leads of a campaign as CSV (UTF-8 with BOM, semicolons), highest score first.
+     * Takes the filters of the leads list. Companies on the suppression list are left out, and suppressed emails, phone numbers and people are removed from their rows; the headers X-LeadLens-Rows and X-LeadLens-Suppressed say how many companies were exported and left out. Every exported lead gets an EXPORT entry in its history. At most 20,000 rows.
+     * @endpoint get /api/v1/campaigns/{campaignId}/leads.csv
+     * @param campaignId 
+     * @param q 
+     * @param city 
+     * @param status 
+     * @param minScore 
+     * @param similarTo 
+     */
+    exportLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, extraHttpRequestParams?: any): Observable<Blob>;
+
+    /**
      * The leads of a campaign as GeoJSON.
      * Takes the same filters as the leads list. An organization with two sites appears twice. Capped at 5000 points; the response says when it was cut.
      * @endpoint get /api/v1/campaigns/{campaignId}/map

@@ -27,11 +27,52 @@ class LeadController {
     private final LeadService leads;
     private final LeadStatsService stats;
     private final LeadActivityService activities;
+    private final LeadExportService exports;
 
-    LeadController(LeadService leads, LeadStatsService stats, LeadActivityService activities) {
+    LeadController(
+            LeadService leads, LeadStatsService stats, LeadActivityService activities, LeadExportService exports) {
         this.leads = leads;
         this.stats = stats;
         this.activities = activities;
+        this.exports = exports;
+    }
+
+    /** docs/10: the CSV export (S3-02). Same filters as the list; the suppression list applies. */
+    @GetMapping(value = "/api/v1/campaigns/{campaignId}/leads.csv", produces = "text/csv")
+    @Operation(
+            operationId = "exportLeads",
+            summary = "Exports the leads of a campaign as CSV (UTF-8 with BOM, semicolons), highest score first.",
+            description = "Takes the filters of the leads list. Companies on the suppression list are left out, and "
+                    + "suppressed emails, phone numbers and people are removed from their rows; the headers "
+                    + "X-LeadLens-Rows and X-LeadLens-Suppressed say how many companies were exported and left out. Every exported lead gets an EXPORT "
+                    + "entry in its history. At most 20,000 rows.")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            content =
+                    @io.swagger.v3.oas.annotations.media.Content(
+                            mediaType = "text/csv",
+                            schema = @io.swagger.v3.oas.annotations.media.Schema(type = "string", format = "binary")))
+    ResponseEntity<byte[]> export(
+            @PathVariable UUID campaignId,
+            @RequestParam(required = false) @Nullable String q,
+            @RequestParam(required = false) @Nullable String city,
+            @RequestParam(required = false) @Nullable String status,
+            @RequestParam(required = false) @Nullable Integer minScore,
+            @RequestParam(required = false) @Nullable UUID similarTo,
+            Principal principal) {
+        LeadExportService.Export export = exports.export(
+                campaignId, new LeadService.LeadFilter(q, city, status, minScore, similarTo), user(principal));
+        return ResponseEntity.ok()
+                .header("Content-Type", "text/csv; charset=UTF-8")
+                .header(
+                        "Content-Disposition",
+                        org.springframework.http.ContentDisposition.attachment()
+                                .filename(export.fileName())
+                                .build()
+                                .toString())
+                .header("X-LeadLens-Rows", String.valueOf(export.rows()))
+                .header("X-LeadLens-Suppressed", String.valueOf(export.suppressed()))
+                .body(export.content().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /** docs/10: a status change (S3-01), recorded in the lead's history. */

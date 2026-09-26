@@ -448,7 +448,21 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   back a staffing-agency flag — S2-02 and S2-05 pointed here), bulk status in the leads table, and the EXPORT activity
   (S3-02). The first is a story of its own: it touches source priority and provenance, not the sales pipeline.
 
-**S3-02 — CSV export (with suppression)** · **S3-03 — Suppression list** ·
+**S3-02 — CSV export (with suppression)**
+- [x] `GET /campaigns/{id}/leads.csv` with the leads list's filters; Excel-ready (UTF-8 BOM, `;`, CRLF); ≤ 20,000 rows;
+  company, address, website, phones, emails, contact persons with role, register, category, score, status, first
+  seen, sources (the attribution per row)
+- [x] Suppression applied through the new `compliance.Suppressions` read API (hashed, normalised keys): companies by
+  domain or register entry left out, single emails, phones and persons removed; counts in `X-LeadLens-Rows` /
+  `X-LeadLens-Suppressed`; an `EXPORT` activity per exported lead
+- [x] CSV injection guard; phone numbers written as "+49 2151 555123" so spreadsheets keep them as text
+- [x] Leads page: "Export CSV" button with the current filters and a note on what the suppression list kept out
+- [x] Tests: `SuppressionKeysTest` (9), `LeadExportServiceTest` (9), `LeadExportIT` (4), 1 leads page test
+- *Decisions:* the read side of the suppression list lives in `compliance` now, so S3-03 only adds writing it; the
+  hash is of `kind:value`, so one value cannot suppress another kind by accident.
+- *Decisions:* a person is suppressed per company (name + organization id): the same name elsewhere is someone else.
+
+**S3-03 — Suppression list** ·
 **S3-04 — Retention job** · **S3-05 — Subject requests (export/delete)** ·
 **S3-06 — Observability** (Prometheus/Grafana profile, dashboard JSON committed in `infra/observability/`, custom metrics) ·
 **S3-07 — Containerised app + e2e** (bootBuildImage, nginx image, GHCR push, Playwright flows, fake LLM profile) ·

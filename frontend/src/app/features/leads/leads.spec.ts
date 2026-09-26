@@ -45,6 +45,37 @@ describe('Leads page', () => {
     return { result, http };
   };
 
+  it('downloads the export and says what the suppression list kept out', async () => {
+    const createObjectURL = vi.fn(() => 'blob:leads');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const { http } = await renderLeads();
+    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+
+    await userEvent.click(await screen.findByRole('button', { name: /export csv/i }));
+
+    const request = await vi.waitFor(() =>
+      http.expectOne((r) => r.url === `/api/v1/campaigns/${CAMPAIGN}/leads.csv`),
+    );
+    request.flush(new Blob(['\uFEFFCompany;City\r\n'], { type: 'text/csv' }), {
+      headers: {
+        'Content-Disposition': 'attachment; filename="leads-warehouse-nrw-2026-09-26.csv"',
+        'X-LeadLens-Rows': '41',
+        'X-LeadLens-Suppressed': '2',
+      },
+    });
+
+    expect((await screen.findByRole('status')).textContent).toContain(
+      '41 leads exported. 2 companies were left out because of the suppression list.',
+    );
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   it('lists the leads of the first campaign', async () => {
     const { http } = await renderLeads();
 

@@ -116,4 +116,44 @@ export class LeadsStore {
       this.busy.set(false);
     }
   }
+
+  /**
+   * Downloads the CSV export for the current campaign and filters (S3-02).
+   *
+   * @returns how many leads went into the file and how many companies the suppression list kept out of it
+   */
+  async export(): Promise<{ rows: number; suppressed: number }> {
+    const campaignId = this.campaignId();
+    if (campaignId === null) {
+      return { rows: 0, suppressed: 0 };
+    }
+    const response = await firstValueFrom(
+      this.leadsApi.exportLeads(
+        campaignId,
+        this.text() || undefined,
+        this.city() || undefined,
+        undefined,
+        undefined,
+        undefined,
+        'response',
+      ),
+    );
+    const disposition = response.headers.get('Content-Disposition') ?? '';
+    const fileName = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'leads.csv';
+    saveFile(response.body!, fileName);
+    return {
+      rows: Number(response.headers.get('X-LeadLens-Rows') ?? 0),
+      suppressed: Number(response.headers.get('X-LeadLens-Suppressed') ?? 0),
+    };
+  }
+}
+
+/** The browser's download of a blob: a temporary link, clicked and revoked. */
+function saveFile(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
 }
