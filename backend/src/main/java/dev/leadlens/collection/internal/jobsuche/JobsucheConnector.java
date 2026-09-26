@@ -2,6 +2,7 @@ package dev.leadlens.collection.internal.jobsuche;
 
 import dev.leadlens.campaign.RegionType;
 import dev.leadlens.campaign.SourceType;
+import dev.leadlens.collection.internal.GermanStates;
 import dev.leadlens.collection.spi.CampaignRunContext;
 import dev.leadlens.collection.spi.RawDocumentDraft;
 import dev.leadlens.collection.spi.SourceConnector;
@@ -39,25 +40,6 @@ import tools.jackson.databind.ObjectMapper;
 class JobsucheConnector implements SourceConnector {
 
     private static final Logger log = LoggerFactory.getLogger(JobsucheConnector.class);
-
-    /** The API's "wo" takes a place name; a Bundesland name searches the whole state. */
-    private static final Map<String, String> BUNDESLAENDER = Map.ofEntries(
-            Map.entry("DE-BW", "Baden-Württemberg"),
-            Map.entry("DE-BY", "Bayern"),
-            Map.entry("DE-BE", "Berlin"),
-            Map.entry("DE-BB", "Brandenburg"),
-            Map.entry("DE-HB", "Bremen"),
-            Map.entry("DE-HH", "Hamburg"),
-            Map.entry("DE-HE", "Hessen"),
-            Map.entry("DE-MV", "Mecklenburg-Vorpommern"),
-            Map.entry("DE-NI", "Niedersachsen"),
-            Map.entry("DE-NW", "Nordrhein-Westfalen"),
-            Map.entry("DE-RP", "Rheinland-Pfalz"),
-            Map.entry("DE-SL", "Saarland"),
-            Map.entry("DE-SN", "Sachsen"),
-            Map.entry("DE-ST", "Sachsen-Anhalt"),
-            Map.entry("DE-SH", "Schleswig-Holstein"),
-            Map.entry("DE-TH", "Thüringen"));
 
     private final PoliteHttpClient http;
     private final JobsucheProperties properties;
@@ -131,9 +113,10 @@ class JobsucheConnector implements SourceConnector {
      */
     private Area where(CampaignRunContext.Region region) {
         if (region.type() == RegionType.ADMIN_AREA && region.adminCode() != null) {
-            String name = BUNDESLAENDER.get(region.adminCode());
-            if (name != null) {
-                return new Area(name, null);
+            // the API's "wo" takes a place name; a Bundesland name searches the whole state
+            java.util.Optional<String> name = GermanStates.name(region.adminCode());
+            if (name.isPresent()) {
+                return new Area(name.get(), null);
             }
         }
         if (region.type() == RegionType.RADIUS

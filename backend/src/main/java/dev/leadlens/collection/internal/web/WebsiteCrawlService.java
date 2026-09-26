@@ -6,6 +6,7 @@ import java.net.URI;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,7 @@ class WebsiteCrawlService implements WebsiteCrawls {
     }
 
     @Override
-    public void enqueue(UUID organizationId, UUID campaignId, String websiteUrl) {
+    public void enqueue(@Nullable UUID organizationId, UUID campaignId, String websiteUrl) {
         if (!properties.enabled()) {
             return;
         }

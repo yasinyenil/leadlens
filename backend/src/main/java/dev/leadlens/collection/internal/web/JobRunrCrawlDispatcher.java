@@ -3,6 +3,7 @@ package dev.leadlens.collection.internal.web;
 import java.net.URI;
 import java.util.UUID;
 import org.jobrunr.scheduling.JobScheduler;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -23,7 +24,7 @@ class JobRunrCrawlDispatcher implements CrawlDispatcher {
     }
 
     @Override
-    public void dispatch(UUID organizationId, UUID campaignId, String domain, URI seed) {
+    public void dispatch(@Nullable UUID organizationId, UUID campaignId, String domain, URI seed) {
         jobs.enqueue(() -> job.crawl(organizationId, campaignId, domain, seed.toString()));
     }
 }

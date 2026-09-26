@@ -97,6 +97,22 @@ Header `X-API-Key: jobboerse-jobsuche`. Relevant fields: `refnr`, `titel`, `arbe
 - Source priority (docs/09 §5): WEBSITE > PLACES > WIKIDATA > OSM > JOBSUCHE > CSV. Wikidata's name is curated but is
   the common name ("Rheinlager Logistik"), so the Impressum's registered name still wins.
 
+## 8. Google Places details (S3-10, optional, ADR-0008)
+- Off unless `GOOGLE_PLACES_API_KEY` is set; without it a campaign's PLACES source fails with that message and
+  nothing is sent to Google. Set a daily quota cap on the key in the Cloud Console; `leadlens.places.max-requests`
+  (default 30 per run) is our own guard below it.
+- Text Search (New): `POST https://places.googleapis.com/v1/places:searchText`, `X-Goog-FieldMask:
+  places.id,places.websiteUri,nextPageToken` (nothing else is requested, so nothing else can be stored), body
+  `{"textQuery": "<term> in <Bundesland>", "languageCode": "de", "regionCode": "DE", "pageSize": 20}` or, for a radius
+  campaign, the term with `locationBias.circle` around the centre (at most 50 km, the API's limit). Up to 3 pages per
+  term via `nextPageToken`, at most 10 terms.
+- Stored: one raw document per place holding only `{"placeId": …}` (Google allows keeping place ids indefinitely).
+  Not stored: every other Places field. The website is handed straight to our crawler (`WebsiteCrawls.enqueue` with
+  no organization yet); the organization then comes from the company's own Impressum, with WEBSITE provenance. The
+  crawl ledger records the domain we crawled, which is our crawl's record, not Places content. A place without a
+  website adds nothing.
+- `places.googleapis.com` is a documented API host (ADR-0014), 1 request/s.
+
 ## Attribution in the UI
 The footer and exports show: "Contains data © OpenStreetMap contributors (ODbL) · Job data: Bundesagentur für Arbeit".
 

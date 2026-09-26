@@ -55,6 +55,7 @@ leadlens:
       "[nominatim.openstreetmap.org]": 1s
       "[overpass-api.de]": 10s
       "[query.wikidata.org]": 2s    # Wikidata Query Service: one query at a time (S3-09)
+      "[places.googleapis.com]": 1s # Google Places (New), paid per request (S3-10)
     max-retries: 3
     max-retry-after: 60s
     max-crawl-delay: 30s          # a robots.txt Crawl-delay is honoured up to here, then capped
@@ -66,6 +67,7 @@ leadlens:
       - nominatim.openstreetmap.org # OSMF Nominatim usage policy: 1 req/s, cache results
       - rest.arbeitsagentur.de      # Bundesagentur für Arbeit Jobsuche API: documented key, 1 req/s
       - query.wikidata.org          # Wikimedia Query Service: User-Agent policy, one query at a time, 60 s limit
+      - places.googleapis.com       # Google Places API (New): Google Maps Platform terms, only place_id is stored (ADR-0008)
   geocoding:
     # Nominatim (S2-09, docs/08 row 6). 1 request/s via leadlens.http.host-delay, every answer cached in geocode_cache.
     endpoint: https://nominatim.openstreetmap.org
@@ -78,6 +80,10 @@ leadlens:
     persons: 365d                   # unconfirmed persons without lead activity at their company are deleted
     job-postings: 548d              # JOB_POSTING signals (18 months)
     llm-calls: 180d
+  places:
+    # Google Places (S3-10, optional, ADR-0008). Empty key: the PLACES source fails with a message, nothing is sent.
+    api-key: ${GOOGLE_PLACES_API_KEY:}
+    max-requests: 30                # per run; set the daily quota cap in the Cloud Console as well
   crawler:
     # Website crawler (docs/08 §2). Politeness itself lives in leadlens.http above.
     enabled: ${LEADLENS_CRAWLER_ENABLED:true}   # false collects from OSM only, without following any website
