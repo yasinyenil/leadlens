@@ -570,6 +570,60 @@ paths:
       summary: Replaces the categories of a campaign.
       tags:
       - taxonomy-controller
+  /api/v1/compliance/suppressions:
+    get:
+      operationId: listSuppressions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Suppression"
+          description: OK
+      summary: "The suppression list, newest first; values masked."
+      tags:
+      - suppression-controller
+    post:
+      description: "DOMAIN and ORG_REGISTER (\"court|number\") keep a whole company\
+        \ out; EMAIL, PHONE and PERSON_NAME_ORG (a name, with organizationId) keep\
+        \ one value out. From then on it is not collected, and it is left out of every\
+        \ export. Only a hash and a masked hint are stored. 409 when the value is\
+        \ already on the list."
+      operationId: addSuppression
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSuppression"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Suppression"
+          description: OK
+      summary: Puts a value on the suppression list.
+      tags:
+      - suppression-controller
+  /api/v1/compliance/suppressions/{id}:
+    delete:
+      operationId: removeSuppression
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      summary: Takes an entry off the suppression list.
+      tags:
+      - suppression-controller
   /api/v1/imports/csv:
     post:
       description: "Up to 10 MB. UTF-8 or Windows-1252, separator ; , or tab (detected\
@@ -1446,6 +1500,32 @@ components:
       required:
       - body
       - type
+    NewSuppression:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - DOMAIN
+          - EMAIL
+          - PHONE
+          - ORG_REGISTER
+          - PERSON_NAME_ORG
+        organizationId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 0
+        value:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - kind
+      - reason
+      - value
     OrganizationCategory:
       type: object
       properties:
@@ -1745,6 +1825,29 @@ components:
           type: integer
           format: int32
         status:
+          type: string
+    Suppression:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        hint:
+          type: string
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - DOMAIN
+          - EMAIL
+          - PHONE
+          - ORG_REGISTER
+          - PERSON_NAME_ORG
+        reason:
           type: string
     TaxonomyCategory:
       type: object

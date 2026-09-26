@@ -462,7 +462,20 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   hash is of `kind:value`, so one value cannot suppress another kind by accident.
 - *Decisions:* a person is suppressed per company (name + organization id): the same name elsewhere is someone else.
 
-**S3-03 — Suppression list** ·
+**S3-03 — Suppression list**
+- [x] `GET/POST/DELETE /compliance/suppressions`: per-kind validation (email, phone ≥ 6 digits with local numbers read
+  as +49, domain, register `court|number`, person needs an organization), 409 for a duplicate, audited add and remove;
+  migration adds `suppression_entry.hint` (masked value) and `created_by`
+- [x] Applied in the pipeline: a suppressed company (domain, website host or register entry) is not collected; a
+  suppressed email, phone or person is not stored. The export also checks the website host
+- [x] Settings page: the list (kind, masked entry, reason, author, date), an add form, removal with a second click
+- [x] Tests: `SuppressionKeysTest` (14), `SuppressionIT` (6), 7 settings page tests
+- *Decisions:* the list never shows the value, only a hint: the list of people who objected must not become a list of
+  their contact data. Adding an entry keeps existing data (deletion is S3-05's subject request); the UI offers the four
+  kinds an operator types in, "person at a company" needs an organization and comes with S3-05.
+- *Found on the way:* a domain entry missed companies whose website has no registrable domain (e.g. `.example`), so both
+  the pipeline and the export now also compare the website's host.
+
 **S3-04 — Retention job** · **S3-05 — Subject requests (export/delete)** ·
 **S3-06 — Observability** (Prometheus/Grafana profile, dashboard JSON committed in `infra/observability/`, custom metrics) ·
 **S3-07 — Containerised app + e2e** (bootBuildImage, nginx image, GHCR push, Playwright flows, fake LLM profile) ·

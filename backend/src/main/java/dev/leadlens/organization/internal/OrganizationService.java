@@ -2,12 +2,16 @@ package dev.leadlens.organization.internal;
 
 import dev.leadlens.campaign.SourceType;
 import dev.leadlens.collection.WebsiteCrawls;
+import dev.leadlens.compliance.SuppressionKeys;
+import dev.leadlens.compliance.SuppressionKind;
+import dev.leadlens.compliance.Suppressions;
 import dev.leadlens.extraction.JobPosting;
 import dev.leadlens.extraction.OrganizationCandidate;
 import dev.leadlens.organization.OrganizationUpserted;
 import dev.leadlens.organization.SignalDetected;
 import dev.leadlens.shared.Uuids;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,6 +42,7 @@ class OrganizationService {
     private final SignalRepository signals;
     private final EmbeddingRepository embeddings;
     private final MergeCandidates mergeCandidates;
+    private final Suppressions suppressions;
     private final ApplicationEventPublisher events;
     private final tools.jackson.databind.ObjectMapper json = new tools.jackson.databind.ObjectMapper();
 
@@ -49,6 +54,7 @@ class OrganizationService {
             SignalRepository signals,
             EmbeddingRepository embeddings,
             MergeCandidates mergeCandidates,
+            Suppressions suppressions,
             ApplicationEventPublisher events) {
         this.organizations = organizations;
         this.details = details;
@@ -57,10 +63,21 @@ class OrganizationService {
         this.signals = signals;
         this.embeddings = embeddings;
         this.mergeCandidates = mergeCandidates;
+        this.suppressions = suppressions;
         this.events = events;
     }
 
-    UUID upsert(OrganizationCandidate candidate, UUID campaignId, SourceType source) {
+    /**
+     * @return empty when the suppression list keeps the company out (docs/12, S3-03): it is neither created nor updated
+     */
+    Optional<UUID> upsert(OrganizationCandidate sighting, UUID campaignId, SourceType source) {
+        Suppressions.Matcher suppressed = suppressions.matcher();
+        if (isSuppressed(sighting, suppressed)) {
+            // no values in the log: which company it was is exactly what the list protects
+            log.debug("A sighting from {} was dropped by the suppression list", source);
+            return Optional.empty();
+        }
+        OrganizationCandidate candidate = withoutSuppressedValues(sighting, suppressed);
         details.lockIdentity("organization-name:" + NameNormalizer.normalize(candidate.name()));
         if (candidate.domain() != null) {
             details.lockIdentity("organization-domain:" + candidate.domain());
@@ -78,7 +95,7 @@ class OrganizationService {
         candidate.aliases().forEach(alias -> details.addAlias(organizationId, alias, source.name()));
         writeLocation(candidate, organizationId, source);
         writeContacts(candidate, organizationId, source);
-        writePeople(candidate, organizationId, source);
+        writePeople(candidate, organizationId, source, suppressed);
 
         if (candidate.website() != null) {
             // The Impressum behind this URL is where the legal name, the register entry and the managing directors
@@ -96,7 +113,59 @@ class OrganizationService {
         // No personal data in the log: the company name is business data, but nothing else goes in (CLAUDE.md).
         log.debug("{} organization {} from {}", created ? "Created" : "Updated", organizationId, source);
         events.publishEvent(new OrganizationUpserted(organizationId, campaignId, organization.getName(), created));
-        return organizationId;
+        return Optional.of(organizationId);
+    }
+
+    /**
+     * A company is kept out by its domain or its register entry. The website's host is checked too: the registrable
+     * domain is only derived where the public suffix list knows the ending, and the entry must hold either way.
+     */
+    private static boolean isSuppressed(OrganizationCandidate candidate, Suppressions.Matcher suppressed) {
+        if (candidate.domain() != null && suppressed.isSuppressed(SuppressionKind.DOMAIN, candidate.domain())) {
+            return true;
+        }
+        if (candidate.website() != null && suppressed.isSuppressed(SuppressionKind.DOMAIN, candidate.website())) {
+            return true;
+        }
+        return candidate.hasRegisterEntry()
+                && suppressed.isSuppressed(
+                        SuppressionKind.ORG_REGISTER,
+                        SuppressionKeys.register(candidate.registerCourt(), candidate.registerNumber()));
+    }
+
+    /** Suppressed phone numbers and emails are dropped before anything is stored. */
+    private static OrganizationCandidate withoutSuppressedValues(
+            OrganizationCandidate c, Suppressions.Matcher suppressed) {
+        List<String> phones = c.phones().stream()
+                .filter(phone -> !suppressed.isSuppressed(SuppressionKind.PHONE, phone))
+                .toList();
+        List<String> emails = c.emails().stream()
+                .filter(email -> !suppressed.isSuppressed(SuppressionKind.EMAIL, email))
+                .toList();
+        if (phones.size() == c.phones().size() && emails.size() == c.emails().size()) {
+            return c;
+        }
+        return new OrganizationCandidate(
+                c.rawDocumentId(),
+                c.name(),
+                c.aliases(),
+                c.legalForm(),
+                c.website(),
+                c.domain(),
+                phones,
+                emails,
+                c.address(),
+                c.latitude(),
+                c.longitude(),
+                c.osmId(),
+                c.registerCourt(),
+                c.registerNumber(),
+                c.vatId(),
+                c.description(),
+                c.employeeRange(),
+                c.people(),
+                c.staffingAgency(),
+                c.evidence());
     }
 
     /**
@@ -107,14 +176,18 @@ class OrganizationService {
      * agency hiring warehouse staff is filling a client's warehouse, not its own. The posting stays in
      * {@code raw_document}, so nothing is lost if the flag turns out wrong and is taken back.
      */
-    UUID recordJobPosting(JobPosting posting, UUID campaignId) {
-        UUID organizationId = upsert(posting.employer(), campaignId, SourceType.JOBSUCHE);
+    Optional<UUID> recordJobPosting(JobPosting posting, UUID campaignId) {
+        Optional<UUID> upserted = upsert(posting.employer(), campaignId, SourceType.JOBSUCHE);
+        if (upserted.isEmpty()) {
+            return upserted;
+        }
+        UUID organizationId = upserted.get();
         if (organizations
                 .findById(organizationId)
                 .map(OrganizationEntity::isStaffingAgency)
                 .orElse(false)) {
             log.debug("Posting {} is from a staffing agency; no signal", posting.refnr());
-            return organizationId;
+            return upserted;
         }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("refnr", posting.refnr());
@@ -139,7 +212,7 @@ class OrganizationService {
                 })
                 .ifPresent(signalId -> events.publishEvent(new SignalDetected(
                         signalId, organizationId, campaignId, "JOB_POSTING", posting.publishedAt())));
-        return organizationId;
+        return upserted;
     }
 
     private OrganizationEntity create(OrganizationCandidate candidate, SourceType source) {
@@ -251,11 +324,16 @@ class OrganizationService {
         }
     }
 
-    private void writePeople(OrganizationCandidate candidate, UUID organizationId, SourceType source) {
-        candidate.people().forEach(person -> {
-            details.upsertPerson(organizationId, person.fullName(), person.role());
-            prove(organizationId, candidate, source, "person:" + person.fullName());
-        });
+    /** A person on the suppression list is not stored at this company (docs/12). */
+    private void writePeople(
+            OrganizationCandidate candidate, UUID organizationId, SourceType source, Suppressions.Matcher suppressed) {
+        candidate.people().stream()
+                .filter(person -> !suppressed.isSuppressed(
+                        SuppressionKind.PERSON_NAME_ORG, SuppressionKeys.person(person.fullName(), organizationId)))
+                .forEach(person -> {
+                    details.upsertPerson(organizationId, person.fullName(), person.role());
+                    prove(organizationId, candidate, source, "person:" + person.fullName());
+                });
     }
 
     /**
