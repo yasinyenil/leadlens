@@ -418,6 +418,20 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Decisions:* a new point does not trigger rescoring or entity resolution on its own; the nightly rescoring picks up
   the region points, and the next sighting of the company uses the point for rule 4.
 **S2-10 — CSV import** · deps: S1-05 — upload, column mapping UI, source label, runs through the same pipeline
+- [x] `POST /imports/csv` (multipart, ≤ 10 MB / 50,000 rows), `GET /imports/{id}`, `GET /campaigns/{id}/imports`;
+  `csv_import` table (new migration); UTF-8/Windows-1252 and `;`/`,`/tab detected; Apache Commons CSV
+- [x] Every row with a name → `raw_document` (source CSV) → `extraction.CsvRowMapper` → the same `upsert` as OSM, so
+  entity resolution, website crawl, classification and scoring apply; re-uploading a list stores nothing again
+- [x] Import page: campaign, source label, file; browser-side preview with suggested column mapping and the first rows
+  as they will be read; result (new / already imported / skipped, first problems) and earlier imports
+- [x] Tests: `CsvRowMapperTest` (9), `CsvImportServiceTest` (6), `CsvImportIT` (6: Excel file end to end, re-import,
+  missing column, missing name mapping, unknown campaign, get/list), preview (6) and page (5) tests
+- *Decisions:* the rows run through the existing pipeline instead of a separate import path: one set of rules for
+  duplicates, provenance and scoring, and a CSV company is indistinguishable from an OSM one except by its source.
+- *Decisions:* the file is parsed in one transaction and the rows are processed afterwards by the listeners; an
+  import either happens entirely or not at all, and the operator sees at once how many rows were taken.
+- *Decisions:* person names from CSV columns are not imported (docs/12: people only from an Impressum, with a role);
+  a CSV may carry business emails and phones, which go to the company's contact points.
 **Release v0.2**
 
 ## Phase 3 — Product (v1.0)

@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.crawler.commons)
     implementation(libs.libphonenumber)
     implementation(libs.guava) // InternetDomainName: registrable domain for entity resolution (docs/09 §5)
+    implementation(libs.commons.csv) // CSV import (S2-10): quoting, embedded line breaks, BOM
     runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)

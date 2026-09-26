@@ -3,6 +3,10 @@
 spring:
   application:
     name: leadlens
+  servlet:
+    multipart:
+      max-file-size: 10MB           # CSV import (docs/08 row 4)
+      max-request-size: 11MB
   profiles:
     default: dev
   datasource:

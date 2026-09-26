@@ -26,7 +26,7 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | POST | `/organizations` | Manual create |
 | GET | `/review/merge-candidates` · POST `/review/merge-candidates/{id}:merge|:reject` | ER review queue (S2-05): open pairs with both sides (name, address, domain, register, phones, sources) and the reason; `:merge` returns `{survivorId}`, `:reject` 204; a pair already decided is 409 |
 | GET | `/review/unclassified?campaignId=` · PUT `/organizations/{id}/categories` | Categorization review; the PUT (`{campaignId, codes}`) is a manual decision the model never overwrites |
-| POST | `/imports/csv` (multipart) · GET `/imports/{id}` | CSV import with column mapping |
+| POST | `/imports/csv` (multipart) · GET `/imports/{id}` · GET `/campaigns/{id}/imports` | CSV import with column mapping (S2-10): `file` (≤ 10 MB, else 413), `campaignId`, `sourceLabel`, `mapping` (JSON: LeadLens field → column; fields `name` (required), `website`, `street`, `postalCode`, `city`, `phone`, `email`, `description`), optional `delimiter`. Returns 201 with rows total / stored / unchanged / skipped and the first 20 problems; 400 names the missing column and lists the file's columns |
 | GET/POST/DELETE | `/compliance/suppressions` | Suppression list |
 | POST | `/compliance/subject-requests` | `{type: EXPORT|DELETE, name, organizationId?, email?}` → export JSON or delete |
 | GET | `/system/llm` | Current profile, models, Ollama health, avg latency |

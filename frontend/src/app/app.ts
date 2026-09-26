@@ -43,6 +43,7 @@ export class App {
     { path: '/campaigns', label: 'Campaigns', icon: 'campaign' },
     { path: '/leads', label: 'Leads', icon: 'business_center' },
     { path: '/review', label: 'Review', icon: 'fact_check' },
+    { path: '/imports', label: 'Import', icon: 'upload_file' },
     { path: '/settings', label: 'Settings', icon: 'settings' },
   ];
 

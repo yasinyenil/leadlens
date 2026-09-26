@@ -120,6 +120,43 @@ public record OrganizationCandidate(
                 staffingEvidence == null ? Map.of() : Map.of("is_staffing_agency", staffingEvidence));
     }
 
+    /**
+     * A row of a CSV list the operator imported (S2-10). Every field it carries is proved by the row; the evidence
+     * names the list and the row, so the profile can say "LogiMAT 2026 exhibitors, row 12".
+     */
+    public static OrganizationCandidate fromCsv(
+            UUID rawDocumentId,
+            String name,
+            @Nullable String website,
+            @Nullable String domain,
+            List<String> phones,
+            List<String> emails,
+            @Nullable Address address,
+            @Nullable String description,
+            Map<String, String> evidence) {
+        return new OrganizationCandidate(
+                rawDocumentId,
+                name,
+                List.of(),
+                null,
+                website,
+                domain,
+                phones,
+                emails,
+                address,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                description,
+                null,
+                List.of(),
+                false,
+                evidence);
+    }
+
     public boolean hasCoordinates() {
         return latitude != null && longitude != null;
     }

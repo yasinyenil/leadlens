@@ -8,6 +8,8 @@ api/campaign-controller.service.ts
 api/campaign-controller.serviceInterface.ts
 api/campaign-run-controller.service.ts
 api/campaign-run-controller.serviceInterface.ts
+api/csv-import-controller.service.ts
+api/csv-import-controller.serviceInterface.ts
 api/lead-controller.service.ts
 api/lead-controller.serviceInterface.ts
 api/organization-controller.service.ts
@@ -29,6 +31,7 @@ model/campaign-run.ts
 model/campaign-stats.ts
 model/campaign-view.ts
 model/create-campaign.ts
+model/csv-import.ts
 model/current-user.ts
 model/day-count.ts
 model/expand-keywords.ts

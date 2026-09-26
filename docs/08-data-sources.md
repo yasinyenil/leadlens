@@ -89,3 +89,17 @@ The footer and exports show: "Contains data © OpenStreetMap contributors (ODbL)
 - `GeocodingJob` (every 15 min, 100 locations) fills `location.geom` only where it is empty, with
   `geocode_source = NOMINATIM`; OSM and Jobsuche coordinates are never replaced. An address Nominatim does not know is
   asked again after 90 days. `LEADLENS_GEOCODING_ENABLED=false` switches it off.
+
+## CSV import (S2-10)
+- Upload on the Import page: campaign, a **source label** (required; shown as the source of every company it adds),
+  the file. The first rows are read in the browser and the columns mapped to LeadLens fields before anything is sent;
+  headers such as Firma, Straße, PLZ, Ort, Telefon, Homepage are suggested automatically.
+- Encoding UTF-8 (BOM allowed) or else Windows-1252 as German Excel saves it; separator `;`, `,` or tab, the most
+  frequent one in the header outside quotes. Parsed with Apache Commons CSV (quotes, line breaks inside cells).
+- Each row with a company name becomes a `raw_document` (source CSV, JSON of the mapped values plus label and row
+  number) of the import's `source_run`, and then the usual pipeline: entity resolution, website crawl of a mapped
+  website, classification, scoring. Rows without a name are skipped and reported.
+- `external_id` = label + name + postal code, so re-uploading the same list stores nothing again (`rows_unchanged`).
+- Source priority stays lowest (docs/09 §5): a CSV fills gaps, it never overwrites what OSM or an Impressum said.
+  Provenance evidence reads "<label>, row <n>".
+- Limits: 10 MB and 50,000 rows per file; the whole file is one transaction, so a failed import leaves nothing behind.
