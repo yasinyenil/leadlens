@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE_PATH } from '../../api/variables';
 import { Login } from './login';
 
@@ -18,6 +18,14 @@ describe('Login page', () => {
         { provide: BASE_PATH, useValue: '' },
       ],
     });
+
+  beforeEach(() => {
+    document.cookie = 'XSRF-TOKEN=test'; // AuthStore covers the fresh-browser case
+  });
+
+  afterEach(() => {
+    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  });
 
   it('asks for a username and a password', async () => {
     await renderLogin();
