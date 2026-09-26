@@ -226,7 +226,9 @@ create table lead (
 );
 create table lead_activity (
   id uuid primary key, lead_id uuid not null references lead on delete cascade,
-  type text not null check (type in ('NOTE','STATUS_CHANGE','CALL','MEETING','EXPORT')), body text, created_at timestamptz not null default now()
+  type text not null check (type in ('NOTE','STATUS_CHANGE','CALL','MEETING','EXPORT')), body text,
+  created_by text,                          -- S3-01: who wrote it or changed the status
+  created_at timestamptz not null default now()
 );
 
 -- Compliance & ops ------------------------------------------------------------

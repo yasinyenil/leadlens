@@ -24,12 +24,13 @@ import { FieldProvenance } from '../../api/model/field-provenance';
 import { OrganizationProfile } from '../../api/model/organization-profile';
 import { SimilarOrganization } from '../../api/model/similar-organization';
 import { ProvenanceIcon } from '../../shared/ui/provenance/provenance-icon';
+import { LeadPanel } from './lead-panel';
 
 /**
  * The organization profile of docs/11: what we know about a company and, next to every field, where it came from.
  *
- * The score header is not here yet; it arrives with the scoring of S2-06. Everything shown is something a source
- * actually said.
+ * Everything shown is something a source actually said. The sales side (status, notes) sits on top in its own
+ * panel (S3-01), because it belongs to the campaign's lead, not to the company.
  */
 @Component({
   selector: 'app-organization',
@@ -45,6 +46,7 @@ import { ProvenanceIcon } from '../../shared/ui/provenance/provenance-icon';
     MatProgressBarModule,
     MatTooltipModule,
     ProvenanceIcon,
+    LeadPanel,
   ],
   templateUrl: './organization.html',
   styleUrl: './organization.scss',

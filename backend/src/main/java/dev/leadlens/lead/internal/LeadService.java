@@ -107,7 +107,7 @@ class LeadService {
     }
 
     /** Rows scored before S2-06 hold {@code {}}, which reads as no breakdown. */
-    private static List<LeadDtos.ScoreComponent> breakdown(String json) {
+    static List<LeadDtos.ScoreComponent> breakdown(String json) {
         JsonNode node = JSON.readTree(json);
         if (!node.isArray()) {
             return List.of();

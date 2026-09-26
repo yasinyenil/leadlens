@@ -18,8 +18,9 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | GET | `/campaigns/{id}/leads.csv` | Export (applies suppression, logs `EXPORT` activity) |
 | GET | `/campaigns/{id}/map` | GeoJSON FeatureCollection (lightweight) |
 | GET | `/campaigns/{id}/stats` | KPIs for the dashboard (S2-07): `leadsTotal`, `newLast7Days`, `qualified` (QUALIFIED, CONTACTED or WON), `scoredLeads`, `averageScore` (scored leads only, null if none), `byStatus` (all six statuses in pipeline order, zeros included), `newPerDay` (last 30 days by `first_seen_at` in Europe/Berlin, zeros included) |
-| PATCH | `/leads/{id}` | Status change |
-| POST | `/leads/{id}/activities` | Notes/calls |
+| PATCH | `/leads/{id}` | Status change (S3-01): `{status}` one of NEW, QUALIFIED, CONTACTED, WON, LOST, DISQUALIFIED; writes a `STATUS_CHANGE` activity ("NEW → QUALIFIED"), the same status again writes nothing; returns the lead |
+| POST · GET | `/leads/{id}/activities` | Notes/calls (S3-01): POST `{type: NOTE|CALL|MEETING, body ≤ 4000}` → 201; GET returns the history newest first, with the author. STATUS_CHANGE and EXPORT are written by the system only |
+| GET | `/organizations/{id}/leads` | The leads of one organization, one per campaign, with campaign name, score, breakdown and status (S3-01); a merged id answers for the survivor |
 | GET | `/organizations/{id}` | Full profile incl. locations, persons, contacts, signals, provenance, score breakdown |
 | GET | `/organizations/{id}/similar?limit=` | Most similar organizations by embedding, best first, with the similarity (S2-04) |
 | PATCH | `/organizations/{id}` | Manual corrections (source MANUAL) |

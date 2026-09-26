@@ -435,7 +435,20 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 **Release v0.2**
 
 ## Phase 3 — Product (v1.0)
-**S3-01 — Lead status + activities** · **S3-02 — CSV export (with suppression)** · **S3-03 — Suppression list** ·
+**S3-01 — Lead status + activities**
+- [x] `PATCH /leads/{id}` (status, logged as a `STATUS_CHANGE` activity "NEW → QUALIFIED" with its author, row-locked
+  so two changes at once cannot log the same "from"), `POST`/`GET /leads/{id}/activities` (NOTE, CALL, MEETING, ≤ 4000
+  characters; newest first), `GET /organizations/{id}/leads`; migration adds `lead_activity.created_by`
+- [x] Profile: "Sales" panel on top — the lead per campaign with score badge and status dropdown, a note/call/meeting
+  form, the history with author and time. Leads table: status as a chip (`shared/ui/status-chip`)
+- [x] Tests: `LeadActivityServiceTest` (5), `LeadActivityIT` (6), sales panel (4) and status chip (4) tests
+- *Decisions:* any status can follow any other: people correct mistakes, and a strict state machine would force them
+  through fake steps. The history keeps every move, so nothing is hidden by allowing it.
+- *Not in this story:* manual corrections of company fields (`PATCH /organizations/{id}`, source MANUAL, incl. taking
+  back a staffing-agency flag — S2-02 and S2-05 pointed here), bulk status in the leads table, and the EXPORT activity
+  (S3-02). The first is a story of its own: it touches source priority and provenance, not the sales pipeline.
+
+**S3-02 — CSV export (with suppression)** · **S3-03 — Suppression list** ·
 **S3-04 — Retention job** · **S3-05 — Subject requests (export/delete)** ·
 **S3-06 — Observability** (Prometheus/Grafana profile, dashboard JSON committed in `infra/observability/`, custom metrics) ·
 **S3-07 — Containerised app + e2e** (bootBuildImage, nginx image, GHCR push, Playwright flows, fake LLM profile) ·

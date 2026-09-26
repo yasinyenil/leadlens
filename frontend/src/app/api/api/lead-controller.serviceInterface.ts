@@ -12,7 +12,11 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { CampaignStats } from '../model/models';
+import { Lead } from '../model/models';
+import { LeadActivity } from '../model/models';
 import { LeadMap } from '../model/models';
+import { LeadStatusChange } from '../model/models';
+import { NewLeadActivity } from '../model/models';
 import { PageResponseLeadListItem } from '../model/models';
 
 
@@ -25,12 +29,30 @@ export interface LeadControllerServiceInterface {
     configuration: Configuration;
 
     /**
+     * Adds a NOTE, CALL or MEETING to a lead\&#39;s history.
+     * 
+     * @endpoint post /api/v1/leads/{id}/activities
+     * @param id 
+     * @param newLeadActivity 
+     */
+    addLeadActivity(id: string, newLeadActivity: NewLeadActivity, extraHttpRequestParams?: any): Observable<LeadActivity>;
+
+    /**
      * The dashboard KPIs of a campaign.
      * Leads total, new in 7 days, qualified (QUALIFIED or further), average score of the scored leads, leads per status, and new leads per day for the last 30 days (German time).
      * @endpoint get /api/v1/campaigns/{campaignId}/stats
      * @param campaignId 
      */
     campaignStats(campaignId: string, extraHttpRequestParams?: any): Observable<CampaignStats>;
+
+    /**
+     * Moves a lead in the pipeline: NEW, QUALIFIED, CONTACTED, WON, LOST or DISQUALIFIED.
+     * Writes a STATUS_CHANGE entry into the lead\&#39;s history. The same status again changes nothing.
+     * @endpoint patch /api/v1/leads/{id}
+     * @param id 
+     * @param leadStatusChange 
+     */
+    changeLeadStatus(id: string, leadStatusChange: LeadStatusChange, extraHttpRequestParams?: any): Observable<Lead>;
 
     /**
      * The leads of a campaign as GeoJSON.
@@ -44,6 +66,22 @@ export interface LeadControllerServiceInterface {
      * @param similarTo 
      */
     leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, extraHttpRequestParams?: any): Observable<LeadMap>;
+
+    /**
+     * The leads of one organization, one per campaign that found it (S3-01).
+     * 
+     * @endpoint get /api/v1/organizations/{organizationId}/leads
+     * @param organizationId 
+     */
+    leadsOfOrganization(organizationId: string, extraHttpRequestParams?: any): Observable<Array<Lead>>;
+
+    /**
+     * A lead\&#39;s history, newest first.
+     * 
+     * @endpoint get /api/v1/leads/{id}/activities
+     * @param id 
+     */
+    listLeadActivities(id: string, extraHttpRequestParams?: any): Observable<Array<LeadActivity>>;
 
     /**
      * Lists the leads of a campaign, highest score first.

@@ -1,0 +1,74 @@
+<mat-card class="lead-panel">
+  <mat-card-header><mat-card-title>Sales</mat-card-title></mat-card-header>
+  <mat-card-content>
+    @if (loaded() && leads().length === 0) {
+      <p>This company is not a lead in any campaign.</p>
+    }
+    @if (leads().length > 1) {
+      <mat-form-field class="lead-panel-campaign">
+        <mat-label>Campaign</mat-label>
+        <mat-select [value]="selectedId()" (valueChange)="select($event)">
+          @for (lead of leads(); track lead.id) {
+            <mat-option [value]="lead.id">{{ lead.campaignName }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    @if (selected(); as lead) {
+      <div class="lead-panel-head">
+        @if (leads().length === 1) {
+          <span class="lead-panel-campaign-name">{{ lead.campaignName }}</span>
+        }
+        <app-score-badge [score]="lead.score ?? 0" [breakdown]="lead.scoreBreakdown" />
+        <mat-form-field class="lead-panel-status" subscriptSizing="dynamic">
+          <mat-label>Status</mat-label>
+          <mat-select [value]="lead.status" (valueChange)="changeStatus($event)">
+            @for (status of statuses; track status) {
+              <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <form [formGroup]="form" class="lead-panel-form" (ngSubmit)="addActivity()">
+        <mat-form-field class="lead-panel-type" subscriptSizing="dynamic">
+          <mat-label>Type</mat-label>
+          <mat-select formControlName="type">
+            <mat-option value="NOTE">Note</mat-option>
+            <mat-option value="CALL">Call</mat-option>
+            <mat-option value="MEETING">Meeting</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field class="lead-panel-body" subscriptSizing="dynamic">
+          <mat-label>What happened</mat-label>
+          <textarea matInput formControlName="body" rows="2" maxlength="4000"></textarea>
+        </mat-form-field>
+        <button matButton="filled" type="submit" [disabled]="form.invalid || saving()">Add</button>
+      </form>
+
+      <ol class="lead-panel-history" aria-label="History">
+        @for (entry of history(); track entry.id) {
+          <li>
+            <mat-icon aria-hidden="true">{{ icon(entry.type) }}</mat-icon>
+            <div>
+              <div class="lead-panel-meta">
+                {{ typeLabel(entry.type) }} · {{ entry.createdAt | date: 'dd.MM.yyyy HH:mm' }}
+                @if (entry.author) {
+                  · {{ entry.author }}
+                }
+              </div>
+              <div class="lead-panel-text">{{ entry.body }}</div>
+            </div>
+          </li>
+        } @empty {
+          <li class="lead-panel-empty">Nothing yet.</li>
+        }
+      </ol>
+    }
+
+    @if (error(); as message) {
+      <p class="lead-panel-error" role="alert">{{ message }}</p>
+    }
+  </mat-card-content>
+</mat-card>

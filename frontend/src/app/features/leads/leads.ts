@@ -13,6 +13,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { LeadMap } from '../../shared/ui/map/lead-map';
 import { ScoreBadge } from '../../shared/ui/score-badge/score-badge';
+import { StatusChip } from '../../shared/ui/status-chip/status-chip';
 import { LeadsStore } from './leads-store';
 
 /**
@@ -39,6 +40,7 @@ import { LeadsStore } from './leads-store';
     MatProgressBarModule,
     MatTooltipModule,
     ScoreBadge,
+    StatusChip,
   ],
   templateUrl: './leads.html',
   styleUrl: './leads.scss',

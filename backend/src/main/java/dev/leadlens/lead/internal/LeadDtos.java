@@ -61,4 +61,48 @@ final class LeadDtos {
 
     @Schema(name = "DayCount")
     record DayCount(java.time.LocalDate date, int count) {}
+
+    /**
+     * One lead of an organization, for its profile (S3-01).
+     *
+     * @param campaignName empty when the campaign no longer exists
+     */
+    @Schema(name = "Lead")
+    record LeadView(
+            UUID id,
+            UUID campaignId,
+            String campaignName,
+            UUID organizationId,
+            int score,
+            List<ScoreComponent> scoreBreakdown,
+            String status) {}
+
+    /**
+     * One entry of a lead's history (S3-01).
+     *
+     * @param type NOTE, CALL, MEETING (written by a person), STATUS_CHANGE or EXPORT (written by the system)
+     * @param body for a status change "NEW → QUALIFIED"
+     */
+    @Schema(name = "LeadActivity")
+    record ActivityView(
+            UUID id,
+            String type,
+            @Nullable String body,
+            @Nullable String author,
+            Instant createdAt) {
+
+        static ActivityView of(LeadActivityRepository.Activity a) {
+            return new ActivityView(a.id(), a.type(), a.body(), a.author(), a.createdAt());
+        }
+    }
+
+    @Schema(name = "LeadStatusChange")
+    record StatusChange(
+            @jakarta.validation.constraints.NotBlank String status) {}
+
+    @Schema(name = "NewLeadActivity")
+    record NewActivity(
+            @jakarta.validation.constraints.NotBlank String type,
+
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 4000) String body) {}
 }
