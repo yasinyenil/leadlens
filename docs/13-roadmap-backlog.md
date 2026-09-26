@@ -476,7 +476,18 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Found on the way:* a domain entry missed companies whose website has no registrable domain (e.g. `.example`), so both
   the pipeline and the export now also compare the website's host.
 
-**S3-04 — Retention job** · **S3-05 — Subject requests (export/delete)** ·
+**S3-04 — Retention job**
+- [x] The retention rules of docs/07 as one `RetentionTask` per rule, each in the module that owns the table: raw
+  document content (90 days, not while `PENDING`), unconfirmed persons without lead activity (12 months), job posting
+  signals (18 months), the LLM call log (180 days); periods in `leadlens.retention.*`
+- [x] `compliance.RetentionJob` daily at 03:30 runs them all; a failing rule is logged and named but does not stop the
+  others; one `RETENTION_RUN` audit event with the counts per rule
+- [x] Tests: `RetentionServiceTest` (3), `RetentionIT` (6)
+- *Decisions:* the interface lives in `shared`, so `compliance` reaches every module without depending on it
+  (`organization` and `lead` already depend on `compliance`, `extraction` is a leaf). `clean_text` is emptied with
+  `content`: it is the same page as text. An `EXPORT` activity does not keep a person alive, only real work on the lead.
+
+**S3-05 — Subject requests (export/delete)** ·
 **S3-06 — Observability** (Prometheus/Grafana profile, dashboard JSON committed in `infra/observability/`, custom metrics) ·
 **S3-07 — Containerised app + e2e** (bootBuildImage, nginx image, GHCR push, Playwright flows, fake LLM profile) ·
 **S3-08 — Legal templates** (`docs/legal/lia.md`, `art14-notice.md`, `ropa.md`) ·

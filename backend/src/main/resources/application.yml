@@ -70,6 +70,12 @@ leadlens:
     enabled: ${LEADLENS_GEOCODING_ENABLED:true}
     batch-size: 100                 # locations per GeocodingJob run (every 15 min)
     retry-misses-after: 90d         # an address Nominatim did not know is asked again only after this
+  retention:
+    # docs/07 "Retention" (S3-04), applied nightly at 03:30 by compliance.RetentionJob
+    raw-content: 90d                # raw_document.content and clean_text emptied; hash, URL and fetch time stay
+    persons: 365d                   # unconfirmed persons without lead activity at their company are deleted
+    job-postings: 548d              # JOB_POSTING signals (18 months)
+    llm-calls: 180d
   crawler:
     # Website crawler (docs/08 §2). Politeness itself lives in leadlens.http above.
     enabled: ${LEADLENS_CRAWLER_ENABLED:true}   # false collects from OSM only, without following any website

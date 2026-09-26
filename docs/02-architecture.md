@@ -44,8 +44,8 @@ Containers reach it through `host.docker.internal:11434`.
 | `organization` | Organizations, locations, persons, contacts, signals, entity resolution, geocoding | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified`, `OrganizationsMerged` | `RawDocumentStored` |
 | `scoring` | Fit + intent scoring per campaign; reads facts through `organization.OrganizationFacts` and `campaign.CampaignScoring` | `LeadScored` | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified` |
 | `lead` | Lead status, notes, export, search API; nightly rescoring (calls `scoring.LeadScorer`) | — | `LeadScored`, `OrganizationUpserted`, `OrganizationsMerged` |
-| `compliance` | Suppression list (read API `compliance.Suppressions`, S3-02), retention jobs, subject requests, audit | — | all "stored" events (suppression check) |
-| `shared` | `PoliteHttpClient`, geo utils, time, IDs, error handling | — | — |
+| `compliance` | Suppression list (read API `compliance.Suppressions`, S3-02), retention job (runs every module's `shared.retention.RetentionTask`, S3-04), subject requests, audit | — | all "stored" events (suppression check) |
+| `shared` | `PoliteHttpClient`, geo utils, time, IDs, error handling, the `RetentionTask` interface each module implements for its own tables | — | — |
 
 ### Allowed dependency direction (ADR-0012)
 `extraction` is a **leaf**: it depends only on `shared` and never reads campaign, organization or lead data. Everything it
@@ -94,7 +94,7 @@ The crawl stores `raw_document`s (source `WEBSITE`), and those documents run thr
 | `EmbeddingJob` | 1 | Runs after the extraction batch (model swap) |
 | `GeocodingJob` (every 15 min) | 1 | organization: Nominatim for locations without coordinates, 100 per run at 1 req/s (S2-09) |
 | `RescoringJob` (daily 02:40) | 1 | lead: rescores every lead of active campaigns (signals age out) |
-| `RetentionJob` (daily 03:30) | 1 | compliance |
+| `RetentionJob` (daily 03:30) | 1 | compliance: runs every `RetentionTask` (docs/07), each in its own transaction; one `RETENTION_RUN` audit event with the counts (S3-04) |
 | `BackupJob` | — | `backup` container runs pg_dump daily |
 
 ## Cross-cutting

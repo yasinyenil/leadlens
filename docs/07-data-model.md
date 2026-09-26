@@ -247,11 +247,15 @@ create table audit_event (id uuid primary key, actor text not null, action text 
 ```
 JobRunr and the Spring Modulith event publication registry create their own tables (let their auto-init run; both use the same DB).
 
-## Retention (implemented by `compliance.RetentionJob`, daily)
-| Data | Rule |
-|---|---|
-| `raw_document.content` | Set to empty string after 90 days (keep hash + metadata) |
-| `person` | Delete if `last_confirmed_at` > 12 months and no lead activity in 12 months |
-| `signal` | Delete JOB_POSTING signals older than 18 months |
-| `llm_call` | Delete after 180 days |
-| Suppressed values | Matching rows are deleted immediately when an entry is added and blocked on insert afterwards |
+## Retention (implemented by `compliance.RetentionJob`, daily at 03:30, S3-04)
+Each module implements the rules for its own tables as a `shared.retention.RetentionTask`; the job runs them all, each
+in its own transaction, and writes one `RETENTION_RUN` audit event with the rows per rule (counts only). The periods
+are `leadlens.retention.*`.
+
+| Data | Rule | Task |
+|---|---|---|
+| `raw_document.content`, `clean_text` | Emptied after 90 days (hash, URL, fetch time and status stay; documents still `PENDING` are kept) | `collection` `RawContentRetention` |
+| `person` | Deleted, with their contact points, if `last_confirmed_at` is older than 12 months and no lead of their organization had an activity in 12 months (`EXPORT` does not count) | `organization` `PersonRetention` |
+| `signal` | `JOB_POSTING` signals deleted 18 months (548 days) after `occurred_at` | `organization` `JobPostingRetention` |
+| `llm_call` | Deleted after 180 days | `extraction` `LlmCallRetention` |
+| Suppressed values | Blocked on insert and export since S3-03; rows already stored are deleted by the subject request (S3-05) | — |
