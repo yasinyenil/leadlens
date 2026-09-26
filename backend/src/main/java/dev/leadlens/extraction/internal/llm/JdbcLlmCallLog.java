@@ -2,6 +2,8 @@ package dev.leadlens.extraction.internal.llm;
 
 import dev.leadlens.extraction.llm.LlmCall;
 import dev.leadlens.shared.Uuids;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Duration;
 import java.util.OptionalDouble;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -29,9 +31,11 @@ class JdbcLlmCallLog implements LlmCallLog {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate ownTransaction;
+    private final MeterRegistry meters;
 
-    JdbcLlmCallLog(JdbcTemplate jdbc, PlatformTransactionManager transactions) {
+    JdbcLlmCallLog(JdbcTemplate jdbc, PlatformTransactionManager transactions, MeterRegistry meters) {
         this.jdbc = jdbc;
+        this.meters = meters;
         this.ownTransaction = new TransactionTemplate(transactions);
         this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -45,6 +49,16 @@ class JdbcLlmCallLog implements LlmCallLog {
             @Nullable Integer inputTokens,
             @Nullable Integer outputTokens,
             @Nullable String validationErrors) {
+        // leadlens_llm_latency_seconds (S3-06): every call passes here, so the timer sees what llm_call stores
+        meters.timer(
+                        "leadlens.llm.latency",
+                        "purpose",
+                        call.purpose(),
+                        "model",
+                        model,
+                        "outcome",
+                        success ? "success" : "failure")
+                .record(Duration.ofMillis(latencyMs));
         try {
             ownTransaction.executeWithoutResult(status -> jdbc.update(
                     """

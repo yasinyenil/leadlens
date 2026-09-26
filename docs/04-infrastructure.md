@@ -55,11 +55,19 @@ Qwen3 "thinking" mode is disabled for extraction (Ollama `think=false`) to save 
 | `backup` | same image, runs `pg_dump` daily at 02:30, keeps 7 dumps | — | default | `./backups` |
 | `backend` | `ghcr.io/<owner>/leadlens-backend` | 8080, 8000 (JobRunr) | `app` | — |
 | `frontend` | `ghcr.io/<owner>/leadlens-frontend` (nginx) | 80 | `app` | — |
-| `prometheus` | `prom/prometheus` | 9090 | `observability` | `promdata` |
-| `grafana` | `grafana/grafana` | 3000 | `observability` | `grafanadata` |
+| `prometheus` | `prom/prometheus`, scrapes `/actuator/prometheus` with `LEADLENS_METRICS_TOKEN` from `.env` | 9090 | `observability` | `promdata` |
+| `grafana` | `grafana/grafana`, data source and the LeadLens dashboard provisioned from `infra/observability/grafana` | 3000 | `observability` | `grafanadata` |
 
 Day-to-day development: only the default profile runs in Docker. The backend runs from IntelliJ and the frontend from `ng serve`, which gives fast reload and debugging.
 Full-stack demo: `docker compose --profile app --profile observability up -d`.
+
+Metrics (S3-06): set `LEADLENS_METRICS_TOKEN` in `.env` (e.g. `openssl rand -hex 32`); the backend accepts it as a
+bearer token on `/actuator/prometheus`, and the Prometheus service writes it to the file its scrape config reads. With
+the backend in the IDE, `docker compose -f infra/docker-compose.yml --profile observability up -d` is enough:
+Prometheus scrapes `host.docker.internal:8080`. Grafana at http://localhost:3000 (admin / `GRAFANA_ADMIN_PASSWORD`)
+opens with the *LeadLens* dashboard: documents per source, leads per campaign and status, LLM latency and failures,
+outbound HTTP per host with retries and robots.txt blocks, jobs by state, retention, API errors, JVM heap. Edit it in
+`infra/observability/grafana/dashboards/leadlens.json`; the UI copy is read-only.
 
 ## Port map
 | Port | What |

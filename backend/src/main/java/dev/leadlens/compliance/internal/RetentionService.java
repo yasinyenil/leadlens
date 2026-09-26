@@ -1,6 +1,7 @@
 package dev.leadlens.compliance.internal;
 
 import dev.leadlens.shared.retention.RetentionTask;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,12 +24,14 @@ class RetentionService {
 
     private final List<RetentionTask> tasks;
     private final RetentionAudit audit;
+    private final MeterRegistry meters;
 
     /** Spring injects every bean implementing the interface ≈ {@code IEnumerable<IRetentionTask>} in .NET. */
-    RetentionService(List<RetentionTask> tasks, RetentionAudit audit) {
+    RetentionService(List<RetentionTask> tasks, RetentionAudit audit, MeterRegistry meters) {
         this.tasks =
                 tasks.stream().sorted(Comparator.comparing(RetentionTask::name)).toList();
         this.audit = audit;
+        this.meters = meters;
     }
 
     Result run(Instant now) {
@@ -38,9 +41,12 @@ class RetentionService {
             try {
                 int rows = task.apply(now);
                 removed.put(task.name(), rows);
+                meters.counter("leadlens.retention.rows", "rule", task.name()).increment(rows);
                 log.info("Retention {}: {} rows", task.name(), rows);
             } catch (RuntimeException e) {
                 failed.add(task.name());
+                meters.counter("leadlens.retention.failures", "rule", task.name())
+                        .increment();
                 log.error("Retention {} failed", task.name(), e);
             }
         }

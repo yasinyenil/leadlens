@@ -82,6 +82,10 @@ leadlens:
     max-pages: 5                    # per domain and run, including the seed page
     recrawl-after: 30d
     min-text-length: 300            # below this the page probably needs JavaScript (Playwright, icebox)
+  metrics:
+    # Bearer token Prometheus sends to /actuator/prometheus (S3-06). Blank: only a logged-in session can read metrics.
+    token: ${LEADLENS_METRICS_TOKEN:}
+    refresh: 60s                    # how often leadlens_leads{campaign,status} is read from the database
   admin:
     # Single operator account (ADR-0009). A blank hash means a random password is generated and logged at startup.
     username: ${LEADLENS_ADMIN_USER:admin}
@@ -109,6 +113,11 @@ leadlens:
 jobrunr:
   background-job-server:
     enabled: true
+    metrics:
+      enabled: true               # jobrunr_* meters for the dashboard (S3-06)
+  jobs:
+    metrics:
+      enabled: true
   dashboard:
     enabled: true
     port: 8000
@@ -147,6 +156,9 @@ leadlens:
     profile: fake        # Ollama never runs in tests or CI (CLAUDE.md); S0-07 fakes take over
   crawler:
     enabled: false       # no test may reach a real company website; the crawler tests drive the job directly
+  metrics:
+    token: test-scrape-token   # MetricsEndpointIT scrapes like Prometheus
+    refresh: 1h                # the tests call LeadMetrics.refresh() themselves
 jobrunr:
   background-job-server:
     enabled: false

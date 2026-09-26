@@ -2,6 +2,7 @@ package dev.leadlens.collection.internal;
 
 import dev.leadlens.collection.spi.RawDocumentDraft;
 import dev.leadlens.shared.Uuids;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -19,9 +20,11 @@ import org.springframework.stereotype.Repository;
 public class RawDocumentStore {
 
     private final JdbcClient jdbc;
+    private final MeterRegistry meters;
 
-    RawDocumentStore(JdbcClient jdbc) {
+    RawDocumentStore(JdbcClient jdbc, MeterRegistry meters) {
         this.jdbc = jdbc;
+        this.meters = meters;
     }
 
     /**
@@ -56,7 +59,12 @@ public class RawDocumentStore {
                 .param("cleanText", cleanText)
                 .param("hash", sha256(draft.content()))
                 .update();
-        return inserted > 0 ? java.util.Optional.of(id) : java.util.Optional.empty();
+        if (inserted == 0) {
+            return java.util.Optional.empty();
+        }
+        // leadlens_documents_total{source} (S3-06): new or changed documents only, the unchanged ones are skipped
+        meters.counter("leadlens.documents", "source", draft.source().name()).increment();
+        return java.util.Optional.of(id);
     }
 
     static String sha256(String content) {
