@@ -47,6 +47,10 @@ final class CampaignDtos {
             @Nullable String scheduleCron,
             @Nullable CampaignStatus status) {}
 
+    /**
+     * @param scheduleCron standard cron in German time, e.g. {@code 0 2 * * *}; null = manual only (S2-08)
+     * @param nextRunAt when the schedule fires next; null when manual only or not ACTIVE
+     */
     record CampaignView(
             UUID id,
             String name,
@@ -59,6 +63,7 @@ final class CampaignDtos {
             @Nullable Integer radiusKm,
             List<SourceType> sources,
             @Nullable String scheduleCron,
+            @Nullable Instant nextRunAt,
             CampaignStatus status,
             Instant createdAt,
             Instant updatedAt) {}

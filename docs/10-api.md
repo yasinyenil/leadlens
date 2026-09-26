@@ -8,7 +8,7 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 |---|---|---|
 | POST | `/auth/login` · `/auth/logout` · GET `/auth/me` | Session |
 | GET/POST | `/campaigns` | List / create |
-| GET/PATCH/DELETE | `/campaigns/{id}` | Read / update / archive |
+| GET/PATCH/DELETE | `/campaigns/{id}` | Read / update / archive. `scheduleCron` (S2-08): standard cron in Europe/Berlin (`0 2 * * *` = 02:00 nightly; six fields with seconds also accepted), at most hourly, `""` in a PATCH clears it; the view carries `nextRunAt` (null when manual only or not ACTIVE) |
 | POST | `/campaigns/keywords:expand` | LLM keyword + OSM tag suggestions for `{seeds}`. Not per campaign and nothing stored: the wizard asks before the campaign exists (S1-11). 503 when the LLM is unreachable |
 | PUT | `/campaigns/{id}/keywords` | Save approved keywords |
 | POST | `/campaigns/taxonomy:propose` · GET/PUT `/campaigns/{id}/taxonomy` | Taxonomy. The proposal takes `{name, description, seeds}` and is not per campaign: the wizard asks before the campaign exists (S2-03). 503 when the LLM is unreachable |

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BASE_PATH } from '../../api/variables';
@@ -20,6 +20,8 @@ const page = {
       regionName: 'Nordrhein-Westfalen',
       sources: ['OSM'],
       status: 'ACTIVE',
+      scheduleCron: '0 2 * * *',
+      nextRunAt: '2026-09-27T00:00:00Z',
       createdAt: '2026-09-25T10:00:00Z',
     },
   ],
@@ -95,5 +97,103 @@ describe('Campaigns page', () => {
     );
 
     expect((await screen.findByRole('alert')).textContent).toContain('already running');
+  });
+
+  it('shows the schedule and when it runs next', async () => {
+    const http = await renderCampaigns();
+
+    http.expectOne('/api/v1/campaigns').flush(page);
+
+    expect(await screen.findByText('Every night at 02:00')).toBeTruthy();
+    expect(screen.getByText(/^next /)).toBeTruthy();
+  });
+
+  it('changes the schedule in a dialog', async () => {
+    const http = await renderCampaigns();
+    http.expectOne('/api/v1/campaigns').flush(page);
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /schedule of warehouse nrw/i }),
+    );
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Runs' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Manual only' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    const patch = await vi.waitFor(() =>
+      http.expectOne({ method: 'PATCH', url: `/api/v1/campaigns/${CAMPAIGN}` }),
+    );
+    expect(patch.request.body).toEqual({ scheduleCron: '' });
+    patch.flush({ ...page.items[0], scheduleCron: null, nextRunAt: null });
+
+    expect(await screen.findByText('Manual only')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('manual only');
+  });
+
+  it('shows the message of a refused schedule', async () => {
+    const http = await renderCampaigns();
+    http.expectOne('/api/v1/campaigns').flush(page);
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /schedule of warehouse nrw/i }),
+    );
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Runs' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Custom (cron)' }));
+    const cron = await screen.findByLabelText('Cron expression');
+    await userEvent.clear(cron);
+    await userEvent.type(cron, '*/5 * * * *');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await vi.waitFor(() =>
+      http
+        .expectOne({ method: 'PATCH', url: `/api/v1/campaigns/${CAMPAIGN}` })
+        .flush(
+          { detail: 'scheduleCron runs more often than once an hour' },
+          { status: 400, statusText: 'Bad Request' },
+        ),
+    );
+
+    expect((await screen.findByRole('alert')).textContent).toContain('once an hour');
+  });
+
+  it('lists the runs with what started them', async () => {
+    const http = await renderCampaigns();
+    http.expectOne('/api/v1/campaigns').flush(page);
+
+    await userEvent.click(await screen.findByRole('button', { name: /runs of warehouse nrw/i }));
+    await vi.waitFor(() =>
+      http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/runs`).flush([
+        {
+          id: 'r2',
+          status: 'PARTIAL',
+          triggeredBy: 'schedule',
+          startedAt: '2026-09-26T00:00:00Z',
+          finishedAt: '2026-09-26T00:04:10Z',
+          outcomes: [
+            { source: 'OSM', status: 'SUCCEEDED', fetched: 40, stored: 38 },
+            { source: 'JOBSUCHE', status: 'FAILED', fetched: 0, stored: 0, error: 'HTTP 503' },
+          ],
+        },
+        {
+          id: 'r1',
+          status: 'SUCCEEDED',
+          triggeredBy: 'admin',
+          startedAt: '2026-09-25T10:00:00Z',
+          finishedAt: '2026-09-25T10:00:35Z',
+          outcomes: [],
+        },
+      ]),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const rows = await vi.waitFor(() => {
+      const found = within(dialog).getAllByRole('row');
+      expect(found).toHaveLength(3);
+      return found;
+    });
+    expect(rows[1].textContent).toContain('Schedule');
+    expect(rows[1].textContent).toContain('4 min');
+    expect(rows[1].textContent).toContain('HTTP 503');
+    expect(rows[2].textContent).toContain('admin');
+    expect(rows[2].textContent).toContain('35 s');
   });
 });

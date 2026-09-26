@@ -121,6 +121,47 @@ describe('Campaign wizard', () => {
     http.verify();
   });
 
+  it('saves the chosen schedule with the campaign', async () => {
+    const { http, user } = await renderWizard();
+    await fillKeywords(user);
+    await next(user);
+    await user.click(await screen.findByRole('combobox', { name: /bundesland/i }));
+    await user.click(await screen.findByRole('option', { name: 'Nordrhein-Westfalen' }));
+    await next(user);
+    await next(user);
+    await next(user);
+
+    await user.click(screen.getByRole('combobox', { name: 'Schedule' }));
+    await user.click(await screen.findByRole('option', { name: 'Every night at 02:00' }));
+    await user.click(screen.getByRole('button', { name: /^create$/i }));
+
+    const create = await vi.waitFor(() =>
+      http.expectOne({ method: 'POST', url: '/api/v1/campaigns' }),
+    );
+    expect(create.request.body.scheduleCron).toBe('0 2 * * *');
+  });
+
+  it('takes a custom cron expression', async () => {
+    const { http, user } = await renderWizard();
+    await fillKeywords(user);
+    await next(user);
+    await user.click(await screen.findByRole('combobox', { name: /bundesland/i }));
+    await user.click(await screen.findByRole('option', { name: 'Nordrhein-Westfalen' }));
+    await next(user);
+    await next(user);
+    await next(user);
+
+    await user.click(screen.getByRole('combobox', { name: 'Schedule' }));
+    await user.click(await screen.findByRole('option', { name: 'Custom (cron)' }));
+    await user.type(await screen.findByLabelText('Cron expression'), '0 5 * * 3');
+    await user.click(screen.getByRole('button', { name: /^create$/i }));
+
+    const create = await vi.waitFor(() =>
+      http.expectOne({ method: 'POST', url: '/api/v1/campaigns' }),
+    );
+    expect(create.request.body.scheduleCron).toBe('0 5 * * 3');
+  });
+
   it('sends a radius region with its centre', async () => {
     const { http, user } = await renderWizard();
     await fillKeywords(user);

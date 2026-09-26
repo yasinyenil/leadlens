@@ -34,6 +34,17 @@
       <th mat-header-cell *matHeaderCellDef>Sources</th>
       <td mat-cell *matCellDef="let campaign">{{ campaign.sources?.join(', ') }}</td>
     </ng-container>
+    <ng-container matColumnDef="schedule">
+      <th mat-header-cell *matHeaderCellDef>Schedule</th>
+      <td mat-cell *matCellDef="let campaign">
+        {{ schedule(campaign) }}
+        @if (campaign.nextRunAt) {
+          <div class="campaigns-next">next {{ campaign.nextRunAt | date: 'dd.MM. HH:mm' }}</div>
+        } @else if (campaign.scheduleCron && campaign.status !== 'ACTIVE') {
+          <div class="campaigns-next">paused</div>
+        }
+      </td>
+    </ng-container>
     <ng-container matColumnDef="status">
       <th mat-header-cell *matHeaderCellDef>Status</th>
       <td mat-cell *matCellDef="let campaign">{{ campaign.status }}</td>
@@ -54,6 +65,25 @@
           (click)="run(campaign)"
         >
           <mat-icon>play_arrow</mat-icon>
+        </button>
+        <button
+          matIconButton
+          type="button"
+          [attr.aria-label]="'Schedule of ' + campaign.name"
+          matTooltip="Schedule"
+          [disabled]="campaign.status === 'ARCHIVED'"
+          (click)="editSchedule(campaign)"
+        >
+          <mat-icon>schedule</mat-icon>
+        </button>
+        <button
+          matIconButton
+          type="button"
+          [attr.aria-label]="'Runs of ' + campaign.name"
+          matTooltip="Run history"
+          (click)="showRuns(campaign)"
+        >
+          <mat-icon>history</mat-icon>
         </button>
       </td>
     </ng-container>

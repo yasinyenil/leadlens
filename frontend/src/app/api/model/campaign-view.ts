@@ -16,6 +16,7 @@ export interface CampaignView {
     description?: string;
     id?: string;
     name?: string;
+    nextRunAt?: string;
     radiusKm?: number;
     regionCode?: string;
     regionName?: string;

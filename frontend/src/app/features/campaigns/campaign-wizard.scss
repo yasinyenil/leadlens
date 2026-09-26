@@ -76,3 +76,11 @@
 .wizard-category-description {
   flex: 1 1 20rem;
 }
+
+.wizard-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 28rem;
+  margin: 1rem 0;
+}

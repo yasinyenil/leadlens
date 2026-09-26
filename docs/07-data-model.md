@@ -48,7 +48,7 @@ create table campaign (
   region_polygon geography(MultiPolygon,4326), -- resolved polygon for all types (used in queries); MultiPolygon
                                           -- because Bundesländer have islands and exclaves (S1-01)
   sources text[] not null,                -- {'OSM','JOBSUCHE','WEBSITE','CSV','PLACES'}
-  schedule_cron text,                     -- null = manual only
+  schedule_cron text,                     -- null = manual only; cron in Europe/Berlin, at most hourly (S2-08)
   scoring_weights jsonb not null default '{}',
   status text not null default 'ACTIVE' check (status in ('ACTIVE','PAUSED','ARCHIVED')),
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()

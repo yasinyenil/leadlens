@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
@@ -18,6 +19,9 @@ import { firstValueFrom } from 'rxjs';
 import { CampaignControllerService } from '../../api/api/campaign-controller.service';
 import { CampaignRunControllerService } from '../../api/api/campaign-run-controller.service';
 import { CampaignView } from '../../api/model/campaign-view';
+import { RunHistoryDialog } from './run-history-dialog';
+import { ScheduleDialog } from './schedule-dialog';
+import { describeSchedule } from './schedule';
 
 /**
  * The campaign list (S1-02): what exists, where it searches, and a button to run it now (S1-12).
@@ -42,11 +46,13 @@ import { CampaignView } from '../../api/model/campaign-view';
 export class Campaigns implements OnInit {
   private readonly campaignsApi = inject(CampaignControllerService);
   private readonly runsApi = inject(CampaignRunControllerService);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly columns = [
     'name',
     'region',
     'sources',
+    'schedule',
     'status',
     'createdAt',
     'actions',
@@ -71,6 +77,26 @@ export class Campaigns implements OnInit {
       return `${campaign.radiusKm} km around ${campaign.centerLatitude}, ${campaign.centerLongitude}`;
     }
     return campaign.regionName ?? campaign.regionCode ?? '—';
+  }
+
+  protected schedule(campaign: CampaignView): string {
+    return describeSchedule(campaign.scheduleCron);
+  }
+
+  protected async editSchedule(campaign: CampaignView): Promise<void> {
+    const updated = await firstValueFrom(
+      this.dialog
+        .open<ScheduleDialog, CampaignView, CampaignView>(ScheduleDialog, { data: campaign })
+        .afterClosed(),
+    );
+    if (updated) {
+      this.campaigns.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
+      this.notice.set(`${updated.name}: ${describeSchedule(updated.scheduleCron).toLowerCase()}.`);
+    }
+  }
+
+  protected showRuns(campaign: CampaignView): void {
+    this.dialog.open(RunHistoryDialog, { data: campaign, width: '64rem', maxWidth: '95vw' });
   }
 
   protected async run(campaign: CampaignView): Promise<void> {

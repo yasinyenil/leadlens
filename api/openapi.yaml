@@ -786,6 +786,9 @@ components:
           format: uuid
         name:
           type: string
+        nextRunAt:
+          type: string
+          format: date-time
         radiusKm:
           type: integer
           format: int32

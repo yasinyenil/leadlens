@@ -305,6 +305,26 @@
       </dd>
     </dl>
 
+    <form [formGroup]="schedule" class="wizard-schedule">
+      <mat-form-field>
+        <mat-label>Schedule</mat-label>
+        <mat-select formControlName="preset">
+          @for (preset of schedulePresets; track preset.cron) {
+            <mat-option [value]="preset.cron">{{ preset.label }}</mat-option>
+          }
+          <mat-option [value]="customSchedule">Custom (cron)</mat-option>
+        </mat-select>
+        <mat-hint>German time. Change it later on the campaigns page.</mat-hint>
+      </mat-form-field>
+      @if (schedulePreset() === customSchedule) {
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Cron expression</mat-label>
+          <input matInput formControlName="cron" placeholder="0 2 * * *" />
+          <mat-hint>minute hour day month weekday; at most once an hour</mat-hint>
+        </mat-form-field>
+      }
+    </form>
+
     @if (saving()) {
       <mat-progress-bar mode="indeterminate" aria-label="Saving" />
     }
