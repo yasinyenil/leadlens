@@ -37,4 +37,28 @@ final class LeadDtos {
     /** One line of the score tooltip, e.g. "Job postings 15/25 — 2 job postings in the last 30 days". */
     @Schema(name = "ScoreComponent")
     record ScoreComponent(String code, String label, int points, int max, String reason) {}
+
+    /**
+     * The dashboard KPIs of docs/11 (S2-07).
+     *
+     * @param qualified leads that reached QUALIFIED or went further (CONTACTED, WON)
+     * @param averageScore over the scored leads; null while none is scored
+     * @param byStatus every status in pipeline order, zeros included
+     * @param newPerDay the last 30 days in German time, oldest first, zeros included
+     */
+    @Schema(name = "CampaignStats")
+    record CampaignStats(
+            int leadsTotal,
+            int newLast7Days,
+            int qualified,
+            int scoredLeads,
+            @Nullable Integer averageScore,
+            List<StatusCount> byStatus,
+            List<DayCount> newPerDay) {}
+
+    @Schema(name = "StatusCount")
+    record StatusCount(String status, int count) {}
+
+    @Schema(name = "DayCount")
+    record DayCount(java.time.LocalDate date, int count) {}
 }

@@ -158,10 +158,10 @@ paths:
       - taxonomy-controller
   /api/v1/campaigns/{campaignId}/leads:
     get:
-      description: "Scores are 0 until the scoring of S2-06 exists. Filters: q (full\
-        \ text over name and description, plus semantically close companies), city,\
-        \ status, minScore, similarTo (only the companies most similar to that organization).\
-        \ Cursor pagination."
+      description: "Each lead carries its score and the score's breakdown (docs/09\
+        \ §7). Filters: q (full text over name and description, plus semantically\
+        \ close companies), city, status, minScore, similarTo (only the companies\
+        \ most similar to that organization). Cursor pagination."
       operationId: listLeads
       parameters:
       - in: path
@@ -266,6 +266,29 @@ paths:
                 $ref: "#/components/schemas/LeadMap"
           description: OK
       summary: The leads of a campaign as GeoJSON.
+      tags:
+      - lead-controller
+  /api/v1/campaigns/{campaignId}/stats:
+    get:
+      description: "Leads total, new in 7 days, qualified (QUALIFIED or further),\
+        \ average score of the scored leads, leads per status, and new leads per day\
+        \ for the last 30 days (German time)."
+      operationId: campaignStats
+      parameters:
+      - in: path
+        name: campaignId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignStats"
+          description: OK
+      summary: The dashboard KPIs of a campaign.
       tags:
       - lead-controller
   /api/v1/campaigns/{id}:
@@ -718,6 +741,32 @@ components:
           type: string
         triggeredBy:
           type: string
+    CampaignStats:
+      type: object
+      properties:
+        averageScore:
+          type: integer
+          format: int32
+        byStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        leadsTotal:
+          type: integer
+          format: int32
+        newLast7Days:
+          type: integer
+          format: int32
+        newPerDay:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayCount"
+        qualified:
+          type: integer
+          format: int32
+        scoredLeads:
+          type: integer
+          format: int32
     CampaignView:
       type: object
       properties:
@@ -831,6 +880,15 @@ components:
             type: string
         username:
           type: string
+    DayCount:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int32
+        date:
+          type: string
+          format: date
     ExpandKeywords:
       type: object
       properties:
@@ -1333,6 +1391,14 @@ components:
         stored:
           type: integer
           format: int32
+    StatusCount:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int32
+        status:
+          type: string
     TaxonomyCategory:
       type: object
       properties:

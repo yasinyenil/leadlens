@@ -376,6 +376,17 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Not in this story:* editing weights in the UI (the JSON column is read; an editor fits the campaign settings),
   a size target per campaign, and a "disqualified category" flag in the taxonomy. None exists in the schema yet.
 **S2-07 — Dashboard** · deps: S2-06 — KPIs and charts per doc 11
+- [x] `GET /campaigns/{id}/stats` (`lead.internal.LeadStatsService`): one read-only snapshot, so tiles and charts agree
+- [x] Dashboard page per campaign: 4 KPI tiles (leads total, new 7d, qualified, avg score), leads by status (bars in
+  pipeline order, value at the tip), new leads per day (30 days, line with hover tooltip, "Show as table"), last 5 runs
+  with stored/fetched per source (existing runs API)
+- [x] Tests: `CampaignStatsIT` (4), dashboard page (7) and axis (1) tests; lint, test, build green; screenshots checked
+  in light, dark and phone width
+- *Decisions:* no chart library. Two single-series charts are plain SVG/HTML on Material tokens (so dark mode follows
+  the theme), which keeps CLAUDE.md's "Angular Material only" and adds no dependency.
+- *Decisions:* "qualified" counts QUALIFIED, CONTACTED and WON: a lead that was contacted was qualified first, and a
+  tile that dropped it at the next status change would shrink as the sales work succeeds. Days are counted in
+  Europe/Berlin; the average score ignores leads not scored yet rather than counting them as 0.
 **S2-08 — Scheduling** · deps: S1-01 — per-campaign cron as JobRunr recurring job; run history UI
 **S2-09 — Geocoding** · deps: S1-03 — Nominatim at 1 rps, only for locations without geom
 **S2-10 — CSV import** · deps: S1-05 — upload, column mapping UI, source label, runs through the same pipeline
