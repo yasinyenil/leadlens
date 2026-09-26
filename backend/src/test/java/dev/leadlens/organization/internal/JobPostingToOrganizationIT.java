@@ -179,6 +179,62 @@ class JobPostingToOrganizationIT {
     }
 
     @Test
+    void agencyPosting_flagsTheEmployerAndCreatesNoSignal() {
+        publish("10001-1000777777-S", """
+                {"refnr": "10001-1000777777-S", "titel": "Lagerhelfer (m/w/d) in Arbeitnehmerüberlassung",
+                 "arbeitgeber": "Nord Personal GmbH",
+                 "arbeitsort": {"plz": "47809", "ort": "Krefeld", "koordinaten": {"lat": 51.33, "lon": 6.56}}}
+                """);
+        // an ordinary posting after it proves the listener got past the agency one
+        publish("10001-1000123456-S", POSTING);
+
+        await().atMost(TIMEOUT)
+                .untilAsserted(() -> assertThat(count("organization")).isEqualTo(2));
+        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(count("signal")).isEqualTo(1));
+
+        assertThat(jdbc.queryForObject(
+                        "select is_staffing_agency from organization where name = 'Nord Personal GmbH'", Boolean.class))
+                .isTrue();
+        assertThat(jdbc.queryForObject(
+                        "select is_staffing_agency from organization where name = 'Rheinlager Krefeld GmbH'",
+                        Boolean.class))
+                .isFalse();
+        Map<String, Object> proof =
+                jdbc.queryForMap("select method, evidence from field_provenance where field = 'is_staffing_agency'");
+        assertThat(proof)
+                .containsEntry("method", "RULE")
+                .containsEntry("evidence", "Lagerhelfer (m/w/d) in Arbeitnehmerüberlassung");
+    }
+
+    @Test
+    void laterPostingOfAFlaggedAgency_withoutTheWording_isStillNoSignal() {
+        publish("10001-1000777777-S", """
+                {"refnr": "10001-1000777777-S", "titel": "Lagerhelfer in Zeitarbeit", "arbeitgeber": "Nord Personal GmbH",
+                 "arbeitsort": {"plz": "47809", "ort": "Krefeld", "koordinaten": {"lat": 51.33, "lon": 6.56}}}
+                """);
+        await().atMost(TIMEOUT)
+                .untilAsserted(() -> assertThat(count("organization")).isEqualTo(1));
+
+        publish("10001-1000888888-S", """
+                {"refnr": "10001-1000888888-S", "titel": "Staplerfahrer (m/w/d)", "arbeitgeber": "Nord Personal GmbH",
+                 "arbeitsort": {"plz": "47809", "ort": "Krefeld", "koordinaten": {"lat": 51.33, "lon": 6.56}}}
+                """);
+        publish("10001-1000123456-S", POSTING);
+
+        // wait until the second agency posting has really been processed (its location was proved), not just queued
+        await().atMost(TIMEOUT)
+                .untilAsserted(() ->
+                        assertThat(jdbc.queryForObject("""
+                        select count(*) from field_provenance fp join raw_document d on d.id = fp.raw_document_id
+                         where d.external_id = '10001-1000888888-S'
+                        """, Integer.class)).isPositive());
+        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(count("signal")).isEqualTo(1));
+        assertThat(jdbc.queryForObject(
+                        "select o.name from signal s join organization o on o.id = s.organization_id", String.class))
+                .isEqualTo("Rheinlager Krefeld GmbH");
+    }
+
+    @Test
     void postingWithoutEmployer_createsNothing() {
         publish("10001-1000000000-S", """
                 {"refnr": "10001-1000000000-S", "titel": "Lagerhelfer", "arbeitgeber": ""}

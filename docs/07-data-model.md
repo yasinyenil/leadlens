@@ -121,6 +121,7 @@ create table organization (
   domain text,                                          -- registrable domain, lowercased
   wz_code text,                                         -- WZ 2008 division, e.g. '52' (Lagerei)
   employee_range text check (employee_range in ('1-9','10-49','50-249','250-999','1000+')),
+  is_staffing_agency boolean not null default false, -- S2-02; proof in field_provenance(field='is_staffing_agency')
   description text,                                     -- LLM summary, max 300 chars
   embedding vector(768),                                -- nomic-embed-text of name+description+categories
   merged_into uuid references organization,             -- set when merged (soft merge, keeps history)

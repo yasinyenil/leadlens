@@ -90,11 +90,19 @@ class OrganizationService {
      * A job posting (docs/08 §3): the employer becomes or updates an organization, and the posting becomes a
      * JOB_POSTING signal on it. The signal is announced once; a re-run that sees the same refnr refreshes it quietly.
      *
-     * <p>Staffing agencies are recorded like any employer for now. S2-02 flags them and keeps their postings from
-     * counting as intent, because an agency hiring for a client says nothing about the agency itself.
+     * <p>A staffing agency is recorded like any employer, but its postings are not a signal (S2-02, docs/08 §3): an
+     * agency hiring warehouse staff is filling a client's warehouse, not its own. The posting stays in
+     * {@code raw_document}, so nothing is lost if the flag turns out wrong and is taken back.
      */
     UUID recordJobPosting(JobPosting posting, UUID campaignId) {
         UUID organizationId = upsert(posting.employer(), campaignId, SourceType.JOBSUCHE);
+        if (organizations
+                .findById(organizationId)
+                .map(OrganizationEntity::isStaffingAgency)
+                .orElse(false)) {
+            log.debug("Posting {} is from a staffing agency; no signal", posting.refnr());
+            return organizationId;
+        }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("refnr", posting.refnr());
         if (posting.occupation() != null) {
@@ -183,6 +191,13 @@ class OrganizationService {
             organization.setEmployeeRange(candidate.employeeRange());
             prove(id, candidate, source, "employee_range");
         }
+        // S2-02: once an agency, always an agency. A later posting without the wording does not make it one of the
+        // companies it supplies; unflagging is a manual correction.
+        if (!organization.isStaffingAgency() && candidate.staffingAgency()) {
+            organization.markAsStaffingAgency();
+            prove(id, candidate, source, "is_staffing_agency");
+            log.debug("Organization {} flagged as a staffing agency from {}", id, source);
+        }
     }
 
     private void writeLocation(OrganizationCandidate candidate, UUID organizationId, SourceType source) {
@@ -232,6 +247,9 @@ class OrganizationService {
      */
     private void prove(UUID organizationId, OrganizationCandidate candidate, SourceType source, String field) {
         String method = source == SourceType.WEBSITE ? "LLM" : "SOURCE_FIELD";
+        if (field.equals("is_staffing_agency") && source != SourceType.WEBSITE) {
+            method = "RULE"; // read from wording in a structured record, not a field the source provides
+        }
         details.recordProvenance(
                 organizationId, field, candidate.rawDocumentId(), method, 1.0, evidence(candidate, field));
     }

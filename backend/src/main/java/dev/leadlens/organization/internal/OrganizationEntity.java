@@ -43,6 +43,9 @@ class OrganizationEntity {
     @Nullable @Column(name = "employee_range")
     private String employeeRange;
 
+    @Column(name = "is_staffing_agency")
+    private boolean staffingAgency;
+
     @Nullable @Column(name = "merged_into")
     private UUID mergedInto;
 
@@ -134,5 +137,13 @@ class OrganizationEntity {
 
     void setEmployeeRange(@Nullable String employeeRange) {
         this.employeeRange = employeeRange;
+    }
+
+    boolean isStaffingAgency() {
+        return staffingAgency;
+    }
+
+    void markAsStaffingAgency() {
+        this.staffingAgency = true;
     }
 }

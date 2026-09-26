@@ -69,6 +69,11 @@ Header `X-API-Key: jobboerse-jobsuche`. Relevant fields: `refnr`, `titel`, `arbe
 - The workplace (`arbeitsort`) becomes a location of the employer, with `geocode_source=JOBSUCHE` when the posting
   carries coordinates. The signal links to `https://www.arbeitsagentur.de/jobsuche/jobdetail/{refnr}`.
 - **Staffing agencies**: postings from Personaldienstleister (keyword list + LLM check "is this a staffing agency?") are flagged `is_staffing_agency` and do **not** create an intent signal for the agency itself.
+  The keyword list (`extraction.StaffingAgencyDetector`) matches whole words in the employer name and the posting title
+  (Zeitarbeit, Personaldienstleister, Arbeitnehmerüberlassung, Personalservice, … and the large agency brands) and
+  ignores denials such as "keine Zeitarbeit". The LLM flag comes from the Impressum extraction and is accepted only when
+  the page itself names the staffing business, because a wrong flag silences the company's postings. The flag is never
+  removed automatically; the posting stays in `raw_document`.
 - The API is unofficial but publicly documented. If it changes, the connector fails gracefully (`source_run.status=FAILED`) and the other sources continue.
 
 ## Attribution in the UI

@@ -293,6 +293,19 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Decisions:* the fixtures follow the documented v4 schema (bund.dev); the API itself was not reachable from the cloud
   session that built this, so the first real run on the owner's PC is the check against the live shape.
 **S2-02 — Staffing agency detection** · deps: S2-01 — keyword list + LLM flag; excluded from intent signals; ≥ 10 test cases
+- [x] `extraction.StaffingAgencyDetector`: whole-word keyword list plus the large agency brands, over the employer name
+  and the posting title; denials ("keine Zeitarbeit", "ohne Arbeitnehmerüberlassung") do not count
+- [x] LLM flag: `isStaffingAgency` of the Impressum extraction (S1-08) is now stored, but only when the page has a line
+  naming the staffing business (docs/09 §2 hallucination guard); an unproven claim goes to `llm_call.validation_errors`
+- [x] `organization.is_staffing_agency` (migration), proved like any field (`field_provenance`, method RULE or LLM,
+  the matching line as evidence). A flagged employer's postings create no JOB_POSTING signal
+- [x] Profile page: a "Staffing agency" note with its source icon
+- [x] **42 test cases**: `StaffingAgencyDetectorTest` (17 agency wordings, 11 non-agencies and denials, 3 more), 4 in
+  `ImpressumExtractorTest`, 3 in `JobPostingMapperTest`, 2 in `JobPostingToOrganizationIT`, 2 frontend
+- *Decisions:* once flagged, an organization stays flagged; a later posting without the wording is still the agency's.
+  Taking the flag back is a manual correction (review UI, S2-05), and nothing is deleted meanwhile.
+- *Decisions:* no separate LLM call per posting. The search results carry only name and title, which the keyword list
+  covers; the model's view comes from the Impressum it already reads.
 **S2-03 — Taxonomy + categorization + WZ** · deps: S0-07, S1-02 — propose/edit taxonomy in the wizard, classify job, review queue for unclassified. Ships `wz2008-divisions.json` (88 divisions, code + German + English label, from the Destatis WZ 2008 classification)
 **S2-04 — Embeddings + semantic search** · deps: S0-07 — EmbeddingJob, HNSW index, `similarTo` and semantic `q` in the leads API, "similar companies" in the profile
 **S2-05 — Entity resolution complete** · deps: S1-05, S2-04 — rules 3–5, merge operation, review UI; duplicate-rate test on a fixture set

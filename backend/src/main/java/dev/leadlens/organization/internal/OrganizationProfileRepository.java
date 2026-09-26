@@ -31,7 +31,7 @@ class OrganizationProfileRepository {
     Optional<OrganizationProfile> find(UUID id) {
         return jdbc.sql("""
                         select id, name, legal_form, register_court, register_number, vat_id, domain,
-                               description, employee_range, created_at
+                               description, employee_range, is_staffing_agency, created_at
                           from organization
                          where id = :id and merged_into is null
                         """)
@@ -46,6 +46,7 @@ class OrganizationProfileRepository {
                         rs.getString("domain"),
                         rs.getString("description"),
                         rs.getString("employee_range"),
+                        rs.getBoolean("is_staffing_agency"),
                         rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                         locations(id),
                         contacts(id),

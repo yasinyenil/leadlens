@@ -16,6 +16,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param rawDocumentId the document this was read from, which becomes the provenance of every field
  * @param aliases other names seen on the same element, e.g. the OSM {@code operator}
+ * @param staffingAgency the company provides temporary staff (Personaldienstleister, S2-02); its job postings are not
+ *     an intent signal. The quote that proves it is under {@code evidence.get("is_staffing_agency")}
  * @param evidence field name to a short quote from the source, shown in the UI behind the provenance icon
  */
 public record OrganizationCandidate(
@@ -37,6 +39,7 @@ public record OrganizationCandidate(
         @Nullable String description,
         @Nullable String employeeRange,
         List<Person> people,
+        boolean staffingAgency,
         Map<String, String> evidence) {
 
     public OrganizationCandidate {
@@ -79,6 +82,7 @@ public record OrganizationCandidate(
                 null,
                 null,
                 List.of(),
+                false,
                 Map.of());
     }
 
@@ -91,7 +95,8 @@ public record OrganizationCandidate(
             String employer,
             @Nullable Address workplace,
             @Nullable Double latitude,
-            @Nullable Double longitude) {
+            @Nullable Double longitude,
+            @Nullable String staffingEvidence) {
         return new OrganizationCandidate(
                 rawDocumentId,
                 employer,
@@ -111,7 +116,8 @@ public record OrganizationCandidate(
                 null,
                 null,
                 List.of(),
-                Map.of());
+                staffingEvidence != null,
+                staffingEvidence == null ? Map.of() : Map.of("is_staffing_agency", staffingEvidence));
     }
 
     public boolean hasCoordinates() {

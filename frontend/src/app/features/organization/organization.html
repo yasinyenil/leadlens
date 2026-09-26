@@ -18,6 +18,13 @@
         <app-provenance-icon [entry]="source('legal_form')" />
       </span>
     }
+    @if (organization.staffingAgency) {
+      <p class="org-staffing" role="note">
+        <mat-icon aria-hidden="true">badge</mat-icon>
+        Staffing agency: its job postings are not counted as its own hiring.
+        <app-provenance-icon [entry]="source('is_staffing_agency')" />
+      </p>
+    }
   </header>
 
   @if (organization.description) {

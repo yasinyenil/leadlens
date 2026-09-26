@@ -24,6 +24,11 @@ public class JobPostingMapper {
     private static final String DETAIL_URL = "https://www.arbeitsagentur.de/jobsuche/jobdetail/";
 
     private final ObjectMapper json = new ObjectMapper();
+    private final StaffingAgencyDetector staffing;
+
+    public JobPostingMapper(StaffingAgencyDetector staffing) {
+        this.staffing = staffing;
+    }
 
     /**
      * @param now the time a posting without a publication date is dated to; a clock rather than
@@ -49,11 +54,17 @@ public class JobPostingMapper {
             longitude = null;
         }
 
-        OrganizationCandidate candidate = OrganizationCandidate.fromJobPosting(
-                rawDocumentId, employer, workplace.isEmpty() ? null : workplace, latitude, longitude);
         String title = Optional.ofNullable(text(posting, "titel"))
                 .or(() -> Optional.ofNullable(text(posting, "beruf")))
                 .orElse("Job posting");
+        // S2-02: "Lagerhelfer (m/w/d) in Arbeitnehmerüberlassung" or an employer called "… Personalservice GmbH" is
+        // an agency filling someone else's warehouse. The whole title is the evidence, so the operator sees why.
+        String staffingEvidence = staffing.match(employer)
+                .map(hit -> employer)
+                .or(() -> staffing.match(title).map(hit -> title))
+                .orElse(null);
+        OrganizationCandidate candidate = OrganizationCandidate.fromJobPosting(
+                rawDocumentId, employer, workplace.isEmpty() ? null : workplace, latitude, longitude, staffingEvidence);
         return Optional.of(new JobPosting(
                 candidate,
                 refnr,
