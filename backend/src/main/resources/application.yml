@@ -54,6 +54,12 @@ leadlens:
     max-retry-after: 60s
     max-crawl-delay: 30s          # a robots.txt Crawl-delay is honoured up to here, then capped
     robots-cache-ttl: 24h
+    # ADR-0014: documented APIs governed by their operator's own usage policy (docs/08 names it per host). robots.txt
+    # is not consulted for these; the delays above, retries and the User-Agent still are. Never add a crawled site.
+    api-hosts:
+      - overpass-api.de             # OSMF Overpass: 1 query at a time, ≥ 10 s apart, ≤ 50 queries/day
+      - nominatim.openstreetmap.org # OSMF Nominatim usage policy: 1 req/s, cache results
+      - rest.arbeitsagentur.de      # Bundesagentur für Arbeit Jobsuche API: documented key, 1 req/s
   crawler:
     # Website crawler (docs/08 §2). Politeness itself lives in leadlens.http above.
     enabled: ${LEADLENS_CRAWLER_ENABLED:true}   # false collects from OSM only, without following any website

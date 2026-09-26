@@ -2,6 +2,7 @@ package dev.leadlens.shared.http;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -17,6 +18,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param maxRetryAfter a Retry-After longer than this is treated as "give up", not as a sleep
  * @param maxCrawlDelay a robots.txt Crawl-delay is honoured up to this much; beyond it we use this cap
  * @param robotsCacheTtl how long a parsed robots.txt is reused
+ * @param apiHosts hosts whose operator publishes them as an API with its own usage policy (ADR-0014). robots.txt is
+ *     not consulted for them; the rate limit, retries and User-Agent still apply. Crawled websites never belong here
  */
 @ConfigurationProperties("leadlens.http")
 public record PoliteHttpProperties(
@@ -29,7 +32,8 @@ public record PoliteHttpProperties(
         @DefaultValue("30s") Duration maxCrawlDelay,
         @DefaultValue("24h") Duration robotsCacheTtl,
         @DefaultValue("10s") Duration connectTimeout,
-        @DefaultValue("30s") Duration readTimeout) {
+        @DefaultValue("30s") Duration readTimeout,
+        @DefaultValue Set<String> apiHosts) {
 
     String userAgent() {
         if (contactEmail == null || contactEmail.isBlank()) {
@@ -38,6 +42,10 @@ public record PoliteHttpProperties(
                             + "so site owners can reach you (docs/08, docs/12).");
         }
         return userAgentTemplate.replace("{contact}", contactEmail);
+    }
+
+    boolean isApiHost(String host) {
+        return apiHosts.contains(host);
     }
 
     Duration delayFor(String host) {

@@ -25,8 +25,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The only way out to the internet (CLAUDE.md, docs/08). It enforces what makes this project legally defensible:
- * an identifying User-Agent with a contact address, a per-host rate limit, robots.txt, and backoff that honours
- * {@code Retry-After} instead of hammering a struggling server.
+ * an identifying User-Agent with a contact address, a per-host rate limit, robots.txt for crawled sites (not for the
+ * documented APIs of ADR-0014), and backoff that honours {@code Retry-After} instead of hammering a struggling server.
  *
  * <p>Built on the JDK {@link HttpClient} rather than Spring's {@code RestClient}: retries, status inspection and
  * redirect policy need low-level control here. Typed API clients (S2-01) can still use RestClient on top.
@@ -63,30 +63,22 @@ public class PoliteHttpClient {
     /**
      * Fetches a URL politely.
      *
-     * @throws RobotsDisallowedException if robots.txt forbids it
+     * @throws RobotsDisallowedException if robots.txt forbids it (never for a configured API host, ADR-0014)
      * @throws PoliteHttpException on network failure or exhausted retries
      */
     public FetchResponse get(URI uri) {
-        if (!isAllowed(uri)) {
-            meters.counter("leadlens.http.robots.blocked", "host", uri.getHost())
-                    .increment();
-            throw new RobotsDisallowedException(uri);
-        }
+        checkRobots(uri);
         return fetch(uri);
     }
 
     /**
      * Posts a body politely, for APIs that take long queries (Overpass QL does not fit in a URL).
      *
-     * @throws RobotsDisallowedException if robots.txt forbids it
+     * @throws RobotsDisallowedException if robots.txt forbids it (never for a configured API host, ADR-0014)
      * @throws PoliteHttpException on network failure or exhausted retries
      */
     public FetchResponse post(URI uri, String body, String contentType) {
-        if (!isAllowed(uri)) {
-            meters.counter("leadlens.http.robots.blocked", "host", uri.getHost())
-                    .increment();
-            throw new RobotsDisallowedException(uri);
-        }
+        checkRobots(uri);
         return send(uri, new Body(body, contentType));
     }
 
@@ -101,6 +93,21 @@ public class PoliteHttpClient {
     }
 
     // --- internals ---------------------------------------------------------------
+
+    /**
+     * robots.txt governs crawling, not documented APIs (ADR-0014). An API host is exempt from this check only; the
+     * rate limit, retries and User-Agent in {@link #send} apply to it like to any other host.
+     */
+    private void checkRobots(URI uri) {
+        if (properties.isApiHost(uri.getHost())) {
+            return;
+        }
+        if (!isAllowed(uri)) {
+            meters.counter("leadlens.http.robots.blocked", "host", uri.getHost())
+                    .increment();
+            throw new RobotsDisallowedException(uri);
+        }
+    }
 
     /** The fetch itself: rate limit, send, retry. Used for robots.txt too, which must not re-check robots. */
     private FetchResponse fetch(URI uri) {

@@ -1,5 +1,5 @@
 # ADR-0014: robots.txt governs crawling, not documented APIs
-- Status: Proposed · Date: 2026-09-25
+- Status: Accepted · Date: 2026-09-25 · Accepted by the owner 2026-09-26
 
 ## Context
 The first real campaign run failed:

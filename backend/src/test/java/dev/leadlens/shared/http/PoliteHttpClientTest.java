@@ -4,6 +4,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,6 +23,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,6 +81,56 @@ class PoliteHttpClientTest {
         stubRobots("User-agent: LeadLensBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n");
 
         assertThatThrownBy(() -> client().get(uri("/impressum"))).isInstanceOf(RobotsDisallowedException.class);
+    }
+
+    @Test
+    void get_apiHostDisallowedByRobots_fetchesWithoutReadingRobotsTxt() {
+        // what overpass-api.de really serves (ADR-0014)
+        stubRobots("User-agent: *\nDisallow: /api/\n");
+        server.stubFor(get(urlEqualTo("/api/status"))
+                .willReturn(aResponse().withStatus(200).withBody("ok")));
+
+        FetchResponse response = apiClient().get(uri("/api/status"));
+
+        assertThat(response.isSuccess()).isTrue();
+        server.verify(0, getRequestedFor(urlEqualTo("/robots.txt")));
+    }
+
+    @Test
+    void post_apiHostDisallowedByRobots_sendsTheQuery() {
+        stubRobots("User-agent: *\nDisallow: /api/\n");
+        server.stubFor(post(urlEqualTo("/api/interpreter"))
+                .willReturn(aResponse().withStatus(200).withBody("{}")));
+
+        FetchResponse response = apiClient().post(uri("/api/interpreter"), "data=[out:json];", "text/plain");
+
+        assertThat(response.isSuccess()).isTrue();
+        server.verify(1, postRequestedFor(urlEqualTo("/api/interpreter")));
+    }
+
+    @Test
+    void get_apiHost_stillKeepsTheHostDelay() {
+        server.stubFor(get(urlEqualTo("/api/a")).willReturn(aResponse().withStatus(200)));
+        server.stubFor(get(urlEqualTo("/api/b")).willReturn(aResponse().withStatus(200)));
+        PoliteHttpClient client = apiClient();
+
+        client.get(uri("/api/a"));
+        client.get(uri("/api/b"));
+
+        // only the rate limit is left; robots.txt was never involved, so there is no Crawl-delay either
+        assertThat(sleeper.slept).containsExactly(Duration.ofSeconds(5));
+    }
+
+    @Test
+    void get_otherHostWhileApiHostsConfigured_stillHonoursRobots() {
+        stubRobots("User-agent: *\nDisallow: /private\n");
+        PoliteHttpClient client = new PoliteHttpClient(
+                properties("crawler@leadlens.test", Duration.ofSeconds(30), Set.of("overpass-api.de")),
+                meters,
+                sleeper,
+                clock);
+
+        assertThatThrownBy(() -> client.get(uri("/private/data"))).isInstanceOf(RobotsDisallowedException.class);
     }
 
     @Test
@@ -301,6 +354,15 @@ class PoliteHttpClientTest {
         return new PoliteHttpClient(properties(), meters, sleeper, clock);
     }
 
+    /** WireMock listens on localhost, so localhost plays the API host. */
+    private PoliteHttpClient apiClient() {
+        return new PoliteHttpClient(
+                properties("crawler@leadlens.test", Duration.ofSeconds(30), Set.of("localhost")),
+                meters,
+                sleeper,
+                clock);
+    }
+
     private PoliteHttpProperties properties() {
         return propertiesWithContact("crawler@leadlens.test");
     }
@@ -310,6 +372,10 @@ class PoliteHttpClientTest {
     }
 
     private PoliteHttpProperties propertiesWithContact(String contactEmail, Duration maxCrawlDelay) {
+        return properties(contactEmail, maxCrawlDelay, Set.of());
+    }
+
+    private PoliteHttpProperties properties(String contactEmail, Duration maxCrawlDelay, Set<String> apiHosts) {
         return new PoliteHttpProperties(
                 contactEmail,
                 "LeadLensBot/1.0 (+mailto:{contact})",
@@ -320,7 +386,8 @@ class PoliteHttpClientTest {
                 maxCrawlDelay,
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
-                Duration.ofSeconds(30));
+                Duration.ofSeconds(30),
+                apiHosts);
     }
 
     private void stubRobots(String body) {
