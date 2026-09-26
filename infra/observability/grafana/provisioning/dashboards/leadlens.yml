@@ -1,0 +1,9 @@
+# Loads every dashboard JSON in /var/lib/grafana/dashboards (infra/observability/grafana/dashboards) at startup.
+apiVersion: 1
+providers:
+  - name: LeadLens
+    folder: LeadLens
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

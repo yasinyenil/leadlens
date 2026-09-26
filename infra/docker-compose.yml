@@ -62,6 +62,14 @@ services:
     profiles: ["observability"]
     image: prom/prometheus:latest
     restart: unless-stopped
+    env_file: ../.env
+    # The scrape token comes from .env (LEADLENS_METRICS_TOKEN); Prometheus reads bearer tokens from a file only.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        printf '%s' "$${LEADLENS_METRICS_TOKEN}" > /tmp/metrics-token &&
+        exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -74,7 +82,11 @@ services:
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
-    volumes: [grafanadata:/var/lib/grafana]
+    volumes:
+      - grafanadata:/var/lib/grafana
+      # data source and the committed LeadLens dashboard, provisioned at startup (S3-06)
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports: ["3000:3000"]
     depends_on: [prometheus]
 

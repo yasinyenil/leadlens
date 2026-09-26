@@ -33,18 +33,22 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
  * <p>No CORS and no JWT: the SPA is served from the same origin through the dev proxy or nginx.
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(AdminUserProperties.class)
+@EnableConfigurationProperties({AdminUserProperties.class, MetricsProperties.class})
 class SecurityConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfiguration.class);
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository)
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, SecurityContextRepository contextRepository, MetricsProperties metrics)
             throws Exception {
         return http.authorizeHttpRequests(requests -> requests
                         // liveness/readiness for Docker and Prometheus' own scrape target check
                         .requestMatchers("/actuator/health", "/actuator/health/**")
                         .permitAll()
+                        // Prometheus with its bearer token, or the logged-in operator (S3-06)
+                        .requestMatchers("/actuator/prometheus")
+                        .access(new MetricsScrapeAuthorization(metrics))
                         .requestMatchers("/api/v1/auth/login")
                         .permitAll()
                         .anyRequest()

@@ -501,7 +501,22 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   the name. Holders run in `@Order`: lead notes and pages find their rows through the person, so `organization`,
   which deletes it, runs last.
 
-**S3-06 — Observability** (Prometheus/Grafana profile, dashboard JSON committed in `infra/observability/`, custom metrics) ·
+**S3-06 — Observability** (Prometheus/Grafana profile, dashboard JSON committed in `infra/observability/`, custom metrics)
+- [x] `/actuator/prometheus` readable with the bearer token `LEADLENS_METRICS_TOKEN` or a logged-in session (S0-05's
+  open point); constant-time comparison; the compose Prometheus sends the token from `.env`
+- [x] Custom metrics: `leadlens_documents_total{source}`, `leadlens_leads{campaign,status}`,
+  `leadlens_llm_latency_seconds{purpose,model,outcome}`, `leadlens_retention_rows_total{rule}` and failures; JobRunr's
+  job and server metrics switched on
+- [x] Grafana provisioned with the Prometheus data source and the committed dashboard
+  `infra/observability/grafana/dashboards/leadlens.json` (pipeline, local LLM, outbound HTTP, jobs, retention, API, JVM)
+- [x] Tests: `ObservabilityIT` (4: no credentials, wrong token, session, token with the custom metrics),
+  `ObservabilityDashboardTest` (2), `JdbcLlmCallLogTest` (1), `RetentionServiceTest` extended
+- *Decisions:* leads are a gauge read from the database once a minute (`@Scheduled`), not a counter: leads change
+  status, merge and go away with their campaign. The LLM timer sits in `JdbcLlmCallLog`, which every call passes, so
+  metrics and the `llm_call` table cannot disagree. Metrics are not public: host names in the HTTP metrics say which
+  companies are researched.
+- *Found on the way:* `.env.example` carried a plaintext admin password and a hash line (commit 116a9ed); both removed.
+
 **S3-07 — Containerised app + e2e** (bootBuildImage, nginx image, GHCR push, Playwright flows, fake LLM profile) ·
 **S3-08 — Legal templates** (`docs/legal/lia.md`, `art14-notice.md`, `ropa.md`) ·
 **S3-09 — Wikidata connector** · **S3-10 — Google Places connector (optional, place_id only)** · **S3-11 — German UI translation** ·
