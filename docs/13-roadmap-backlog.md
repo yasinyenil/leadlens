@@ -517,7 +517,25 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   companies are researched.
 - *Found on the way:* `.env.example` carried a plaintext admin password and a hash line (commit 116a9ed); both removed.
 
-**S3-07 — Containerised app + e2e** (bootBuildImage, nginx image, GHCR push, Playwright flows, fake LLM profile) ·
+**S3-07 — Containerised app + e2e** (bootBuildImage, nginx image, GHCR push, Playwright flows, fake LLM profile)
+- [x] Backend image with `bootBuildImage` (Paketo, `BP_JVM_VERSION=25`); frontend image `frontend/Dockerfile` (Node
+  build stage, nginx runtime with a template for the backend URL, SPA fallback, `/api` + health proxy, immutable
+  caching for hashed bundles, security headers); `images` job pushes both to GHCR from `main`
+- [x] `infra/docker-compose.e2e.yml`: fake LLM, crawling and geocoding off, login from `E2E_ADMIN_PASSWORD_HASH`;
+  the frontend's health check goes through nginx to the backend, so `up --wait` waits for the whole app
+- [x] Playwright flows (`frontend/e2e`): login redirect and shell; campaign wizard → CSV import into it → leads appear
+  (pipeline with the fake LLM) → qualify, note a call → CSV export with the new status; suppress and release a domain;
+  subject request for an unknown person
+- [x] CI `e2e` job on every PR, nightly and on demand: builds the images, starts the stack, runs Playwright, uploads
+  report and container logs on failure
+- *Verified locally* against the real images in compose (7/7), except the Postgres image, whose Debian packages the
+  cloud session cannot fetch; CI builds it.
+- *Decisions:* e2e runs on PRs too, not only nightly: it is the only test of nginx, the images and the whole pipeline
+  together, and a nightly failure is found a day late. Leads come from a CSV import, not an OpenStreetMap run, so the
+  flows need no network.
+- *Found on the way:* the leads page applies a new campaign only with *Apply*, which surprised the test as it would a
+  user; and the export's Sources column says "CSV import", not the list's label. Both left for a later story.
+
 **S3-08 — Legal templates** (`docs/legal/lia.md`, `art14-notice.md`, `ropa.md`) ·
 **S3-09 — Wikidata connector** · **S3-10 — Google Places connector (optional, place_id only)** · **S3-11 — German UI translation** ·
 **S3-12 — Portfolio polish** (README screenshots/GIF, architecture diagram, blog-style write-up in `docs/case-study.md`)

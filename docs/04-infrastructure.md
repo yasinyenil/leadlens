@@ -54,12 +54,19 @@ Qwen3 "thinking" mode is disabled for extraction (Ollama `think=false`) to save 
 | `postgres` | `leadlens/postgres:17` (built from `infra/postgres`) | 5432 | default | `pgdata` |
 | `backup` | same image, runs `pg_dump` daily at 02:30, keeps 7 dumps | — | default | `./backups` |
 | `backend` | `ghcr.io/<owner>/leadlens-backend` | 8080, 8000 (JobRunr) | `app` | — |
-| `frontend` | `ghcr.io/<owner>/leadlens-frontend` (nginx) | 80 | `app` | — |
+| `frontend` | `ghcr.io/<owner>/leadlens-frontend`: the Angular build on nginx (`frontend/Dockerfile`, `frontend/nginx/default.conf.template`); proxies `/api` and `/actuator/health` to `LEADLENS_BACKEND` (default `http://backend:8080`); healthy once the backend answers through it | 80 | `app` | — |
 | `prometheus` | `prom/prometheus`, scrapes `/actuator/prometheus` with `LEADLENS_METRICS_TOKEN` from `.env` | 9090 | `observability` | `promdata` |
 | `grafana` | `grafana/grafana`, data source and the LeadLens dashboard provisioned from `infra/observability/grafana` | 3000 | `observability` | `grafanadata` |
 
 Day-to-day development: only the default profile runs in Docker. The backend runs from IntelliJ and the frontend from `ng serve`, which gives fast reload and debugging.
 Full-stack demo: `docker compose --profile app --profile observability up -d`.
+
+Images (S3-07): `cd backend && ./gradlew bootBuildImage` (Paketo buildpacks, JRE 25, no Dockerfile) and
+`docker build -t leadlens-frontend frontend`. CI pushes both to GHCR from `main`. End-to-end tests run against the
+same images: `docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --profile app up -d --wait`
+with `E2E_ADMIN_PASSWORD_HASH` set to the bcrypt hash of a password, then `E2E_BASE_URL=http://localhost
+E2E_PASSWORD=<it> npm run e2e` in `frontend`. The e2e override uses the fake LLM and switches crawling and geocoding
+off, so the flows need no network and no Ollama.
 
 Metrics (S3-06): set `LEADLENS_METRICS_TOKEN` in `.env` (e.g. `openssl rand -hex 32`); the backend accepts it as a
 bearer token on `/actuator/prometheus`, and the Prometheus service writes it to the file its scrape config reads. With
