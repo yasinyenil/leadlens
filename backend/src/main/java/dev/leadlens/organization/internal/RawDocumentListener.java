@@ -5,8 +5,11 @@ import dev.leadlens.collection.RawDocumentStored;
 import dev.leadlens.collection.RawDocuments;
 import dev.leadlens.extraction.ExtractionResult;
 import dev.leadlens.extraction.ImpressumExtractor;
+import dev.leadlens.extraction.JobPosting;
+import dev.leadlens.extraction.JobPostingMapper;
 import dev.leadlens.extraction.OrganizationCandidate;
 import dev.leadlens.extraction.OsmElementMapper;
+import java.time.Clock;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,16 +33,20 @@ class RawDocumentListener {
     private final RawDocuments documents;
     private final OsmElementMapper osm;
     private final ImpressumExtractor impressum;
+    private final JobPostingMapper jobPostings;
     private final OrganizationService organizations;
+    private final Clock clock = Clock.systemUTC();
 
     RawDocumentListener(
             RawDocuments documents,
             OsmElementMapper osm,
             ImpressumExtractor impressum,
+            JobPostingMapper jobPostings,
             OrganizationService organizations) {
         this.documents = documents;
         this.osm = osm;
         this.impressum = impressum;
+        this.jobPostings = jobPostings;
         this.organizations = organizations;
     }
 
@@ -55,6 +62,7 @@ class RawDocumentListener {
         switch (event.source()) {
             case OSM -> fromOsm(event, document);
             case WEBSITE -> fromWebsite(event, document);
+            case JOBSUCHE -> fromJobPosting(event, document);
             default -> log.debug("No extractor for source {} yet", event.source());
         }
     }
@@ -66,6 +74,15 @@ class RawDocumentListener {
             return;
         }
         organizations.upsert(candidate.get(), event.campaignId(), SourceType.OSM);
+    }
+
+    private void fromJobPosting(RawDocumentStored event, RawDocuments.StoredDocument document) {
+        Optional<JobPosting> posting = jobPostings.map(event.documentId(), document.content(), clock.instant());
+        if (posting.isEmpty()) {
+            log.debug("Job posting {} names no employer", event.externalId());
+            return;
+        }
+        organizations.recordJobPosting(posting.get(), event.campaignId());
     }
 
     private void fromWebsite(RawDocumentStored event, RawDocuments.StoredDocument document) {

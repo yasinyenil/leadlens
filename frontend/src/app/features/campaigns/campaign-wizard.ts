@@ -45,14 +45,8 @@ const OSM_TAG = /^[a-z_:]+=[A-Za-z0-9_:*|-]+$/;
 const atLeastOne: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
   (control.value as unknown[]).length > 0 ? null : { required: true };
 
-/** OpenStreetMap is searched by tag, so one typed or ticked tag is needed (the Overpass connector refuses none). */
-const oneOsmTag: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
-  const { osmTags, approvedTags } = group.value as { osmTags: string[]; approvedTags: string[] };
-  return osmTags.length + approvedTags.length > 0 ? null : { osmTagRequired: true };
-};
-
 /**
- * The campaign wizard of docs/11 (S1-02, S1-11): keywords with LLM suggestions, region, sources, review.
+ * The campaign wizard of docs/11 (S1-02, S1-11, S2-01): keywords with LLM suggestions, region, sources, review.
  *
  * Taxonomy and schedule arrive with S2-03 and S2-08. What the operator types is saved as approved, because they typed
  * it themselves; a suggestion is approved only when its chip is ticked, and the unticked ones are kept as not
@@ -93,22 +87,19 @@ export class CampaignWizard implements OnInit {
       label: 'Company websites',
       later: 'Followed automatically from the websites OSM lists',
     },
-    { value: 'JOBSUCHE', label: 'Bundesagentur Jobsuche', later: 'Coming in Phase 2' },
+    { value: 'JOBSUCHE', label: 'Bundesagentur Jobsuche (job postings)', later: null },
     { value: 'PLACES', label: 'Google Places', later: 'Coming in Phase 3' },
   ];
 
-  protected readonly keywords = this.fb.group(
-    {
-      name: ['', [Validators.required, Validators.maxLength(200)]],
-      description: ['', Validators.maxLength(2000)],
-      seeds: this.fb.control<string[]>([], atLeastOne),
-      osmTags: this.fb.control<string[]>([]),
-      approvedSynonyms: this.fb.control<string[]>([]),
-      approvedTags: this.fb.control<string[]>([]),
-      approvedNegatives: this.fb.control<string[]>([]),
-    },
-    { validators: oneOsmTag },
-  );
+  protected readonly keywords = this.fb.group({
+    name: ['', [Validators.required, Validators.maxLength(200)]],
+    description: ['', Validators.maxLength(2000)],
+    seeds: this.fb.control<string[]>([], atLeastOne),
+    osmTags: this.fb.control<string[]>([]),
+    approvedSynonyms: this.fb.control<string[]>([]),
+    approvedTags: this.fb.control<string[]>([]),
+    approvedNegatives: this.fb.control<string[]>([]),
+  });
 
   protected readonly region = this.fb.group({
     type: this.fb.control<'ADMIN_AREA' | 'RADIUS'>('ADMIN_AREA'),
@@ -118,9 +109,21 @@ export class CampaignWizard implements OnInit {
     radiusKm: [25],
   });
 
+  /**
+   * Checked here rather than in the keywords step because it depends on the source: OpenStreetMap is searched by
+   * tag (the Overpass connector refuses a run without one), Jobsuche by the search terms alone.
+   */
   protected readonly sources = this.fb.group(
-    { OSM: [true] },
-    { validators: (group) => (group.value.OSM ? null : { required: true }) },
+    { OSM: [true], JOBSUCHE: [false] },
+    {
+      validators: (group: AbstractControl): ValidationErrors | null => {
+        const { OSM, JOBSUCHE } = group.getRawValue() as { OSM: boolean; JOBSUCHE: boolean };
+        if (!OSM && !JOBSUCHE) {
+          return { required: true };
+        }
+        return OSM && this.allOsmTags().length === 0 ? { osmTagRequired: true } : null;
+      },
+    },
   );
 
   protected readonly regions = signal<RegionView[]>([]);
@@ -136,6 +139,8 @@ export class CampaignWizard implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.region.controls.type.valueChanges.subscribe((type) => this.applyRegionType(type));
+    // the sources rule reads the tags, so it has to be re-checked when they change
+    this.keywords.valueChanges.subscribe(() => this.sources.updateValueAndValidity());
     try {
       this.regions.set(await firstValueFrom(this.campaignsApi.regions()));
     } catch {
@@ -216,7 +221,8 @@ export class CampaignWizard implements OnInit {
   }
 
   protected selectedSources(): Source[] {
-    return this.sources.getRawValue().OSM ? ['OSM'] : [];
+    const { OSM, JOBSUCHE } = this.sources.getRawValue();
+    return [...(OSM ? (['OSM'] as const) : []), ...(JOBSUCHE ? (['JOBSUCHE'] as const) : [])];
   }
 
   /**
@@ -225,7 +231,7 @@ export class CampaignWizard implements OnInit {
    * happened.
    */
   protected async save(startRun: boolean): Promise<void> {
-    if (this.keywords.invalid || this.region.invalid || this.selectedSources().length === 0) {
+    if (this.keywords.invalid || this.region.invalid || this.sources.invalid) {
       return;
     }
     this.saving.set(true);
@@ -316,6 +322,14 @@ export class CampaignWizard implements OnInit {
   /** Only the fields of the chosen region type are required, as the backend checks (CampaignService). */
   private applyRegionType(type: 'ADMIN_AREA' | 'RADIUS'): void {
     const { regionCode, latitude, longitude } = this.region.controls;
+    const jobsuche = this.sources.controls.JOBSUCHE;
+    if (type === 'RADIUS') {
+      // Jobsuche searches by place name; naming a radius centre needs the geocoding of S2-09
+      jobsuche.setValue(false);
+      jobsuche.disable();
+    } else {
+      jobsuche.enable();
+    }
     if (type === 'RADIUS') {
       regionCode.clearValidators();
       latitude.setValidators([Validators.required, Validators.min(-90), Validators.max(90)]);

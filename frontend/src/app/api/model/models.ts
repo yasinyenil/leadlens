@@ -17,6 +17,7 @@ export * from './organization-contact';
 export * from './organization-location';
 export * from './organization-person';
 export * from './organization-profile';
+export * from './organization-signal';
 export * from './osm-tag-suggestion';
 export * from './page-response-campaign-view';
 export * from './page-response-lead-list-item';

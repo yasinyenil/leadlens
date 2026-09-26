@@ -166,14 +166,54 @@ describe('Campaign wizard', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('does not leave the first step without an OSM tag', async () => {
+  it('does not leave the sources step with OpenStreetMap ticked but no tag', async () => {
     const { user } = await renderWizard();
     await user.type(screen.getByLabelText(/^name/i), 'Warehouse NRW');
     await addChip(user, 'Lager, Logistik…', 'Lager');
+    await next(user);
+    await user.click(await screen.findByRole('combobox', { name: /bundesland/i }));
+    await user.click(await screen.findByRole('option', { name: 'Nordrhein-Westfalen' }));
+    await next(user);
 
     await next(user);
 
     expect((await screen.findByRole('alert')).textContent).toContain('searched by tag');
+    expect(screen.queryByRole('button', { name: /^create$/i })).toBeNull();
+  });
+
+  it('searches Jobsuche by the search terms alone, without an OSM tag', async () => {
+    const { http, user } = await renderWizard();
+    await user.type(screen.getByLabelText(/^name/i), 'Warehouse NRW');
+    await addChip(user, 'Lager, Logistik…', 'Lager');
+    await next(user);
+    await user.click(await screen.findByRole('combobox', { name: /bundesland/i }));
+    await user.click(await screen.findByRole('option', { name: 'Nordrhein-Westfalen' }));
+    await next(user);
+    await user.click(screen.getByRole('checkbox', { name: 'OpenStreetMap' }));
+    await user.click(screen.getByRole('checkbox', { name: /jobsuche/i }));
+    await next(user);
+
+    await user.click(screen.getByRole('button', { name: /^create$/i }));
+
+    const create = await vi.waitFor(() =>
+      http.expectOne({ method: 'POST', url: '/api/v1/campaigns' }),
+    );
+    expect(create.request.body.sources).toEqual(['JOBSUCHE']);
+  });
+
+  it('offers Jobsuche only for a Bundesland, not for a radius', async () => {
+    const { user } = await renderWizard();
+    await fillKeywords(user);
+    await next(user);
+    await user.click(await screen.findByRole('radio', { name: 'Radius' }));
+    await user.type(await screen.findByLabelText(/latitude/i), '51.33');
+    await user.type(screen.getByLabelText(/longitude/i), '6.56');
+    await next(user);
+
+    const jobsuche = screen.getByRole('checkbox', { name: /jobsuche/i }) as HTMLInputElement;
+
+    expect(jobsuche.disabled).toBe(true);
+    expect(screen.getByText(/needs a Bundesland/)).toBeTruthy();
   });
 
   it('saves ticked suggestions as approved and the others as not approved', async () => {

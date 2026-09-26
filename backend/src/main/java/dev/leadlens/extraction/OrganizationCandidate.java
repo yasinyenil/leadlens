@@ -82,6 +82,38 @@ public record OrganizationCandidate(
                 Map.of());
     }
 
+    /**
+     * The employer of a job posting (docs/08 §3): a name and the place of work, nothing more. The place is where the
+     * job is, which for a warehouse posting is the warehouse, so it becomes a location of the company.
+     */
+    public static OrganizationCandidate fromJobPosting(
+            UUID rawDocumentId,
+            String employer,
+            @Nullable Address workplace,
+            @Nullable Double latitude,
+            @Nullable Double longitude) {
+        return new OrganizationCandidate(
+                rawDocumentId,
+                employer,
+                List.of(),
+                null,
+                null,
+                null,
+                List.of(),
+                List.of(),
+                workplace,
+                latitude,
+                longitude,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                List.of(),
+                Map.of());
+    }
+
     public boolean hasCoordinates() {
         return latitude != null && longitude != null;
     }

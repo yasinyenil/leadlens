@@ -63,6 +63,11 @@ Rules: a name regex is always combined with a primary tag (`office`, `shop`, `cr
 `GET https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs?was={term}&wo={city|Bundesland}&umkreis={km}&angebotsart=1&veroeffentlichtseit=30&page={n}&size=100`
 Header `X-API-Key: jobboerse-jobsuche`. Relevant fields: `refnr`, `titel`, `arbeitgeber`, `arbeitsort{plz,ort,strasse,koordinaten}`, `aktuelleVeroeffentlichungsdatum`.
 - Each posting → `raw_document` (JSON) → organization candidate (employer) + `signal(JOB_POSTING)` with `external_id=refnr`.
+- One search per approved SEED/EXPANDED term (≤ 10 per run), ≤ 5 pages of 100 each (`leadlens.jobsuche.*`). A posting found
+  by two terms is stored once. `wo` is the Bundesland name of an ADMIN_AREA campaign; a RADIUS campaign has only
+  coordinates, so Jobsuche fails for it with a reason until S2-09 can name the centre. 404/204 means "no results".
+- The workplace (`arbeitsort`) becomes a location of the employer, with `geocode_source=JOBSUCHE` when the posting
+  carries coordinates. The signal links to `https://www.arbeitsagentur.de/jobsuche/jobdetail/{refnr}`.
 - **Staffing agencies**: postings from Personaldienstleister (keyword list + LLM check "is this a staffing agency?") are flagged `is_staffing_agency` and do **not** create an intent signal for the agency itself.
 - The API is unofficial but publicly documented. If it changes, the connector fails gracefully (`source_run.status=FAILED`) and the other sources continue.
 

@@ -1,0 +1,49 @@
+{
+  "_comment": "Shape of the BA Jobsuche API v4 (bund.dev/bundesAPI jobsuche-api). Hand-built: the API is not reachable from the environment this fixture was made in. Companies are fictional.",
+  "stellenangebote": [
+    {
+      "beruf": "Fachkraft - Lagerlogistik",
+      "titel": "Fachkraft für Lagerlogistik (m/w/d)",
+      "refnr": "10001-1000123456-S",
+      "arbeitsort": {
+        "plz": "47809",
+        "ort": "Krefeld",
+        "strasse": "Hafenstraße 14",
+        "region": "Nordrhein-Westfalen",
+        "land": "Deutschland",
+        "koordinaten": { "lat": 51.3401, "lon": 6.5912 }
+      },
+      "arbeitgeber": "Rheinlager Krefeld GmbH",
+      "aktuelleVeroeffentlichungsdatum": "2026-09-20",
+      "modifikationsTimestamp": "2026-09-20T08:14:03.123",
+      "eintrittsdatum": "2026-10-01",
+      "kundennummerHash": "a1b2c3"
+    },
+    {
+      "beruf": "Lagerist/in",
+      "titel": "Lagermitarbeiter Wareneingang (m/w/d)",
+      "refnr": "10001-1000234567-S",
+      "arbeitsort": {
+        "plz": "47053",
+        "ort": "Duisburg",
+        "region": "Nordrhein-Westfalen",
+        "land": "Deutschland",
+        "koordinaten": { "lat": 51.4344, "lon": 6.7623 }
+      },
+      "arbeitgeber": "Ruhr Logistikzentrum GmbH & Co. KG",
+      "aktuelleVeroeffentlichungsdatum": "2026-09-18",
+      "eintrittsdatum": "2026-09-18"
+    },
+    {
+      "beruf": "Lagerist/in",
+      "titel": "Lagerhelfer (m/w/d) ohne Vorkenntnisse",
+      "refnr": "10001-1000345678-S",
+      "arbeitsort": { "plz": "50667", "ort": "Köln", "region": "Nordrhein-Westfalen", "land": "Deutschland" },
+      "arbeitgeber": "",
+      "aktuelleVeroeffentlichungsdatum": "2026-09-17"
+    }
+  ],
+  "maxErgebnisse": 3,
+  "page": 1,
+  "size": 100
+}

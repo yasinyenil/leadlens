@@ -33,7 +33,17 @@ final class OrganizationDtos {
             List<ContactView> contacts,
             List<PersonView> people,
             List<String> aliases,
+            List<SignalView> signals,
             List<ProvenanceView> provenance) {}
+
+    /**
+     * One intent signal, newest first on the profile (docs/11: signals timeline).
+     *
+     * @param type JOB_POSTING, NEW_LOCATION, WEBSITE_CHANGE or MANUAL
+     * @param url where the operator can see it, e.g. the posting on arbeitsagentur.de
+     */
+    @Schema(name = "OrganizationSignal")
+    record SignalView(String type, String title, @Nullable String url, Instant occurredAt) {}
 
     @Schema(name = "OrganizationLocation")
     record LocationView(

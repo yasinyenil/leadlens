@@ -1,7 +1,7 @@
 <h1>New campaign</h1>
 
 <mat-stepper linear orientation="vertical" #stepper>
-  <mat-step [stepControl]="keywords" label="Keywords" #keywordStep>
+  <mat-step [stepControl]="keywords" label="Keywords">
     <form [formGroup]="keywords" class="wizard-step">
       <mat-form-field>
         <mat-label>Name</mat-label>
@@ -60,10 +60,6 @@
       </mat-form-field>
       @if (osmTagError(); as message) {
         <p class="wizard-error" role="alert">{{ message }}</p>
-      } @else if (keywords.hasError('osmTagRequired') && keywordStep.interacted) {
-        <p class="wizard-error" role="alert">
-          OpenStreetMap is searched by tag: type one or tick a suggested one.
-        </p>
       }
 
       <section class="wizard-suggestions" aria-label="Suggestions">
@@ -185,19 +181,30 @@
     </form>
   </mat-step>
 
-  <mat-step [stepControl]="sources" label="Sources">
+  <mat-step [stepControl]="sources" label="Sources" #sourceStep>
     <form [formGroup]="sources" class="wizard-step">
       @for (option of sourceOptions; track option.value) {
         @if (option.later === null) {
-          <mat-checkbox [formControlName]="option.value">{{ option.label }}</mat-checkbox>
+          <mat-checkbox [formControlName]="option.value">
+            {{ option.label }}
+            @if (option.value === 'JOBSUCHE' && regionType() === 'RADIUS') {
+              <span class="wizard-later"
+                >— needs a Bundesland until radius search arrives (S2-09)</span
+              >
+            }
+          </mat-checkbox>
         } @else {
           <mat-checkbox disabled [checked]="option.value === 'WEBSITE'">
             {{ option.label }} <span class="wizard-later">— {{ option.later }}</span>
           </mat-checkbox>
         }
       }
-      @if (selectedSources().length === 0) {
+      @if (sources.hasError('required')) {
         <p class="wizard-error" role="alert">Pick at least one source.</p>
+      } @else if (sources.hasError('osmTagRequired') && sourceStep.interacted) {
+        <p class="wizard-error" role="alert">
+          OpenStreetMap is searched by tag: go back and type one or tick a suggested one.
+        </p>
       }
 
       <div class="wizard-actions">

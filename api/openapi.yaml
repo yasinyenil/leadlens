@@ -844,7 +844,23 @@ components:
           type: string
         registerNumber:
           type: string
+        signals:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganizationSignal"
         vatId:
+          type: string
+    OrganizationSignal:
+      type: object
+      properties:
+        occurredAt:
+          type: string
+          format: date-time
+        title:
+          type: string
+        type:
+          type: string
+        url:
           type: string
     OsmTagSuggestion:
       type: object

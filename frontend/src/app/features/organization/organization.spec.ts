@@ -33,6 +33,14 @@ const profile = {
     { fullName: 'Anna Bergmann', role: 'Geschäftsführer', lastConfirmedAt: '2026-09-25T08:00:00Z' },
   ],
   aliases: ['Rheinlager Krefeld'],
+  signals: [
+    {
+      type: 'JOB_POSTING',
+      title: 'Fachkraft für Lagerlogistik (m/w/d)',
+      url: 'https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1000123456-S',
+      occurredAt: '2026-09-19T22:00:00Z',
+    },
+  ],
   provenance: [
     {
       field: 'register_number',
@@ -80,6 +88,16 @@ describe('Organization profile', () => {
     expect(await screen.findByRole('heading', { name: /Rheinlager/ })).toBeTruthy();
     expect(screen.getByText(/Amtsgericht Krefeld · HRB 12345/)).toBeTruthy();
     expect(screen.getByText('DE123456788')).toBeTruthy();
+  });
+
+  it('lists job postings as signals, linked to the posting', async () => {
+    await renderProfile();
+
+    const link = await screen.findByRole('link', { name: /Fachkraft für Lagerlogistik/ });
+    expect(link.getAttribute('href')).toBe(
+      'https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1000123456-S',
+    );
+    expect(screen.getByText('Job posting')).toBeTruthy();
   });
 
   it('names the people the Impressum names, with their role', async () => {

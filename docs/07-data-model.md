@@ -142,7 +142,7 @@ create table location (
   id uuid primary key, organization_id uuid not null references organization on delete cascade,
   kind text not null check (kind in ('HQ','BRANCH','WAREHOUSE','UNKNOWN')),
   street text, postal_code text, city text, country_code char(2) not null default 'DE',
-  geom geography(Point,4326), geocode_source text,      -- 'OSM','NOMINATIM'
+  geom geography(Point,4326), geocode_source text,      -- 'OSM','JOBSUCHE' (workplace of a posting),'NOMINATIM'
   osm_id text
 );
 create index ix_location_geom on location using gist (geom);

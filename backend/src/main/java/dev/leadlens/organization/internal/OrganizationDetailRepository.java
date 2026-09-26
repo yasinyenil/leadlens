@@ -22,6 +22,21 @@ class OrganizationDetailRepository {
     }
 
     /**
+     * Serialises entity resolution for one identity until the current transaction ends. Documents are processed by
+     * asynchronous listeners, so two postings of the same employer can arrive at the same moment; without this both
+     * would find no match and both would create the company. ≈ a named lock scoped to a TransactionScope.
+     *
+     * <p>Callers take the name lock before the domain lock, always in that order, so two sightings can never wait
+     * for each other in a circle.
+     */
+    void lockIdentity(String key) {
+        jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", key)
+                .query()
+                .singleValue();
+    }
+
+    /**
      * Upserts the sighting's location.
      *
      * <p>Matching is by OSM element first and by street plus postal code second. The second half is what keeps an
@@ -37,7 +52,8 @@ class OrganizationDetailRepository {
             @Nullable String city,
             String countryCode,
             @Nullable Double latitude,
-            @Nullable Double longitude) {
+            @Nullable Double longitude,
+            String geocodeSource) {
         Integer updated = jdbc.sql("""
                         update location
                            set street = coalesce(street, :street),
@@ -48,7 +64,7 @@ class OrganizationDetailRepository {
                                geom = case when :lat::double precision is null then geom
                                            else st_point(:lon, :lat, 4326)::geography end,
                                geocode_source = case when :lat::double precision is null then geocode_source
-                                                     else 'OSM' end
+                                                     else :geocodeSource end
                          where organization_id = :organizationId
                            and ((:osmId::text is not null and osm_id = :osmId)
                                 or (osm_id is null
@@ -63,6 +79,7 @@ class OrganizationDetailRepository {
                 .param("countryCode", countryCode)
                 .param("lat", latitude)
                 .param("lon", longitude)
+                .param("geocodeSource", geocodeSource)
                 .update();
         if (updated > 0) {
             return;
@@ -74,7 +91,7 @@ class OrganizationDetailRepository {
                         values (:id, :organizationId, 'UNKNOWN', :street, :postalCode, :city, :countryCode,
                                 case when :lat::double precision is null then null
                                      else st_point(:lon, :lat, 4326)::geography end,
-                                case when :lat::double precision is null then null else 'OSM' end,
+                                case when :lat::double precision is null then null else :geocodeSource end,
                                 :osmId)
                         """)
                 .param("id", Uuids.v7())
@@ -86,6 +103,7 @@ class OrganizationDetailRepository {
                 .param("lat", latitude)
                 .param("lon", longitude)
                 .param("osmId", osmId)
+                .param("geocodeSource", geocodeSource)
                 .update();
     }
 

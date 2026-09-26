@@ -37,6 +37,7 @@ model/organization-contact.ts
 model/organization-location.ts
 model/organization-person.ts
 model/organization-profile.ts
+model/organization-signal.ts
 model/osm-tag-suggestion.ts
 model/page-response-campaign-view.ts
 model/page-response-lead-list-item.ts
