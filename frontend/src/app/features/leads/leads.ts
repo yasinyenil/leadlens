@@ -12,13 +12,13 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { LeadMap } from '../../shared/ui/map/lead-map';
+import { ScoreBadge } from '../../shared/ui/score-badge/score-badge';
 import { LeadsStore } from './leads-store';
 
 /**
  * The leads table of docs/11: name, category, city, score, status, with a filter panel beside it.
  *
- * Scores are 0 until the scoring of S2-06, and the category column until the taxonomy of S2-03. Both are shown as
- * "not yet" rather than hidden, so the page does not silently change shape when they arrive.
+ * The score badge explains itself on hover (S2-06); a lead that was never scored shows a dash rather than a 0.
  */
 @Component({
   selector: 'app-leads',
@@ -38,6 +38,7 @@ import { LeadsStore } from './leads-store';
     MatIconModule,
     MatProgressBarModule,
     MatTooltipModule,
+    ScoreBadge,
   ],
   templateUrl: './leads.html',
   styleUrl: './leads.scss',

@@ -41,9 +41,9 @@ Containers reach it through `host.docker.internal:11434`.
 | `campaign` | Campaigns, keyword expansion, region, schedule, taxonomy | `CampaignRunRequested` | — |
 | `collection` | Source connectors, polite HTTP, raw document storage | `RawDocumentStored` | `CampaignRunRequested` |
 | `extraction` | HTML→text, rule extractors, `LlmGateway`, categorization, embeddings | — | — (called directly, ADR-0012) |
-| `organization` | Organizations, locations, persons, contacts, signals, entity resolution, geocoding | `OrganizationUpserted`, `SignalDetected` | `RawDocumentStored` |
-| `scoring` | Fit + intent scoring per campaign | `LeadScored` | `OrganizationUpserted`, `SignalDetected` |
-| `lead` | Lead status, notes, export, search API | — | `LeadScored` |
+| `organization` | Organizations, locations, persons, contacts, signals, entity resolution, geocoding | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified`, `OrganizationsMerged` | `RawDocumentStored` |
+| `scoring` | Fit + intent scoring per campaign; reads facts through `organization.OrganizationFacts` and `campaign.CampaignScoring` | `LeadScored` | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified` |
+| `lead` | Lead status, notes, export, search API; nightly rescoring (calls `scoring.LeadScorer`) | — | `LeadScored`, `OrganizationUpserted`, `OrganizationsMerged` |
 | `compliance` | Suppression list, retention jobs, subject requests, audit | — | all "stored" events (suppression check) |
 | `shared` | `PoliteHttpClient`, geo utils, time, IDs, error handling | — | — |
 
@@ -92,6 +92,7 @@ The crawl stores `raw_document`s (source `WEBSITE`), and those documents run thr
 | `WebsiteCrawlJob` | 4 | per-host limit 1 request/5 s enforced by `PoliteHttpClient` |
 | `LlmExtractionJob` | **1** | Only one model fits in 4 GB VRAM. Jobs are batched by model. |
 | `EmbeddingJob` | 1 | Runs after the extraction batch (model swap) |
+| `RescoringJob` (daily 02:40) | 1 | lead: rescores every lead of active campaigns (signals age out) |
 | `RetentionJob` (daily 03:30) | 1 | compliance |
 | `BackupJob` | — | `backup` container runs pg_dump daily |
 

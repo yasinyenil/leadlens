@@ -54,6 +54,46 @@ describe('Leads page', () => {
     expect(screen.getByText('Krefeld')).toBeTruthy();
   });
 
+  it('shows the score with its breakdown', async () => {
+    const { http } = await renderLeads();
+    const scored = {
+      ...leadPage.items[0],
+      score: 49,
+      scoreBreakdown: [
+        {
+          code: 'categoryFit',
+          label: 'Category fit',
+          points: 24,
+          max: 30,
+          reason: 'Kontraktlogistik (80 %)',
+        },
+        {
+          code: 'region',
+          label: 'Region',
+          points: 15,
+          max: 15,
+          reason: 'Inside the campaign region',
+        },
+      ],
+    };
+
+    http
+      .expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`)
+      .flush({ items: [scored], nextCursor: null });
+
+    expect((await screen.findByRole('img', { name: 'Score 49 of 100' })).textContent?.trim()).toBe(
+      '49',
+    );
+  });
+
+  it('shows a dash for a lead that was not scored yet', async () => {
+    const { http } = await renderLeads();
+
+    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+
+    expect(await screen.findByRole('img', { name: 'Not scored yet' })).toBeTruthy();
+  });
+
   it('links a lead to its organization profile', async () => {
     const { http } = await renderLeads();
     http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);

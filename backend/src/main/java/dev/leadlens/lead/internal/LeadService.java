@@ -10,6 +10,8 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The leads list of docs/10.
@@ -21,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 class LeadService {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final LeadRepository leads;
     private final OrganizationSearch organizations;
@@ -102,6 +106,22 @@ class LeadService {
                         point.organizationId(), point.name(), point.city(), lead.score(), lead.status()));
     }
 
+    /** Rows scored before S2-06 hold {@code {}}, which reads as no breakdown. */
+    private static List<LeadDtos.ScoreComponent> breakdown(String json) {
+        JsonNode node = JSON.readTree(json);
+        if (!node.isArray()) {
+            return List.of();
+        }
+        return node.valueStream()
+                .map(component -> new LeadDtos.ScoreComponent(
+                        component.path("code").asString(),
+                        component.path("label").asString(),
+                        component.path("points").asInt(),
+                        component.path("max").asInt(),
+                        component.path("reason").asString()))
+                .toList();
+    }
+
     private static LeadListItem toItem(
             LeadRepository.LeadRow row, OrganizationSearch.Summary organization, @Nullable String category) {
         return new LeadListItem(
@@ -115,11 +135,12 @@ class LeadService {
                 category,
                 organization.hasRegisterEntry(),
                 row.score(),
+                breakdown(row.breakdownJson()),
                 row.status(),
                 row.firstSeenAt());
     }
 
-    /** @param minScore ignored until S2-06 gives leads a real score, but part of the contract of docs/10 */
+    /** @param minScore only leads scoring at least this much (docs/10) */
     record LeadFilter(
             @Nullable String text,
             @Nullable String city,

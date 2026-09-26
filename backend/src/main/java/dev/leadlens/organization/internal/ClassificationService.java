@@ -7,6 +7,7 @@ import dev.leadlens.extraction.OrganizationClassifier.CategoryOption;
 import dev.leadlens.extraction.OrganizationClassifier.Classification;
 import dev.leadlens.extraction.OrganizationClassifier.Company;
 import dev.leadlens.extraction.llm.LlmException;
+import dev.leadlens.organization.OrganizationClassified;
 import dev.leadlens.shared.api.ResourceNotFoundException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -21,6 +22,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,18 +45,21 @@ class ClassificationService {
     private final OrganizationRepository organizations;
     private final ClassificationRepository classifications;
     private final OrganizationDetailRepository details;
+    private final ApplicationEventPublisher events;
 
     ClassificationService(
             CampaignTaxonomies taxonomies,
             OrganizationClassifier classifier,
             OrganizationRepository organizations,
             ClassificationRepository classifications,
-            OrganizationDetailRepository details) {
+            OrganizationDetailRepository details,
+            ApplicationEventPublisher events) {
         this.taxonomies = taxonomies;
         this.classifier = classifier;
         this.organizations = organizations;
         this.classifications = classifications;
         this.details = details;
+        this.events = events;
     }
 
     /**
@@ -108,6 +113,7 @@ class ClassificationService {
         if (result.wzCode() != null && classifications.fillWzCode(organizationId, result.wzCode())) {
             details.recordProvenance(organizationId, "wz_code", null, "LLM", 1.0, null);
         }
+        events.publishEvent(new OrganizationClassified(organizationId, campaignId));
     }
 
     /**
@@ -139,6 +145,7 @@ class ClassificationService {
                 assigned,
                 "MANUAL",
                 null);
+        events.publishEvent(new OrganizationClassified(organizationId, campaignId));
     }
 
     private static List<CategoryOption> options(List<Category> categories) {

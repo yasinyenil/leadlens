@@ -1,5 +1,6 @@
 package dev.leadlens.lead.internal;
 
+import dev.leadlens.shared.Uuids;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +34,7 @@ class LeadRepository {
             @Nullable Cursor cursor,
             int limit) {
         return jdbc.sql("""
-                        select id, organization_id, score, status, first_seen_at
+                        select id, organization_id, score, score_breakdown::text as breakdown, status, first_seen_at
                           from lead
                          where campaign_id = :campaignId
                            and (:filtered = false or organization_id in (:organizationIds))
@@ -60,13 +61,59 @@ class LeadRepository {
                         rs.getObject("id", UUID.class),
                         rs.getObject("organization_id", UUID.class),
                         rs.getInt("score"),
+                        rs.getString("breakdown"),
                         rs.getString("status"),
                         rs.getObject("first_seen_at", java.time.OffsetDateTime.class)
                                 .toInstant()))
                 .list();
     }
 
-    record LeadRow(UUID id, UUID organizationId, int score, String status, Instant firstSeenAt) {}
+    /**
+     * Stores a score, creating the lead when the score arrives before {@link LeadCreator} (both listen to the same
+     * sighting, in no fixed order). A score read earlier than the stored one is dropped, so events that overtake each
+     * other cannot put an old score back.
+     *
+     * @return false when a newer score was already stored
+     */
+    boolean saveScore(UUID campaignId, UUID organizationId, int score, String breakdownJson, Instant scoredAt) {
+        return jdbc.sql("""
+                        insert into lead (id, campaign_id, organization_id, score, score_breakdown,
+                                          first_seen_at, last_scored_at)
+                        values (:id, :campaignId, :organizationId, :score, cast(:breakdown as jsonb), now(), :scoredAt)
+                        on conflict (campaign_id, organization_id) do update
+                           set score = excluded.score,
+                               score_breakdown = excluded.score_breakdown,
+                               last_scored_at = excluded.last_scored_at
+                         where lead.last_scored_at <= excluded.last_scored_at
+                        """)
+                        .param("id", Uuids.v7())
+                        .param("campaignId", campaignId)
+                        .param("organizationId", organizationId)
+                        .param("score", score)
+                        .param("breakdown", breakdownJson)
+                        .param("scoredAt", java.sql.Timestamp.from(scoredAt))
+                        .update()
+                > 0;
+    }
+
+    /** The organizations with a lead in this campaign, for the nightly rescoring. */
+    List<UUID> organizationsOf(UUID campaignId) {
+        return jdbc.sql("select organization_id from lead where campaign_id = :campaignId")
+                .param("campaignId", campaignId)
+                .query(UUID.class)
+                .list();
+    }
+
+    /** The campaigns an organization is a lead in. */
+    List<UUID> campaignsOf(UUID organizationId) {
+        return jdbc.sql("select campaign_id from lead where organization_id = :organizationId")
+                .param("organizationId", organizationId)
+                .query(UUID.class)
+                .list();
+    }
+
+    /** @param breakdownJson {@code score_breakdown} as stored: a JSON array of components, {@code {}} before S2-06 */
+    record LeadRow(UUID id, UUID organizationId, int score, String breakdownJson, String status, Instant firstSeenAt) {}
 
     /** Where the previous page stopped. */
     record Cursor(int score, UUID id) {}

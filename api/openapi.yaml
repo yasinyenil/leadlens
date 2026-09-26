@@ -905,6 +905,10 @@ components:
         score:
           type: integer
           format: int32
+        scoreBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoreComponent"
         status:
           type: string
         website:
@@ -1280,6 +1284,21 @@ components:
             $ref: "#/components/schemas/TaxonomyCategory"
       required:
       - categories
+    ScoreComponent:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        max:
+          type: integer
+          format: int32
+        points:
+          type: integer
+          format: int32
+        reason:
+          type: string
     SimilarOrganization:
       type: object
       properties:

@@ -131,3 +131,20 @@ full-text hits **plus** up to 100 organizations whose embedding is within cosine
 
 `score_breakdown` stores each component, and the UI explains every score.
 Recalculation happens on `OrganizationUpserted`/`SignalDetected` and nightly for all active campaigns (signals age out).
+
+Implemented (S2-06), in `scoring.internal.ScoreModel` (a pure function, unit-tested rule by rule):
+- Each rule yields a share of its component; the share times the component's maximum gives the points. The maximum
+  is `campaign.scoring_weights[code]` when present (codes `categoryFit`, `region`, `size`, `jobPostings`,
+  `expansion`, `reachability`), else the default above. The total is capped at 100.
+- Category fit uses the best of *this campaign's* categories; a MANUAL assignment counts with confidence 1. There is
+  no "disqualified category" in the taxonomy yet, so that clause has nothing to act on.
+- Region: the nearest known site of the organization against `campaign.region_polygon` in PostGIS (inside, within
+  25 km, outside). No site with coordinates scores 0 ("No known location").
+- Size: the campaign target is the default above; campaigns have no target field yet.
+- Job postings: JOB_POSTING signals of the organization dated within 30 days; every posting the campaign collected
+  counts as relevant, because the collection already searched for the campaign's keywords.
+- Reachability: a PHONE or FORM_URL contact point.
+- Also recalculated on `OrganizationClassified` (classification runs after the sighting, so the category would
+  otherwise wait for the night) and after a merge, for the survivor's leads. The nightly `RescoringJob` runs at 02:40.
+- Events can overtake each other: a score is stored only if it was computed later than the stored one
+  (`lead.last_scored_at`; a lead created before its first score carries `-infinity`).

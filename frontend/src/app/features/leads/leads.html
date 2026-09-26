@@ -100,9 +100,7 @@
     <ng-container matColumnDef="score">
       <th mat-header-cell *matHeaderCellDef>Score</th>
       <td mat-cell *matCellDef="let lead">
-        <span class="leads-score" matTooltip="Scoring arrives with a later story">{{
-          lead.score
-        }}</span>
+        <app-score-badge [score]="lead.score" [breakdown]="lead.scoreBreakdown" />
       </td>
     </ng-container>
 

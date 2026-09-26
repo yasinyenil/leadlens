@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { ScoreComponent } from './score-component';
 
 
 export interface LeadListItem { 
@@ -20,6 +21,7 @@ export interface LeadListItem {
     organizationId?: string;
     postalCode?: string;
     score?: number;
+    scoreBreakdown?: Array<ScoreComponent>;
     status?: string;
     website?: string;
 }

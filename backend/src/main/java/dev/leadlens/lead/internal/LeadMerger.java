@@ -14,9 +14,11 @@ import org.springframework.stereotype.Component;
 class LeadMerger {
 
     private final JdbcClient jdbc;
+    private final RescoringService rescoring;
 
-    LeadMerger(JdbcClient jdbc) {
+    LeadMerger(JdbcClient jdbc, RescoringService rescoring) {
         this.jdbc = jdbc;
+        this.rescoring = rescoring;
     }
 
     @ApplicationModuleListener
@@ -50,5 +52,7 @@ class LeadMerger {
                     .param("merged", event.merged())
                     .update();
         }
+        // the survivor now has both records' sites, contacts and signals (S2-06)
+        rescoring.rescoreOrganization(event.survivor());
     }
 }
