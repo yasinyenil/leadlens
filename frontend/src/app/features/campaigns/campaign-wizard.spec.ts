@@ -165,4 +165,69 @@ describe('Campaign wizard', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('was created');
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  it('does not leave the first step without an OSM tag', async () => {
+    const { user } = await renderWizard();
+    await user.type(screen.getByLabelText(/^name/i), 'Warehouse NRW');
+    await addChip(user, 'Lager, Logistik…', 'Lager');
+
+    await next(user);
+
+    expect((await screen.findByRole('alert')).textContent).toContain('searched by tag');
+  });
+
+  it('saves ticked suggestions as approved and the others as not approved', async () => {
+    const { http, user } = await renderWizard();
+    await user.type(screen.getByLabelText(/^name/i), 'Warehouse NRW');
+    await addChip(user, 'Lager, Logistik…', 'Lager');
+
+    await user.click(screen.getByRole('button', { name: /suggest more/i }));
+    const expand = await vi.waitFor(() =>
+      http.expectOne({ method: 'POST', url: '/api/v1/campaigns/keywords:expand' }),
+    );
+    expect(expand.request.body).toEqual({ seeds: ['Lager'] });
+    expand.flush({
+      synonyms: ['Lagerhalle', 'Kontraktlogistik'],
+      osmTags: [{ tag: 'building=warehouse', description: 'Lagerhalle / Warehouse' }],
+      negatives: ['Lagerfeuer'],
+    });
+    await user.click(await screen.findByRole('option', { name: 'Lagerhalle' }));
+    await user.click(screen.getByRole('option', { name: /building=warehouse/ }));
+
+    // a ticked suggestion is enough to satisfy the OSM tag rule
+    await next(user);
+    await user.click(await screen.findByRole('combobox', { name: /bundesland/i }));
+    await user.click(await screen.findByRole('option', { name: 'Nordrhein-Westfalen' }));
+    await next(user);
+    await next(user);
+    await user.click(screen.getByRole('button', { name: /^create$/i }));
+
+    (await vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/v1/campaigns' }))).flush({
+      id: CAMPAIGN,
+    });
+    const keywords = await vi.waitFor(() =>
+      http.expectOne({ method: 'PUT', url: `/api/v1/campaigns/${CAMPAIGN}/keywords` }),
+    );
+    expect(keywords.request.body.keywords).toEqual([
+      { term: 'Lager', kind: 'SEED', language: 'de', approved: true },
+      { term: 'Lagerhalle', kind: 'EXPANDED', language: 'de', approved: true },
+      { term: 'Kontraktlogistik', kind: 'EXPANDED', language: 'de', approved: false },
+      { term: 'building=warehouse', kind: 'OSM_TAG', approved: true },
+      { term: 'Lagerfeuer', kind: 'NEGATIVE', language: 'de', approved: false },
+    ]);
+  });
+
+  it('goes on without suggestions when the model is not reachable', async () => {
+    const { http, user } = await renderWizard();
+    await addChip(user, 'Lager, Logistik…', 'Lager');
+
+    await user.click(screen.getByRole('button', { name: /suggest more/i }));
+    (
+      await vi.waitFor(() =>
+        http.expectOne({ method: 'POST', url: '/api/v1/campaigns/keywords:expand' }),
+      )
+    ).flush({ detail: 'down' }, { status: 503, statusText: 'Service Unavailable' });
+
+    expect((await screen.findByRole('status')).textContent).toContain('not reachable');
+  });
 });

@@ -19,6 +19,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatStepperModule } from '@angular/material/stepper';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -26,6 +27,7 @@ import { CampaignControllerService } from '../../api/api/campaign-controller.ser
 import { CampaignRunControllerService } from '../../api/api/campaign-run-controller.service';
 import { CampaignKeyword } from '../../api/model/campaign-keyword';
 import { CreateCampaign } from '../../api/model/create-campaign';
+import { KeywordSuggestions } from '../../api/model/keyword-suggestions';
 import { RegionView } from '../../api/model/region-view';
 
 type Source = CreateCampaign.SourcesEnum;
@@ -43,12 +45,18 @@ const OSM_TAG = /^[a-z_:]+=[A-Za-z0-9_:*|-]+$/;
 const atLeastOne: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
   (control.value as unknown[]).length > 0 ? null : { required: true };
 
+/** OpenStreetMap is searched by tag, so one typed or ticked tag is needed (the Overpass connector refuses none). */
+const oneOsmTag: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
+  const { osmTags, approvedTags } = group.value as { osmTags: string[]; approvedTags: string[] };
+  return osmTags.length + approvedTags.length > 0 ? null : { osmTagRequired: true };
+};
+
 /**
- * The campaign wizard of docs/11, basic version (S1-02): keywords, region, sources, review.
+ * The campaign wizard of docs/11 (S1-02, S1-11): keywords with LLM suggestions, region, sources, review.
  *
- * The LLM suggestions of step 2 arrive with S1-11, taxonomy and schedule with S2-03 and S2-08; the stepper gains
- * those steps then. Everything the user types here is saved as approved, because they typed it themselves
- * (docs/09 §3: nothing reaches a source without a human having ticked it).
+ * Taxonomy and schedule arrive with S2-03 and S2-08. What the operator types is saved as approved, because they typed
+ * it themselves; a suggestion is approved only when its chip is ticked, and the unticked ones are kept as not
+ * approved (docs/09 §3: nothing reaches a source without a human having ticked it).
  */
 @Component({
   selector: 'app-campaign-wizard',
@@ -67,6 +75,7 @@ const atLeastOne: ValidatorFn = (control: AbstractControl): ValidationErrors | n
     MatSliderModule,
     MatCheckboxModule,
     MatProgressBarModule,
+    MatTooltipModule,
   ],
   templateUrl: './campaign-wizard.html',
   styleUrl: './campaign-wizard.scss',
@@ -88,12 +97,18 @@ export class CampaignWizard implements OnInit {
     { value: 'PLACES', label: 'Google Places', later: 'Coming in Phase 3' },
   ];
 
-  protected readonly keywords = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(200)]],
-    description: ['', Validators.maxLength(2000)],
-    seeds: this.fb.control<string[]>([], atLeastOne),
-    osmTags: this.fb.control<string[]>([], atLeastOne),
-  });
+  protected readonly keywords = this.fb.group(
+    {
+      name: ['', [Validators.required, Validators.maxLength(200)]],
+      description: ['', Validators.maxLength(2000)],
+      seeds: this.fb.control<string[]>([], atLeastOne),
+      osmTags: this.fb.control<string[]>([]),
+      approvedSynonyms: this.fb.control<string[]>([]),
+      approvedTags: this.fb.control<string[]>([]),
+      approvedNegatives: this.fb.control<string[]>([]),
+    },
+    { validators: oneOsmTag },
+  );
 
   protected readonly region = this.fb.group({
     type: this.fb.control<'ADMIN_AREA' | 'RADIUS'>('ADMIN_AREA'),
@@ -113,6 +128,9 @@ export class CampaignWizard implements OnInit {
     initialValue: this.region.controls.type.value,
   });
   protected readonly osmTagError = signal<string | null>(null);
+  protected readonly suggestions = signal<KeywordSuggestions | null>(null);
+  protected readonly suggesting = signal(false);
+  protected readonly suggestError = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -145,6 +163,42 @@ export class CampaignWizard implements OnInit {
     this.osmTagError.set(null);
     this.addTo(this.keywords.controls.osmTags, tag);
     event.chipInput.clear();
+  }
+
+  /**
+   * Asks the local LLM for more terms (docs/09 §3). Slow on a small GPU, and optional: when the model is not
+   * reachable the operator simply goes on with what they typed.
+   */
+  protected async suggest(): Promise<void> {
+    const seeds = this.keywords.controls.seeds.value;
+    if (seeds.length === 0) {
+      return;
+    }
+    this.suggesting.set(true);
+    this.suggestError.set(null);
+    try {
+      const suggestions = await firstValueFrom(this.runsApi.expandKeywords({ seeds }));
+      this.suggestions.set(suggestions);
+      // a new answer replaces the old one, so ticks on chips that are gone must not survive
+      const { approvedSynonyms, approvedTags, approvedNegatives } = this.keywords.controls;
+      approvedSynonyms.setValue(
+        approvedSynonyms.value.filter((t) => suggestions.synonyms?.includes(t)),
+      );
+      approvedTags.setValue(
+        approvedTags.value.filter((t) => suggestions.osmTags?.some((s) => s.tag === t)),
+      );
+      approvedNegatives.setValue(
+        approvedNegatives.value.filter((t) => suggestions.negatives?.includes(t)),
+      );
+    } catch (e) {
+      this.suggestError.set(
+        e instanceof HttpErrorResponse && e.status === 503
+          ? 'Suggestions need the local language model, which is not reachable. You can go on without them.'
+          : 'No suggestions could be made. You can go on without them.',
+      );
+    } finally {
+      this.suggesting.set(false);
+    }
   }
 
   protected remove(control: 'seeds' | 'osmTags', term: string): void {
@@ -218,12 +272,38 @@ export class CampaignWizard implements OnInit {
       : { ...base, regionType: 'ADMIN_AREA', regionCode };
   }
 
+  /** Tags ticked among the suggestions plus the ones typed, for the summary. */
+  protected allOsmTags(): string[] {
+    const { osmTags, approvedTags } = this.keywords.getRawValue();
+    return [...new Set([...osmTags, ...approvedTags])];
+  }
+
   private toKeywords(): CampaignKeyword[] {
-    const { seeds, osmTags } = this.keywords.getRawValue();
-    return [
+    const { seeds, osmTags, approvedSynonyms, approvedTags, approvedNegatives } =
+      this.keywords.getRawValue();
+    const suggested = this.suggestions();
+    const keywords: CampaignKeyword[] = [
       ...seeds.map((term) => ({ term, kind: 'SEED', language: 'de', approved: true })),
       ...osmTags.map((term) => ({ term, kind: 'OSM_TAG', approved: true })),
     ];
+    const typed = new Set(keywords.map((k) => `${k.kind}:${k.term}`));
+    const add = (term: string, kind: string, approved: boolean, language?: string) => {
+      if (!typed.has(`${kind}:${term}`)) {
+        keywords.push({ term, kind, approved, ...(language ? { language } : {}) });
+      }
+    };
+    for (const term of suggested?.synonyms ?? []) {
+      add(term, 'EXPANDED', approvedSynonyms.includes(term), 'de');
+    }
+    for (const { tag } of suggested?.osmTags ?? []) {
+      if (tag) {
+        add(tag, 'OSM_TAG', approvedTags.includes(tag));
+      }
+    }
+    for (const term of suggested?.negatives ?? []) {
+      add(term, 'NEGATIVE', approvedNegatives.includes(term), 'de');
+    }
+    return keywords;
   }
 
   private addTo(control: AbstractControl<string[]>, term: string): void {

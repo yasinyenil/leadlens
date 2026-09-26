@@ -1,7 +1,7 @@
 <h1>New campaign</h1>
 
 <mat-stepper linear orientation="vertical" #stepper>
-  <mat-step [stepControl]="keywords" label="Keywords">
+  <mat-step [stepControl]="keywords" label="Keywords" #keywordStep>
     <form [formGroup]="keywords" class="wizard-step">
       <mat-form-field>
         <mat-label>Name</mat-label>
@@ -57,13 +57,80 @@
           />
         </mat-chip-grid>
         <mat-hint>key=value, e.g. building=warehouse or industrial=logistics</mat-hint>
-        @if (keywords.controls.osmTags.hasError('required')) {
-          <mat-error>OpenStreetMap is searched by tag: add at least one.</mat-error>
-        }
       </mat-form-field>
       @if (osmTagError(); as message) {
         <p class="wizard-error" role="alert">{{ message }}</p>
+      } @else if (keywords.hasError('osmTagRequired') && keywordStep.interacted) {
+        <p class="wizard-error" role="alert">
+          OpenStreetMap is searched by tag: type one or tick a suggested one.
+        </p>
       }
+
+      <section class="wizard-suggestions" aria-label="Suggestions">
+        <button
+          matButton="tonal"
+          type="button"
+          [disabled]="keywords.controls.seeds.value.length === 0 || suggesting()"
+          (click)="suggest()"
+        >
+          <mat-icon>auto_awesome</mat-icon>
+          Suggest more
+        </button>
+        @if (suggesting()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Asking the language model" />
+        }
+        @if (suggestError(); as message) {
+          <p class="wizard-hint" role="status">{{ message }}</p>
+        }
+        @if (suggestions(); as suggested) {
+          <p class="wizard-hint">Tick what fits. Only ticked terms are ever searched for.</p>
+          @if (suggested.synonyms?.length) {
+            <h3>Similar terms</h3>
+            <mat-chip-listbox
+              multiple
+              formControlName="approvedSynonyms"
+              aria-label="Suggested search terms"
+            >
+              @for (term of suggested.synonyms; track term) {
+                <mat-chip-option [value]="term">{{ term }}</mat-chip-option>
+              }
+            </mat-chip-listbox>
+          }
+          @if (suggested.osmTags?.length) {
+            <h3>OSM tags</h3>
+            <mat-chip-listbox
+              multiple
+              formControlName="approvedTags"
+              aria-label="Suggested OSM tags"
+            >
+              @for (tag of suggested.osmTags; track tag.tag) {
+                <mat-chip-option [value]="tag.tag" [matTooltip]="tag.description ?? ''">
+                  {{ tag.tag }}
+                </mat-chip-option>
+              }
+            </mat-chip-listbox>
+          }
+          @if (suggested.negatives?.length) {
+            <h3>Exclude</h3>
+            <mat-chip-listbox
+              multiple
+              formControlName="approvedNegatives"
+              aria-label="Suggested terms to exclude"
+            >
+              @for (term of suggested.negatives; track term) {
+                <mat-chip-option [value]="term">{{ term }}</mat-chip-option>
+              }
+            </mat-chip-listbox>
+          }
+          @if (
+            !suggested.synonyms?.length &&
+            !suggested.osmTags?.length &&
+            !suggested.negatives?.length
+          ) {
+            <p class="wizard-hint">The model had nothing to add.</p>
+          }
+        }
+      </section>
 
       <div class="wizard-actions">
         <a matButton routerLink="/campaigns">Cancel</a>
@@ -145,9 +212,17 @@
       <dt>Name</dt>
       <dd>{{ keywords.controls.name.value }}</dd>
       <dt>Search terms</dt>
-      <dd>{{ keywords.controls.seeds.value.join(', ') }}</dd>
+      <dd>
+        {{
+          keywords.controls.seeds.value.concat(keywords.controls.approvedSynonyms.value).join(', ')
+        }}
+      </dd>
       <dt>OSM tags</dt>
-      <dd>{{ keywords.controls.osmTags.value.join(', ') }}</dd>
+      <dd>{{ allOsmTags().join(', ') }}</dd>
+      @if (keywords.controls.approvedNegatives.value.length) {
+        <dt>Exclude</dt>
+        <dd>{{ keywords.controls.approvedNegatives.value.join(', ') }}</dd>
+      }
       <dt>Region</dt>
       <dd>{{ regionLabel() }}</dd>
       <dt>Sources</dt>

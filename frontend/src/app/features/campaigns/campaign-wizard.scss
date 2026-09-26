@@ -44,3 +44,21 @@
     margin: 0;
   }
 }
+
+.wizard-suggestions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+
+  h3 {
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+}
+
+.wizard-hint {
+  margin: 0;
+  opacity: 0.8;
+}

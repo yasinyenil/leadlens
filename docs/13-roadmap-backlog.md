@@ -234,6 +234,21 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   reports every element as zero-sized and Leaflet then culls every marker as off-screen, so the map spec stubs
   `clientWidth`/`clientHeight`; `fitBounds` is skipped on a zero-sized map in production code for the same reason.
 **S1-11 — Keyword expansion** · deps: S0-07, S1-02 — LLM suggestions + approval chips in the wizard; OSM tags only from the catalog
+- [x] `POST /api/v1/campaigns/keywords:expand` with prompt `expand-keywords@v1`: ≤ 15 synonyms, ≤ 8 OSM tags, ≤ 5
+  negative terms. `extraction.KeywordExpander` drops every tag outside `osm-tag-catalog.json` and records it in
+  `llm_call.validation_errors`; seeds, duplicates and terms that are both wanted and excluded are removed. 503 when the
+  model is unreachable
+- [x] Wizard: **Suggest more** shows the answer as chips; ticked ones are saved as approved, unticked ones as not
+  approved (EXPANDED, OSM_TAG, NEGATIVE). A ticked OSM tag satisfies the "at least one tag" rule, so no tag has to be
+  typed by hand any more. Without the model the wizard says so and works as before
+- [x] 8 unit tests (`KeywordExpanderTest`), 3 integration tests (`KeywordExpansionApiIT`, fake LLM), 3 frontend tests
+- *Decisions:* the endpoint is `/campaigns/keywords:expand`, not `/campaigns/{id}/keywords:expand` as docs/10 had it:
+  the wizard asks in step 1, before there is a campaign, and creating one early would leave half-finished campaigns
+  behind every cancelled wizard. Suggestions are stored when the campaign is, through the existing
+  `PUT /campaigns/{id}/keywords`.
+- *Decisions:* the catalog belongs to the Overpass connector in `collection`, which depends on `campaign`. Rather than
+  reverse that (a cycle), `campaign` declares `OsmTagVocabulary` and `collection` implements it, so the model and the
+  query builder trust one list.
 **S1-12 — Campaign run trigger** · deps: S1-04, S1-01 — added during Phase 1: docs/10 promises `POST /campaigns/{id}/runs` and the roadmap had no story for it, so nothing could actually start a run
 - [x] `POST /api/v1/campaigns/{id}/runs` returns **202** and the run id; the sources are collected in the
   background through `CampaignRunStarted` and the Modulith event registry, so a restart between the click and the
