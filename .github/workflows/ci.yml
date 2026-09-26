@@ -15,9 +15,21 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# hashFiles() is not available in a job-level `if:` (GitHub rejects the whole workflow, so no job ever started).
+# What a job needs to know about the repository is found out by the `detect` job and passed on as an output.
 jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.files.outputs.images }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: files
+        # the image and e2e jobs need the frontend image, which S3-07 adds
+        run: echo "images=$([ -f frontend/Dockerfile ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   backend:
-    if: hashFiles('backend/gradlew') != '' && github.event_name != 'schedule'
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: backend } }
     steps:
@@ -35,7 +47,7 @@ jobs:
         with: { name: backend-reports, path: backend/build/reports }
 
   frontend:
-    if: hashFiles('frontend/package-lock.json') != '' && github.event_name != 'schedule'
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }
     steps:
@@ -48,8 +60,8 @@ jobs:
       - run: npm run build
 
   images:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('backend/gradlew') != '' && hashFiles('frontend/Dockerfile') != ''  # enabled once S3-07 adds frontend/Dockerfile
-    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect.outputs.images == 'true'
+    needs: [detect, backend, frontend]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -72,7 +84,9 @@ jobs:
           docker push $IMG:${{ github.sha }} && docker push $IMG:latest
 
   e2e:
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && hashFiles('frontend/Dockerfile') != ''  # the compose 'app' profile needs the images from S3-07
+    # the compose 'app' profile needs the images from S3-07
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.detect.outputs.images == 'true'
+    needs: [detect]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
