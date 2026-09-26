@@ -246,7 +246,7 @@ describe('Campaign wizard', () => {
     expect(create.request.body.sources).toEqual(['JOBSUCHE']);
   });
 
-  it('offers Jobsuche only for a Bundesland, not for a radius', async () => {
+  it('offers Jobsuche for a radius too, searched around the centre', async () => {
     const { user } = await renderWizard();
     await fillKeywords(user);
     await next(user);
@@ -257,8 +257,8 @@ describe('Campaign wizard', () => {
 
     const jobsuche = screen.getByRole('checkbox', { name: /jobsuche/i }) as HTMLInputElement;
 
-    expect(jobsuche.disabled).toBe(true);
-    expect(screen.getByText(/needs a Bundesland/)).toBeTruthy();
+    expect(jobsuche.disabled).toBe(false);
+    expect(screen.getByText(/searched around the place at the centre/)).toBeTruthy();
   });
 
   it('saves ticked suggestions as approved and the others as not approved', async () => {

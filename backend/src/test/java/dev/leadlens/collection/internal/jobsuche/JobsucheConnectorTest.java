@@ -14,6 +14,7 @@ import dev.leadlens.campaign.SourceType;
 import dev.leadlens.collection.spi.CampaignRunContext;
 import dev.leadlens.collection.spi.CampaignRunContext.Region;
 import dev.leadlens.collection.spi.RawDocumentDraft;
+import dev.leadlens.shared.geo.Geocoder;
 import dev.leadlens.shared.http.PoliteHttpClient;
 import dev.leadlens.shared.http.PoliteHttpProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -35,6 +36,19 @@ class JobsucheConnectorTest {
     private static final String PATH = "/jobboerse/jobsuche-service/pc/v4/jobs";
     private static final java.util.concurrent.atomic.AtomicInteger NEXT_REFNR =
             new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Krefeld's centre has a name; the North Sea has none. */
+    private static final Geocoder FAKE_GEOCODER = new Geocoder() {
+        @Override
+        public java.util.Optional<Point> locate(Address address) {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public java.util.Optional<String> placeName(double latitude, double longitude) {
+            return latitude < 52 ? java.util.Optional.of("Krefeld") : java.util.Optional.empty();
+        }
+    };
 
     private WireMockServer server;
     private JobsucheConnector connector;
@@ -138,14 +152,42 @@ class JobsucheConnectorTest {
     }
 
     @Test
-    void fetch_radiusCampaign_saysWhyItCannotSearch() {
+    void fetch_radiusCampaign_searchesAroundThePlaceAtItsCentre() throws IOException {
+        server.stubFor(get(urlPathEqualTo(PATH))
+                .withQueryParam("wo", equalTo("Krefeld"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(fixture("lager-nrw-page1.json"))));
         CampaignRunContext context =
                 new CampaignRunContext(UUID.randomUUID(), Region.radius(51.33, 6.56, 25), List.of(), List.of("Lager"));
 
+        List<RawDocumentDraft> drafts = connector.fetch(context).toList();
+
+        assertThat(drafts).hasSize(2);
+        server.verify(getRequestedFor(urlPathEqualTo(PATH))
+                .withQueryParam("wo", equalTo("Krefeld"))
+                .withQueryParam("umkreis", equalTo("25")));
+    }
+
+    @Test
+    void fetch_radiusCampaignWithoutAPlaceAtItsCentre_saysWhy() {
+        CampaignRunContext context =
+                new CampaignRunContext(UUID.randomUUID(), Region.radius(54.5, 7.0, 25), List.of(), List.of("Lager"));
+
         assertThatThrownBy(() -> connector.fetch(context).toList())
                 .isInstanceOf(JobsucheException.class)
-                .hasMessageContaining("S2-09");
+                .hasMessageContaining("no place is known");
         server.verify(0, getRequestedFor(urlPathEqualTo(PATH)));
+    }
+
+    @Test
+    void fetch_adminAreaCampaign_sendsNoRadius() throws IOException {
+        stubTerm("Lager", 1, fixture("lager-nrw-page1.json"));
+
+        fetch(List.of("Lager"));
+
+        server.verify(getRequestedFor(urlPathEqualTo(PATH)).withoutQueryParam("umkreis"));
     }
 
     @Test
@@ -171,7 +213,8 @@ class JobsucheConnectorTest {
         return new JobsucheConnector(
                 new PoliteHttpClient(http, new SimpleMeterRegistry()),
                 new JobsucheProperties(
-                        "http://localhost:" + server.port() + PATH, "jobboerse-jobsuche", 100, maxPages, 10, 30));
+                        "http://localhost:" + server.port() + PATH, "jobboerse-jobsuche", 100, maxPages, 10, 30),
+                FAKE_GEOCODER);
     }
 
     private List<RawDocumentDraft> fetch(List<String> terms) {

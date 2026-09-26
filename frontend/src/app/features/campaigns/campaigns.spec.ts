@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { render, screen, within } from '@testing-library/angular';
+import { fireEvent, render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BASE_PATH } from '../../api/variables';
@@ -138,9 +138,11 @@ describe('Campaigns page', () => {
     );
     await userEvent.click(await screen.findByRole('combobox', { name: 'Runs' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Custom (cron)' }));
-    const cron = await screen.findByLabelText('Cron expression');
-    await userEvent.clear(cron);
-    await userEvent.type(cron, '*/5 * * * *');
+    // let the select's panel close first: typing while it hands focus back re-enters change detection
+    await vi.waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    fireEvent.input(await screen.findByLabelText('Cron expression'), {
+      target: { value: '*/5 * * * *' },
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await vi.waitFor(() =>
