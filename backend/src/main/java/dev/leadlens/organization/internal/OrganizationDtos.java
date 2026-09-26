@@ -112,4 +112,9 @@ final class OrganizationDtos {
     record AssignCategories(
             @jakarta.validation.constraints.NotNull UUID campaignId,
             @jakarta.validation.constraints.NotEmpty List<@jakarta.validation.constraints.NotBlank String> codes) {}
+
+    /** One entry of "similar companies": cosine similarity of the embeddings, 1.0 being identical text. */
+    @Schema(name = "SimilarOrganization")
+    record SimilarView(
+            UUID organizationId, String name, @Nullable String city, float similarity) {}
 }

@@ -28,7 +28,8 @@ class LeadController {
             operationId = "listLeads",
             summary = "Lists the leads of a campaign, highest score first.",
             description = "Scores are 0 until the scoring of S2-06 exists. Filters: q (full text over name and "
-                    + "description), city, status, minScore. Cursor pagination.")
+                    + "description, plus semantically close companies), city, status, minScore, similarTo (only the "
+                    + "companies most similar to that organization). Cursor pagination.")
     PageResponse<LeadListItem> list(
             @PathVariable UUID campaignId,
             @RequestParam(required = false) @Nullable String q,
@@ -36,10 +37,12 @@ class LeadController {
             @RequestParam(required = false) @Nullable String status,
             @RequestParam(required = false) @Nullable Integer minScore,
             @RequestParam(required = false) @Nullable String cursor,
-            @RequestParam(required = false) @Nullable Integer limit) {
+            @RequestParam(required = false) @Nullable Integer limit,
+            // last, so the generated client's positional arguments stay where they were
+            @RequestParam(required = false) @Nullable UUID similarTo) {
         return leads.list(
                 campaignId,
-                new LeadService.LeadFilter(q, city, status, minScore),
+                new LeadService.LeadFilter(q, city, status, minScore, similarTo),
                 cursor,
                 PageResponse.sanitiseLimit(limit));
     }
@@ -55,7 +58,8 @@ class LeadController {
             @RequestParam(required = false) @Nullable String q,
             @RequestParam(required = false) @Nullable String city,
             @RequestParam(required = false) @Nullable String status,
-            @RequestParam(required = false) @Nullable Integer minScore) {
-        return leads.map(campaignId, new LeadService.LeadFilter(q, city, status, minScore), MAX_MAP_POINTS);
+            @RequestParam(required = false) @Nullable Integer minScore,
+            @RequestParam(required = false) @Nullable UUID similarTo) {
+        return leads.map(campaignId, new LeadService.LeadFilter(q, city, status, minScore, similarTo), MAX_MAP_POINTS);
     }
 }

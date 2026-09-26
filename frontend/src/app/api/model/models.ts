@@ -28,6 +28,7 @@ export * from './propose-taxonomy';
 export * from './region-view';
 export * from './save-campaign-keywords';
 export * from './save-taxonomy';
+export * from './similar-organization';
 export * from './source-outcome';
 export * from './taxonomy-category';
 export * from './unclassified-organization';

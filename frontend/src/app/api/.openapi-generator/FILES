@@ -14,6 +14,8 @@ api/organization-controller.service.ts
 api/organization-controller.serviceInterface.ts
 api/review-controller.service.ts
 api/review-controller.serviceInterface.ts
+api/similar-organizations-controller.service.ts
+api/similar-organizations-controller.serviceInterface.ts
 api/system-llm-controller.service.ts
 api/system-llm-controller.serviceInterface.ts
 api/taxonomy-controller.service.ts
@@ -52,6 +54,7 @@ model/propose-taxonomy.ts
 model/region-view.ts
 model/save-campaign-keywords.ts
 model/save-taxonomy.ts
+model/similar-organization.ts
 model/source-outcome.ts
 model/taxonomy-category.ts
 model/unclassified-organization.ts

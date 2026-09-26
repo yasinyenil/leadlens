@@ -326,6 +326,19 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   but an unchanged re-sighting costs nothing.
 - *Decisions:* the proposal endpoint is not per campaign, like keyword expansion (S1-11).
 **S2-04 — Embeddings + semantic search** · deps: S0-07 — EmbeddingJob, HNSW index, `similarTo` and semantic `q` in the leads API, "similar companies" in the profile
+- [x] `EmbeddingJob` (JobRunr, every 5 min, batch 200): text = name + description + category labels + 5 newest job
+  titles with the nomic `search_document:` prefix (`extraction.OrganizationEmbedder`); only organizations flagged
+  `embedding_stale`, and only a changed text (hash) costs a model call. A model outage stops the batch, nothing is lost
+- [x] HNSW index (from the baseline) used by `ORDER BY embedding <=> … LIMIT`; `similarTo` and a hybrid `q` (full text
+  or semantically close, `search_query:` prefix) on `GET /campaigns/{id}/leads` and `/map`
+- [x] `GET /organizations/{id}/similar`; profile card "Similar companies" with similarity, linked
+- [x] `JdbcLlmCallLog` writes in its own transaction: a read-only search could not log its query embedding, a failed
+  log insert poisoned the caller's transaction, and a rolled-back pipeline step lost the record of its LLM calls
+- [x] Tests: `OrganizationEmbedderTest` (4), `EmbeddingIT` (7), 2 profile tests; all organization/LLM ITs re-run green
+- *Decisions:* `similarTo` is appended as the last query parameter, so the generated client's positional arguments
+  (`cursor`, `limit`) stay where they were.
+- *Decisions:* semantic hits are a filter, not an ordering: the leads list stays sorted by score (S2-06). The similarity
+  thresholds are configuration, because what nomic-embed-text scores as "related" shows only on real data.
 **S2-05 — Entity resolution complete** · deps: S1-05, S2-04 — rules 3–5, merge operation, review UI; duplicate-rate test on a fixture set
 **S2-06 — Scoring** · deps: S2-01, S2-03 — per doc 09 §7, breakdown tooltip, nightly rescoring
 **S2-07 — Dashboard** · deps: S2-06 — KPIs and charts per doc 11

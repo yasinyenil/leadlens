@@ -36,6 +36,7 @@ class OrganizationService {
     private final OrganizationResolver resolver;
     private final WebsiteCrawls websiteCrawls;
     private final SignalRepository signals;
+    private final EmbeddingRepository embeddings;
     private final ApplicationEventPublisher events;
     private final tools.jackson.databind.ObjectMapper json = new tools.jackson.databind.ObjectMapper();
 
@@ -45,12 +46,14 @@ class OrganizationService {
             OrganizationResolver resolver,
             WebsiteCrawls websiteCrawls,
             SignalRepository signals,
+            EmbeddingRepository embeddings,
             ApplicationEventPublisher events) {
         this.organizations = organizations;
         this.details = details;
         this.resolver = resolver;
         this.websiteCrawls = websiteCrawls;
         this.signals = signals;
+        this.embeddings = embeddings;
         this.events = events;
     }
 
@@ -80,6 +83,8 @@ class OrganizationService {
             websiteCrawls.enqueue(organizationId, campaignId, candidate.website());
         }
 
+        // The EmbeddingJob decides whether the text really changed; flagging every sighting is cheap (S2-04).
+        embeddings.markStale(organizationId);
         // No personal data in the log: the company name is business data, but nothing else goes in (CLAUDE.md).
         log.debug("{} organization {} from {}", created ? "Created" : "Updated", organizationId, source);
         events.publishEvent(new OrganizationUpserted(organizationId, campaignId, organization.getName(), created));
@@ -120,6 +125,10 @@ class OrganizationService {
                         posting.publishedAt(),
                         json.writeValueAsString(payload),
                         posting.refnr())
+                .map(signalId -> {
+                    embeddings.markStale(organizationId); // the job titles are part of the embedded text
+                    return signalId;
+                })
                 .ifPresent(signalId -> events.publishEvent(new SignalDetected(
                         signalId, organizationId, campaignId, "JOB_POSTING", posting.publishedAt())));
         return organizationId;

@@ -95,6 +95,13 @@ Field conflicts are resolved by source priority: MANUAL > WEBSITE(Impressum) > P
 Text = `name + description + category labels + top 5 job titles`, embedded with `nomic-embed-text` (prefix `search_document: `). Queries are embedded with the prefix `search_query: `.
 Uses: "similar companies" (kNN on HNSW index), semantic filter in search, and match rule 5.
 
+Implemented (S2-04): a sighting, a classification or a new job posting sets `organization.embedding_stale`. The
+`EmbeddingJob` (JobRunr, every 5 minutes, 200 at a time) rebuilds the text, and calls the model only when its SHA-256
+differs from `embedding_hash`; if Ollama is down the rest stay stale for the next run. Search: the leads `q` returns the
+full-text hits **plus** up to 100 organizations whose embedding is within cosine similarity 0.6 of the query
+(`leadlens.search.*`); without the model it falls back to full text. `similarTo` keeps the 20 most similar.
+`GET /organizations/{id}/similar` backs "similar companies" on the profile.
+
 ## 7. Scoring (`scoring`)
 `score = fit (0–60) + intent (0–40)`. Weights can be edited per campaign in `campaign.scoring_weights`. Defaults:
 

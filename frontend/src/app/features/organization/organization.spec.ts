@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BASE_PATH } from '../../api/variables';
 import { Organization } from './organization';
 
@@ -69,7 +69,7 @@ const profile = {
 };
 
 describe('Organization profile', () => {
-  const renderProfile = async (status = 200, body: object = profile) => {
+  const renderProfile = async (status = 200, body: object = profile, similar: object[] = []) => {
     await render(Organization, {
       inputs: { id: ID },
       providers: [
@@ -82,6 +82,11 @@ describe('Organization profile', () => {
     const request = TestBed.inject(HttpTestingController).expectOne(`/api/v1/organizations/${ID}`);
     if (status === 200) {
       request.flush(body);
+      await vi.waitFor(() =>
+        TestBed.inject(HttpTestingController)
+          .expectOne(`/api/v1/organizations/${ID}/similar?limit=8`)
+          .flush(similar),
+      );
     } else {
       request.flush('boom', { status, statusText: 'Error' });
     }
@@ -110,6 +115,27 @@ describe('Organization profile', () => {
 
     expect(await screen.findByText(/WZ 52 · Lagerei/)).toBeTruthy();
     expect(screen.getByText('Kontraktlogistik')).toBeTruthy();
+  });
+
+  it('lists similar companies with a link and their similarity', async () => {
+    await renderProfile(200, profile, [
+      {
+        organizationId: '0199a000-0000-7000-8000-000000000099',
+        name: 'Ruhr Logistikzentrum GmbH',
+        city: 'Duisburg',
+        similarity: 0.83,
+      },
+    ]);
+
+    const link = await screen.findByRole('link', { name: 'Ruhr Logistikzentrum GmbH' });
+    expect(link.getAttribute('href')).toBe('/organizations/0199a000-0000-7000-8000-000000000099');
+    expect(screen.getByText('83 %')).toBeTruthy();
+  });
+
+  it('says when no similar companies are known yet', async () => {
+    await renderProfile();
+
+    expect(await screen.findByText(/compared a few minutes after/)).toBeTruthy();
   });
 
   it('says when the company is a staffing agency', async () => {

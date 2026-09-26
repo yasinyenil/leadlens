@@ -8,11 +8,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * JdbcTemplate ≈ Dapper. The table is append-only, so there is no JPA entity for it.
  *
  * <p>Logging must never break a pipeline run: a failure here is warned about, not rethrown.
+ *
+ * <p>Every write runs in its own transaction (REQUIRES_NEW ≈ {@code TransactionScopeOption.RequiresNew}). Otherwise a
+ * failed insert would poison the caller's transaction even though it is caught here, a read-only caller such as the
+ * leads search (which embeds the query, S2-04) could not log at all, and a pipeline step that rolls back would take
+ * the record of its LLM calls with it: exactly the calls worth seeing.
  */
 @Component
 class JdbcLlmCallLog implements LlmCallLog {
@@ -20,9 +28,12 @@ class JdbcLlmCallLog implements LlmCallLog {
     private static final Logger log = LoggerFactory.getLogger(JdbcLlmCallLog.class);
 
     private final JdbcTemplate jdbc;
+    private final TransactionTemplate ownTransaction;
 
-    JdbcLlmCallLog(JdbcTemplate jdbc) {
+    JdbcLlmCallLog(JdbcTemplate jdbc, PlatformTransactionManager transactions) {
         this.jdbc = jdbc;
+        this.ownTransaction = new TransactionTemplate(transactions);
+        this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Override
@@ -35,7 +46,7 @@ class JdbcLlmCallLog implements LlmCallLog {
             @Nullable Integer outputTokens,
             @Nullable String validationErrors) {
         try {
-            jdbc.update(
+            ownTransaction.executeWithoutResult(status -> jdbc.update(
                     """
                     insert into llm_call (id, purpose, model, prompt_version, input_tokens, output_tokens,
                                           latency_ms, success, validation_errors, raw_document_id)
@@ -50,7 +61,7 @@ class JdbcLlmCallLog implements LlmCallLog {
                     latencyMs,
                     success,
                     validationErrors,
-                    call.rawDocumentId());
+                    call.rawDocumentId()));
         } catch (RuntimeException e) {
             // no prompt or document text here: it may contain personal data (CLAUDE.md)
             log.warn("Could not log LLM call purpose={} model={}", call.purpose(), model, e);
@@ -75,12 +86,13 @@ class JdbcLlmCallLog implements LlmCallLog {
     @Override
     public void attachValidationErrors(LlmCall call, String validationErrors) {
         try {
-            jdbc.update("""
+            ownTransaction.executeWithoutResult(
+                    status -> jdbc.update("""
                     update llm_call set validation_errors = ?::jsonb
                      where id = (select id from llm_call
                                   where purpose = ? and raw_document_id is not distinct from ?
                                   order by created_at desc limit 1)
-                    """, validationErrors, call.purpose(), call.rawDocumentId());
+                    """, validationErrors, call.purpose(), call.rawDocumentId()));
         } catch (RuntimeException e) {
             log.warn("Could not attach validation errors for purpose={}", call.purpose(), e);
         }

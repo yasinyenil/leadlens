@@ -124,6 +124,8 @@ create table organization (
   is_staffing_agency boolean not null default false, -- S2-02; proof in field_provenance(field='is_staffing_agency')
   description text,                                     -- LLM summary, max 300 chars
   embedding vector(768),                                -- nomic-embed-text of name+description+categories
+  embedding_stale boolean not null default true,        -- S2-04: something the text is made of changed
+  embedding_hash text,                                  -- sha-256 of the embedded text; unchanged → no model call
   merged_into uuid references organization,             -- set when merged (soft merge, keeps history)
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );

@@ -1,12 +1,17 @@
 package dev.leadlens.organization.internal;
 
 import dev.leadlens.campaign.CampaignTaxonomies;
+import dev.leadlens.extraction.OrganizationEmbedder;
+import dev.leadlens.extraction.llm.LlmException;
 import dev.leadlens.organization.OrganizationSearch;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -17,16 +22,31 @@ import org.springframework.stereotype.Repository;
  * so that old links keep working (docs/09 §5).
  */
 @Repository
+@EnableConfigurationProperties(SemanticSearchProperties.class)
 class JdbcOrganizationSearch implements OrganizationSearch {
+
+    private static final Logger log = LoggerFactory.getLogger(JdbcOrganizationSearch.class);
 
     private final JdbcClient jdbc;
     private final ClassificationRepository classifications;
     private final CampaignTaxonomies taxonomies;
+    private final EmbeddingRepository embeddings;
+    private final OrganizationEmbedder embedder;
+    private final SemanticSearchProperties semantic;
 
-    JdbcOrganizationSearch(JdbcClient jdbc, ClassificationRepository classifications, CampaignTaxonomies taxonomies) {
+    JdbcOrganizationSearch(
+            JdbcClient jdbc,
+            ClassificationRepository classifications,
+            CampaignTaxonomies taxonomies,
+            EmbeddingRepository embeddings,
+            OrganizationEmbedder embedder,
+            SemanticSearchProperties semantic) {
         this.jdbc = jdbc;
         this.classifications = classifications;
         this.taxonomies = taxonomies;
+        this.embeddings = embeddings;
+        this.embedder = embedder;
+        this.semantic = semantic;
     }
 
     @Override
@@ -37,24 +57,54 @@ class JdbcOrganizationSearch implements OrganizationSearch {
                 .collect(Collectors.toMap(Map.Entry::getKey, entry -> labelById.get(entry.getValue())));
     }
 
+    /**
+     * Full text and meaning together (S2-04): "Kühllager" finds the companies that say so, and also "Tiefkühllogistik
+     * GmbH", whose description never uses the word. The semantic half is a bounded kNN on the HNSW index; when the
+     * model is down the search falls back to full text alone rather than failing.
+     */
     @Override
     public List<UUID> matching(Filter filter) {
+        String text = blankToNull(filter.text());
+        String[] semanticIds = text == null ? null : ids(semanticMatches(text));
+        String[] similarIds = filter.similarTo() == null
+                ? null
+                : ids(embeddings.similarTo(filter.similarTo(), semantic.similarLimit()).stream()
+                        .map(EmbeddingRepository.Neighbour::organizationId)
+                        .toList());
         // websearch_to_tsquery understands what a person types, including quoted phrases and -exclusions, and
         // never throws on malformed input the way to_tsquery does.
         return jdbc.sql("""
                         select o.id
                           from organization o
                          where o.merged_into is null
-                           and (:text::text is null or o.search_vector @@ websearch_to_tsquery('german', :text))
+                           and (:text::text is null
+                                or o.search_vector @@ websearch_to_tsquery('german', :text)
+                                or o.id = any(cast(:semanticIds as uuid[])))
+                           and (cast(:similarIds as text[]) is null or o.id = any(cast(:similarIds as uuid[])))
                            and (:city::text is null or exists (
                                    select 1 from location l
                                     where l.organization_id = o.id
                                       and lower(l.city) = :city))
                         """)
-                .param("text", blankToNull(filter.text()))
+                .param("text", text)
+                .param("semanticIds", semanticIds == null ? new String[0] : semanticIds)
+                .param("similarIds", similarIds)
                 .param("city", lowerOrNull(filter.city()))
                 .query(UUID.class)
                 .list();
+    }
+
+    private List<UUID> semanticMatches(String text) {
+        try {
+            return embeddings.nearest(embedder.query(text), semantic.topK(), semantic.minSimilarity());
+        } catch (LlmException unreachable) {
+            log.warn("Semantic search unavailable, using full text only: {}", unreachable.getMessage());
+            return List.of();
+        }
+    }
+
+    private static String[] ids(List<UUID> ids) {
+        return ids.stream().map(UUID::toString).toArray(String[]::new);
     }
 
     @Override
