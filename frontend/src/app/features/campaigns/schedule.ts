@@ -9,10 +9,10 @@ export interface SchedulePreset {
 }
 
 export const SCHEDULE_PRESETS: readonly SchedulePreset[] = [
-  { label: 'Manual only', cron: '' },
-  { label: 'Every night at 02:00', cron: '0 2 * * *' },
-  { label: 'Every Monday at 06:00', cron: '0 6 * * 1' },
-  { label: 'On the 1st of every month at 02:00', cron: '0 2 1 * *' },
+  { label: $localize`Manual only`, cron: '' },
+  { label: $localize`Every night at 02:00`, cron: '0 2 * * *' },
+  { label: $localize`Every Monday at 06:00`, cron: '0 6 * * 1' },
+  { label: $localize`On the 1st of every month at 02:00`, cron: '0 2 1 * *' },
 ];
 
 /** The select's value for "type a cron expression". */
@@ -21,7 +21,9 @@ export const CUSTOM = 'custom';
 /** The name of a schedule as the operator chose it, or the cron itself when it is not one of the presets. */
 export function describeSchedule(cron: string | null | undefined): string {
   const normalised = (cron ?? '').trim();
-  return SCHEDULE_PRESETS.find((p) => p.cron === normalised)?.label ?? `Cron ${normalised}`;
+  return (
+    SCHEDULE_PRESETS.find((p) => p.cron === normalised)?.label ?? $localize`Cron ${normalised}`
+  );
 }
 
 /** Which select option a stored cron corresponds to. */

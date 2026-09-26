@@ -1,5 +1,5 @@
-<h1>Import a list</h1>
-<p class="imports-intro">
+<h1 i18n>Import a list</h1>
+<p class="imports-intro" i18n>
   A CSV you are allowed to use, such as a trade fair's exhibitor list or your own CRM export. Every
   row with a company name becomes a lead of the campaign, and runs through the same checks as the
   other sources.
@@ -7,7 +7,7 @@
 
 <form [formGroup]="form" class="imports-form">
   <mat-form-field>
-    <mat-label>Campaign</mat-label>
+    <mat-label i18n>Campaign</mat-label>
     <mat-select formControlName="campaignId" (valueChange)="selectCampaign($event)">
       @for (campaign of campaigns(); track campaign.id) {
         <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
@@ -15,14 +15,19 @@
     </mat-select>
   </mat-form-field>
   <mat-form-field>
-    <mat-label>Where the list comes from</mat-label>
-    <input matInput formControlName="sourceLabel" placeholder="LogiMAT 2026 exhibitors" />
-    <mat-hint>Shown as the source of every company it adds</mat-hint>
+    <mat-label i18n>Where the list comes from</mat-label>
+    <input
+      matInput
+      formControlName="sourceLabel"
+      placeholder="LogiMAT 2026 exhibitors"
+      i18n-placeholder
+    />
+    <mat-hint i18n>Shown as the source of every company it adds</mat-hint>
   </mat-form-field>
   <div class="imports-file">
     <button matButton="tonal" type="button" (click)="fileInput.click()">
       <mat-icon>upload_file</mat-icon>
-      Choose CSV file
+      <ng-container i18n>Choose CSV file</ng-container>
     </button>
     <input
       #fileInput
@@ -30,12 +35,13 @@
       type="file"
       accept=".csv,text/csv"
       aria-label="CSV file"
+      i18n-aria-label
       (change)="chooseFile($event)"
     />
     @if (file(); as chosen) {
       <span>{{ chosen.name }}</span>
     } @else {
-      <span class="imports-muted">UTF-8 or Excel (Windows-1252), up to 10 MB</span>
+      <span class="imports-muted" i18n>UTF-8 or Excel (Windows-1252), up to 10 MB</span>
     }
   </div>
 </form>
@@ -47,10 +53,10 @@
 @if (preview(); as p) {
   <mat-card class="imports-card">
     <mat-card-header>
-      <mat-card-title>Columns</mat-card-title>
-      <mat-card-subtitle>
-        {{ p.columns.length }} columns, separated by
-        {{ p.delimiter === '\t' ? 'tabs' : '"' + p.delimiter + '"' }}, {{ p.encoding }}
+      <mat-card-title i18n>Columns</mat-card-title>
+      <mat-card-subtitle i18n>
+        {{ p.columns.length }} columns, separated by {{ separatorLabel(p.delimiter) }},
+        {{ p.encoding }}
       </mat-card-subtitle>
     </mat-card-header>
     <mat-card-content>
@@ -59,7 +65,7 @@
           <mat-form-field>
             <mat-label>{{ field.label }}{{ field.key === 'name' ? ' *' : '' }}</mat-label>
             <mat-select [formControlName]="field.key">
-              <mat-option value="">— not in this file —</mat-option>
+              <mat-option value="" i18n>— not in this file —</mat-option>
               @for (column of p.columns; track $index) {
                 <mat-option [value]="column">{{ column }}</mat-option>
               }
@@ -69,7 +75,7 @@
       </form>
 
       @if (mappedFields().length) {
-        <h3>First rows as they will be read</h3>
+        <h3 i18n>First rows as they will be read</h3>
         <div class="imports-preview">
           <table mat-table [dataSource]="p.rows">
             @for (field of mappedFields(); track field.key) {
@@ -85,12 +91,12 @@
       }
     </mat-card-content>
     <mat-card-actions>
-      <button matButton="filled" type="button" [disabled]="!canImport()" (click)="upload()">
+      <button matButton="filled" type="button" [disabled]="!canImport()" (click)="upload()" i18n>
         Import
       </button>
     </mat-card-actions>
     @if (uploading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Importing" />
+      <mat-progress-bar mode="indeterminate" aria-label="Importing" i18n-aria-label />
     }
   </mat-card>
 }
@@ -98,10 +104,10 @@
 @if (result(); as r) {
   <mat-card class="imports-card" role="status">
     <mat-card-header>
-      <mat-card-title>{{ r.fileName }} imported</mat-card-title>
+      <mat-card-title i18n>{{ r.fileName }} imported</mat-card-title>
     </mat-card-header>
     <mat-card-content>
-      <p>
+      <p i18n>
         {{ r.rowsTotal }} rows: {{ r.rowsStored }} new, {{ r.rowsUnchanged }} already imported,
         {{ r.rowsSkipped }} skipped.
       </p>
@@ -112,7 +118,7 @@
           }
         </ul>
       }
-      <p>
+      <p i18n>
         The companies appear on the <a routerLink="/leads">leads page</a> as they are processed.
       </p>
     </mat-card-content>
@@ -120,22 +126,22 @@
 }
 
 @if (history().length) {
-  <h2>Earlier imports</h2>
+  <h2 i18n>Earlier imports</h2>
   <table mat-table [dataSource]="history()" class="imports-history">
     <ng-container matColumnDef="createdAt">
-      <th mat-header-cell *matHeaderCellDef>Imported</th>
+      <th mat-header-cell *matHeaderCellDef i18n>Imported</th>
       <td mat-cell *matCellDef="let i">{{ i.createdAt | date: 'dd.MM.yyyy HH:mm' }}</td>
     </ng-container>
     <ng-container matColumnDef="sourceLabel">
-      <th mat-header-cell *matHeaderCellDef>Source</th>
+      <th mat-header-cell *matHeaderCellDef i18n>Source</th>
       <td mat-cell *matCellDef="let i">{{ i.sourceLabel }}</td>
     </ng-container>
     <ng-container matColumnDef="fileName">
-      <th mat-header-cell *matHeaderCellDef>File</th>
+      <th mat-header-cell *matHeaderCellDef i18n>File</th>
       <td mat-cell *matCellDef="let i">{{ i.fileName }}</td>
     </ng-container>
     <ng-container matColumnDef="rows">
-      <th mat-header-cell *matHeaderCellDef>New / already / skipped</th>
+      <th mat-header-cell *matHeaderCellDef i18n>New / already / skipped</th>
       <td mat-cell *matCellDef="let i">
         {{ i.rowsStored }} / {{ i.rowsUnchanged }} / {{ i.rowsSkipped }}
       </td>

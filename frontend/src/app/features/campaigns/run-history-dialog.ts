@@ -18,30 +18,30 @@ import { CampaignView } from '../../api/model/campaign-view';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, MatDialogModule, MatButtonModule, MatProgressBarModule, MatTableModule],
   template: `
-    <h2 mat-dialog-title>Runs of {{ campaign.name }}</h2>
+    <h2 mat-dialog-title i18n>Runs of {{ campaign.name }}</h2>
     <mat-dialog-content>
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading the runs" />
+        <mat-progress-bar mode="indeterminate" aria-label="Loading the runs" i18n-aria-label />
       } @else if (error(); as message) {
         <p class="history-error" role="alert">{{ message }}</p>
       } @else if (runs().length === 0) {
-        <p>This campaign has not run yet.</p>
+        <p i18n>This campaign has not run yet.</p>
       } @else {
         <table mat-table [dataSource]="runs()" class="history-table">
           <ng-container matColumnDef="startedAt">
-            <th mat-header-cell *matHeaderCellDef>Started</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Started</th>
             <td mat-cell *matCellDef="let run">{{ run.startedAt | date: 'dd.MM.yyyy HH:mm' }}</td>
           </ng-container>
           <ng-container matColumnDef="trigger">
-            <th mat-header-cell *matHeaderCellDef>Started by</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Started by</th>
             <td mat-cell *matCellDef="let run">{{ trigger(run) }}</td>
           </ng-container>
           <ng-container matColumnDef="duration">
-            <th mat-header-cell *matHeaderCellDef>Took</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Took</th>
             <td mat-cell *matCellDef="let run">{{ duration(run) }}</td>
           </ng-container>
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Status</th>
             <td mat-cell *matCellDef="let run">
               {{ label(run.status) }}
               @if (run.error) {
@@ -50,7 +50,7 @@ import { CampaignView } from '../../api/model/campaign-view';
             </td>
           </ng-container>
           <ng-container matColumnDef="sources">
-            <th mat-header-cell *matHeaderCellDef>Stored / fetched</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Stored / fetched</th>
             <td mat-cell *matCellDef="let run">
               @for (outcome of run.outcomes ?? []; track outcome.source) {
                 <div>
@@ -70,7 +70,7 @@ import { CampaignView } from '../../api/model/campaign-view';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton mat-dialog-close type="button">Close</button>
+      <button matButton mat-dialog-close type="button" i18n>Close</button>
     </mat-dialog-actions>
   `,
   styles: `
@@ -101,7 +101,7 @@ export class RunHistoryDialog implements OnInit {
     try {
       this.runs.set(await firstValueFrom(this.runsApi.listCampaignRuns(this.campaign.id!)));
     } catch {
-      this.error.set('The runs could not be loaded.');
+      this.error.set($localize`The runs could not be loaded.`);
     } finally {
       this.loading.set(false);
     }

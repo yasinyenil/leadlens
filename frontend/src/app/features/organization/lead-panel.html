@@ -1,12 +1,12 @@
 <mat-card class="lead-panel">
-  <mat-card-header><mat-card-title>Sales</mat-card-title></mat-card-header>
+  <mat-card-header><mat-card-title i18n>Sales</mat-card-title></mat-card-header>
   <mat-card-content>
     @if (loaded() && leads().length === 0) {
-      <p>This company is not a lead in any campaign.</p>
+      <p i18n>This company is not a lead in any campaign.</p>
     }
     @if (leads().length > 1) {
       <mat-form-field class="lead-panel-campaign">
-        <mat-label>Campaign</mat-label>
+        <mat-label i18n>Campaign</mat-label>
         <mat-select [value]="selectedId()" (valueChange)="select($event)">
           @for (lead of leads(); track lead.id) {
             <mat-option [value]="lead.id">{{ lead.campaignName }}</mat-option>
@@ -22,7 +22,7 @@
         }
         <app-score-badge [score]="lead.score ?? 0" [breakdown]="lead.scoreBreakdown" />
         <mat-form-field class="lead-panel-status" subscriptSizing="dynamic">
-          <mat-label>Status</mat-label>
+          <mat-label i18n>Status</mat-label>
           <mat-select [value]="lead.status" (valueChange)="changeStatus($event)">
             @for (status of statuses; track status) {
               <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
@@ -33,21 +33,23 @@
 
       <form [formGroup]="form" class="lead-panel-form" (ngSubmit)="addActivity()">
         <mat-form-field class="lead-panel-type" subscriptSizing="dynamic">
-          <mat-label>Type</mat-label>
+          <mat-label i18n>Type</mat-label>
           <mat-select formControlName="type">
-            <mat-option value="NOTE">Note</mat-option>
-            <mat-option value="CALL">Call</mat-option>
-            <mat-option value="MEETING">Meeting</mat-option>
+            <mat-option value="NOTE" i18n>Note</mat-option>
+            <mat-option value="CALL" i18n>Call</mat-option>
+            <mat-option value="MEETING" i18n>Meeting</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field class="lead-panel-body" subscriptSizing="dynamic">
-          <mat-label>What happened</mat-label>
+          <mat-label i18n>What happened</mat-label>
           <textarea matInput formControlName="body" rows="2" maxlength="4000"></textarea>
         </mat-form-field>
-        <button matButton="filled" type="submit" [disabled]="form.invalid || saving()">Add</button>
+        <button matButton="filled" type="submit" [disabled]="form.invalid || saving()" i18n>
+          Add
+        </button>
       </form>
 
-      <ol class="lead-panel-history" aria-label="History">
+      <ol class="lead-panel-history" aria-label="History" i18n-aria-label>
         @for (entry of history(); track entry.id) {
           <li>
             <mat-icon aria-hidden="true">{{ icon(entry.type) }}</mat-icon>
@@ -62,7 +64,7 @@
             </div>
           </li>
         } @empty {
-          <li class="lead-panel-empty">Nothing yet.</li>
+          <li class="lead-panel-empty" i18n>Nothing yet.</li>
         }
       </ol>
     }

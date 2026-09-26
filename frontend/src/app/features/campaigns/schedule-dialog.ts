@@ -28,23 +28,25 @@ import { CUSTOM, SCHEDULE_PRESETS, presetOf } from './schedule';
     MatButtonModule,
   ],
   template: `
-    <h2 mat-dialog-title>Schedule of {{ campaign.name }}</h2>
+    <h2 mat-dialog-title i18n>Schedule of {{ campaign.name }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="schedule-form">
         <mat-form-field>
-          <mat-label>Runs</mat-label>
+          <mat-label i18n>Runs</mat-label>
           <mat-select formControlName="preset">
             @for (preset of presets; track preset.cron) {
               <mat-option [value]="preset.cron">{{ preset.label }}</mat-option>
             }
-            <mat-option [value]="custom">Custom (cron)</mat-option>
+            <mat-option [value]="custom" i18n>Custom (cron)</mat-option>
           </mat-select>
         </mat-form-field>
         @if (preset() === custom) {
           <mat-form-field subscriptSizing="dynamic">
-            <mat-label>Cron expression</mat-label>
+            <mat-label i18n>Cron expression</mat-label>
             <input matInput formControlName="cron" placeholder="0 2 * * *" />
-            <mat-hint>minute hour day month weekday, German time; at most once an hour</mat-hint>
+            <mat-hint i18n
+              >minute hour day month weekday, German time; at most once an hour</mat-hint
+            >
           </mat-form-field>
         }
       </form>
@@ -53,8 +55,10 @@ import { CUSTOM, SCHEDULE_PRESETS, presetOf } from './schedule';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton mat-dialog-close type="button">Cancel</button>
-      <button matButton="filled" type="button" [disabled]="saving()" (click)="save()">Save</button>
+      <button matButton mat-dialog-close type="button" i18n>Cancel</button>
+      <button matButton="filled" type="button" [disabled]="saving()" (click)="save()" i18n>
+        Save
+      </button>
     </mat-dialog-actions>
   `,
   styles: `
@@ -100,7 +104,7 @@ export class ScheduleDialog {
       this.dialog.close(updated);
     } catch (e) {
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
-      this.error.set(detail ?? 'The schedule could not be saved.');
+      this.error.set(detail ?? $localize`The schedule could not be saved.`);
     } finally {
       this.saving.set(false);
     }

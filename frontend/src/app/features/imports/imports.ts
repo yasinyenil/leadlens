@@ -112,7 +112,7 @@ export class Imports implements OnInit {
         await this.loadHistory(first);
       }
     } catch {
-      this.error.set('The campaigns could not be loaded.');
+      this.error.set($localize`The campaigns could not be loaded.`);
     }
   }
 
@@ -132,12 +132,12 @@ export class Imports implements OnInit {
       return;
     }
     if (file.size > MAX_BYTES) {
-      this.error.set(`${file.name} is larger than 10 MB. Split it into smaller files.`);
+      this.error.set($localize`${file.name} is larger than 10 MB. Split it into smaller files.`);
       return;
     }
     const preview = readPreview(await readBytes(file));
     if (preview.columns.length === 0) {
-      this.error.set(`${file.name} has no header row.`);
+      this.error.set($localize`${file.name} has no header row.`);
       return;
     }
     this.file.set(file);
@@ -149,6 +149,11 @@ export class Imports implements OnInit {
         string
       >,
     );
+  }
+
+  /** "tabs", or the separator in quotes. */
+  protected separatorLabel(delimiter: string): string {
+    return delimiter === '\t' ? $localize`tabs` : `"${delimiter}"`;
   }
 
   /** A preview cell: the value of the column mapped to this field. */
@@ -188,7 +193,7 @@ export class Imports implements OnInit {
       this.history.update((rows) => [result, ...rows]);
     } catch (e) {
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
-      this.error.set(detail ?? 'The file could not be imported.');
+      this.error.set(detail ?? $localize`The file could not be imported.`);
     } finally {
       this.uploading.set(false);
     }

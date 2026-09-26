@@ -126,12 +126,16 @@ export class SubjectRequests {
       const deletion = await firstValueFrom(this.api.handleSubjectRequest(request));
       const rows = Object.values(deletion.deleted ?? {}).reduce((sum, n) => sum + n, 0);
       const suppressed = deletion.suppressed ?? [];
+      const deleted =
+        rows === 1
+          ? $localize`1 record deleted or redacted.`
+          : $localize`${rows} records deleted or redacted.`;
+      const hints = suppressed.join(', ');
       this.notice.set(
-        `${rows} ${rows === 1 ? 'record' : 'records'} deleted or redacted.` +
-          (suppressed.length ? ` Suppressed from now on: ${suppressed.join(', ')}.` : ''),
+        deleted + (suppressed.length ? $localize` Suppressed from now on: ${hints}.` : ''),
       );
     } catch (e) {
-      this.error.set(this.detail(e, 'The data could not be deleted.'));
+      this.error.set(this.detail(e, $localize`The data could not be deleted.`));
     } finally {
       this.busy.set(false);
     }
@@ -158,7 +162,7 @@ export class SubjectRequests {
       );
     } catch (e) {
       this.result.set(null);
-      this.error.set(this.detail(e, 'The data could not be looked up.'));
+      this.error.set(this.detail(e, $localize`The data could not be looked up.`));
     } finally {
       this.busy.set(false);
     }

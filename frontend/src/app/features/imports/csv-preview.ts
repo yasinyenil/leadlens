@@ -14,30 +14,30 @@ export interface CsvPreview {
 export const CSV_FIELDS = [
   {
     key: 'name',
-    label: 'Company name',
+    label: $localize`Company name`,
     hints: ['firma', 'name', 'unternehmen', 'company', 'aussteller', 'firmenname'],
   },
   {
     key: 'website',
-    label: 'Website',
+    label: $localize`Website`,
     hints: ['website', 'internet', 'homepage', 'url', 'web', 'www'],
   },
   {
     key: 'street',
-    label: 'Street',
+    label: $localize`Street`,
     hints: ['straße', 'strasse', 'street', 'adresse', 'anschrift'],
   },
   {
     key: 'postalCode',
-    label: 'Postal code',
+    label: $localize`Postal code`,
     hints: ['plz', 'postleitzahl', 'zip', 'postal code', 'postcode'],
   },
-  { key: 'city', label: 'City', hints: ['ort', 'stadt', 'city', 'town'] },
-  { key: 'phone', label: 'Phone', hints: ['telefon', 'tel', 'phone', 'telefonnummer'] },
-  { key: 'email', label: 'Email', hints: ['e-mail', 'email', 'mail'] },
+  { key: 'city', label: $localize`City`, hints: ['ort', 'stadt', 'city', 'town'] },
+  { key: 'phone', label: $localize`Phone`, hints: ['telefon', 'tel', 'phone', 'telefonnummer'] },
+  { key: 'email', label: $localize`Email`, hints: ['e-mail', 'email', 'mail'] },
   {
     key: 'description',
-    label: 'Description',
+    label: $localize`Description`,
     hints: ['beschreibung', 'description', 'tätigkeit', 'branche'],
   },
 ] as const;

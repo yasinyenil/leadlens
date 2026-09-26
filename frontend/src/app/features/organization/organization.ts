@@ -52,6 +52,8 @@ import { LeadPanel } from './lead-panel';
   styleUrl: './organization.scss',
 })
 export class Organization {
+  protected readonly notKnown = $localize`not known`;
+
   private readonly api = inject(OrganizationControllerService);
   private readonly similarApi = inject(SimilarOrganizationsControllerService);
 
@@ -101,13 +103,13 @@ export class Organization {
   protected signalLabel(type: string | undefined): string {
     switch (type) {
       case 'JOB_POSTING':
-        return 'Job posting';
+        return $localize`Job posting`;
       case 'NEW_LOCATION':
-        return 'New location';
+        return $localize`New location`;
       case 'WEBSITE_CHANGE':
-        return 'Website change';
+        return $localize`Website change`;
       case 'MANUAL':
-        return 'Note';
+        return $localize`Note`;
       default:
         return type ?? '';
     }
@@ -125,7 +127,7 @@ export class Organization {
       this.profile.set(await firstValueFrom(this.api.getOrganization(id)));
     } catch {
       this.profile.set(null);
-      this.error.set('This organization could not be loaded.');
+      this.error.set($localize`This organization could not be loaded.`);
       return;
     } finally {
       this.loading.set(false);

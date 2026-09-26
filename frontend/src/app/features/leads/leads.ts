@@ -89,15 +89,18 @@ export class Leads implements OnInit {
     this.exportError.set(null);
     try {
       const { rows, suppressed } = await this.store.export();
-      this.exportNotice.set(
-        `${rows} ${rows === 1 ? 'lead' : 'leads'} exported.` +
-          (suppressed
-            ? ` ${suppressed} ${suppressed === 1 ? 'company was' : 'companies were'} left out because of the suppression list.`
-            : ''),
-      );
+      const exported =
+        rows === 1 ? $localize`1 lead exported.` : $localize`${rows} leads exported.`;
+      const left =
+        suppressed === 0
+          ? ''
+          : suppressed === 1
+            ? $localize` 1 company was left out because of the suppression list.`
+            : $localize` ${suppressed} companies were left out because of the suppression list.`;
+      this.exportNotice.set(exported + left);
     } catch {
       this.exportError.set(
-        'The export failed. With more than 20,000 leads, narrow the filters first.',
+        $localize`The export failed. With more than 20,000 leads, narrow the filters first.`,
       );
     } finally {
       this.exporting.set(false);

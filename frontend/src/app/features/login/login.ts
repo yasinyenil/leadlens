@@ -48,7 +48,7 @@ export class Login {
       await this.router.navigateByUrl(returnUrl);
     } catch {
       // Never say which half was wrong, mirroring the backend.
-      this.error.set('Invalid username or password.');
+      this.error.set($localize`Invalid username or password.`);
     } finally {
       this.submitting.set(false);
     }

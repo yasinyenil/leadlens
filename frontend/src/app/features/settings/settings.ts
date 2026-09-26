@@ -27,15 +27,15 @@ type Kind = 'DOMAIN' | 'EMAIL' | 'PHONE' | 'ORG_REGISTER';
 
 /** The kinds an operator adds by hand; "person at a company" comes with subject requests (S3-05). */
 const KINDS: { value: Kind; label: string; placeholder: string }[] = [
-  { value: 'DOMAIN', label: 'Domain', placeholder: 'rheinlager.de' },
-  { value: 'EMAIL', label: 'Email address', placeholder: 'info@rheinlager.de' },
-  { value: 'PHONE', label: 'Phone number', placeholder: '+49 2151 123456' },
-  { value: 'ORG_REGISTER', label: 'Register number', placeholder: 'HRB 1234' },
+  { value: 'DOMAIN', label: $localize`Domain`, placeholder: 'rheinlager.de' },
+  { value: 'EMAIL', label: $localize`Email address`, placeholder: 'info@rheinlager.de' },
+  { value: 'PHONE', label: $localize`Phone number`, placeholder: '+49 2151 123456' },
+  { value: 'ORG_REGISTER', label: $localize`Register number`, placeholder: 'HRB 1234' },
 ];
 
 const LABELS: Record<string, string> = {
   ...Object.fromEntries(KINDS.map((k) => [k.value, k.label])),
-  PERSON_NAME_ORG: 'Person at a company',
+  PERSON_NAME_ORG: $localize`Person at a company`,
 };
 
 /**
@@ -92,7 +92,7 @@ export class Settings implements OnInit {
     try {
       this.entries.set(await firstValueFrom(this.api.listSuppressions()));
     } catch {
-      this.error.set('The suppression list could not be loaded.');
+      this.error.set($localize`The suppression list could not be loaded.`);
     }
   }
 
@@ -122,11 +122,11 @@ export class Settings implements OnInit {
     try {
       const entry = await firstValueFrom(this.api.addSuppression(request));
       this.entries.update((rows) => [entry, ...rows]);
-      this.notice.set(`${this.label(kind)} ${entry.hint} is suppressed from now on.`);
+      this.notice.set($localize`${this.label(kind)} ${entry.hint} is suppressed from now on.`);
       this.form.reset({ kind });
     } catch (e) {
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
-      this.error.set(detail ?? 'The entry could not be added.');
+      this.error.set(detail ?? $localize`The entry could not be added.`);
     } finally {
       this.saving.set(false);
     }
@@ -146,10 +146,14 @@ export class Settings implements OnInit {
     try {
       await firstValueFrom(this.api.removeSuppression(entry.id));
       this.entries.update((rows) => rows.filter((row) => row.id !== entry.id));
-      this.notice.set(`${this.label(entry.kind)} ${entry.hint} can be collected again.`);
+      this.notice.set($localize`${this.label(entry.kind)} ${entry.hint} can be collected again.`);
     } catch (e) {
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
-      this.error.set(detail ?? 'The entry could not be removed.');
+      this.error.set(detail ?? $localize`The entry could not be removed.`);
     }
+  }
+
+  protected removeLabel(hint: string | undefined): string {
+    return $localize`Remove ${hint}`;
   }
 }

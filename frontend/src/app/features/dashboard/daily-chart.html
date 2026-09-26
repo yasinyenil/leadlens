@@ -42,23 +42,30 @@
   @if (hover(); as point) {
     <div class="daily-tooltip" role="status" [style.left]="tooltipLeft(point.x)">
       <span class="daily-tooltip-date">{{ shortDate(point.day.date!) }}</span>
-      <strong>{{ point.day.count }}</strong> new {{ point.day.count === 1 ? 'lead' : 'leads' }}
+      <ng-container i18n
+        ><strong>{{ point.day.count }}</strong>
+        {point.day.count, plural, =1 {new lead} other {new leads}}</ng-container
+      >
     </div>
   }
 </div>
 
 <button matButton class="daily-toggle" type="button" (click)="showTable.set(!showTable())">
-  {{ showTable() ? 'Hide table' : 'Show as table' }}
+  @if (showTable()) {
+    <ng-container i18n>Hide table</ng-container>
+  } @else {
+    <ng-container i18n>Show as table</ng-container>
+  }
 </button>
 @if (showTable()) {
   <table class="daily-table">
-    <caption>
+    <caption i18n>
       New leads per day
     </caption>
     <thead>
       <tr>
-        <th scope="col">Day</th>
-        <th scope="col">New leads</th>
+        <th scope="col" i18n>Day</th>
+        <th scope="col" i18n>New leads</th>
       </tr>
     </thead>
     <tbody>

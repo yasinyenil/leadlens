@@ -29,7 +29,13 @@ import { markerClass } from './marker-style';
 @Component({
   selector: 'app-lead-map',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div #canvas class="lead-map" role="application" aria-label="Map of the leads"></div>`,
+  template: `<div
+    #canvas
+    class="lead-map"
+    role="application"
+    aria-label="Map of the leads"
+    i18n-aria-label
+  ></div>`,
   styles: `
     .lead-map {
       height: 32rem;

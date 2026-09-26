@@ -58,6 +58,11 @@ jobs:
       - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run build
+      - name: German translation is complete (S3-11)
+        run: |
+          npm run i18n:extract
+          git diff --exit-code src/locale/messages.json || (echo "::error::src/locale/messages.json is stale. Run npm run i18n:extract, translate new ids in public/i18n/de.json and commit." && exit 1)
+          npm run i18n:check
 
   images:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect.outputs.images == 'true'

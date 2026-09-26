@@ -1,7 +1,7 @@
-<h1>Review</h1>
+<h1 i18n>Review</h1>
 
 <mat-form-field class="review-campaign">
-  <mat-label>Campaign</mat-label>
+  <mat-label i18n>Campaign</mat-label>
   <mat-select [value]="campaignId()" (valueChange)="selectCampaign($event)">
     @for (campaign of campaigns(); track campaign.id) {
       <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
@@ -10,7 +10,7 @@
 </mat-form-field>
 
 @if (loading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading the review queue" />
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the review queue" i18n-aria-label />
 }
 @if (error(); as message) {
   <p class="review-error" role="alert">{{ message }}</p>
@@ -19,11 +19,13 @@
   <p role="status">{{ message }}</p>
 }
 
-<h2>Not categorized</h2>
+<h2 i18n>Not categorized</h2>
 @if (!loading() && categories().length === 0) {
-  <p>This campaign has no categories, so nothing is sorted. Add them when you create a campaign.</p>
+  <p i18n>
+    This campaign has no categories, so nothing is sorted. Add them when you create a campaign.
+  </p>
 } @else if (!loading() && queue().length === 0) {
-  <p>Nothing to review: every company of this campaign fits a category.</p>
+  <p i18n>Nothing to review: every company of this campaign fits a category.</p>
 }
 
 @for (organization of queue(); track organization.organizationId) {
@@ -44,7 +46,7 @@
       }
       <div class="review-assign">
         <mat-form-field>
-          <mat-label>Categories for {{ organization.name }}</mat-label>
+          <mat-label i18n>Categories for {{ organization.name }}</mat-label>
           <mat-select
             multiple
             [value]="picked()[organization.organizationId!] ?? []"
@@ -60,6 +62,7 @@
           type="button"
           [disabled]="!(picked()[organization.organizationId!] ?? []).length"
           (click)="assign(organization)"
+          i18n
         >
           Assign
         </button>
@@ -68,17 +71,13 @@
   </mat-card>
 }
 
-<h2>Possible duplicates</h2>
+<h2 i18n>Possible duplicates</h2>
 @if (duplicatesLoaded() && duplicates().length === 0) {
-  <p>No possible duplicates: every pair that looked alike has been decided.</p>
+  <p i18n>No possible duplicates: every pair that looked alike has been decided.</p>
 }
 
 @for (candidate of duplicates(); track candidate.id) {
-  <mat-card
-    class="review-item"
-    role="group"
-    [attr.aria-label]="'Possible duplicate: ' + candidate.reason"
-  >
+  <mat-card class="review-item" role="group" [attr.aria-label]="duplicateLabel(candidate.reason)">
     <mat-card-header>
       <mat-card-title>{{ candidate.reason }}</mat-card-title>
     </mat-card-header>
@@ -87,28 +86,28 @@
         @for (side of [candidate.left, candidate.right]; track $index) {
           @if (side) {
             <dl class="review-side">
-              <dt>Name</dt>
+              <dt i18n>Name</dt>
               <dd>
                 <a [routerLink]="['/organizations', side.organizationId]">{{ side.name }}</a>
               </dd>
               @if (side.address) {
-                <dt>Address</dt>
+                <dt i18n>Address</dt>
                 <dd>{{ side.address }}</dd>
               }
               @if (side.domain) {
-                <dt>Website</dt>
+                <dt i18n>Website</dt>
                 <dd>{{ side.domain }}</dd>
               }
               @if (side.register) {
-                <dt>Register</dt>
+                <dt i18n>Register</dt>
                 <dd>{{ side.register }}</dd>
               }
               @if (side.phones?.length) {
-                <dt>Phone</dt>
+                <dt i18n>Phone</dt>
                 <dd>{{ side.phones!.join(', ') }}</dd>
               }
               @if (side.sources?.length) {
-                <dt>Sources</dt>
+                <dt i18n>Sources</dt>
                 <dd>{{ side.sources!.join(', ') }}</dd>
               }
             </dl>
@@ -122,6 +121,7 @@
         type="button"
         [disabled]="deciding() === candidate.id"
         (click)="merge(candidate)"
+        i18n
       >
         Merge
       </button>
@@ -130,6 +130,7 @@
         type="button"
         [disabled]="deciding() === candidate.id"
         (click)="keepApart(candidate)"
+        i18n
       >
         Keep apart
       </button>

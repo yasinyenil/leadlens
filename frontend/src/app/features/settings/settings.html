@@ -1,9 +1,9 @@
-<h1>Settings</h1>
+<h1 i18n>Settings</h1>
 
 <mat-card class="settings-card">
   <mat-card-header>
-    <mat-card-title>Suppression list</mat-card-title>
-    <mat-card-subtitle>
+    <mat-card-title i18n>Suppression list</mat-card-title>
+    <mat-card-subtitle i18n>
       Companies, addresses and numbers that asked not to be contacted. LeadLens stops collecting
       them and leaves them out of every export. Only a masked hint is stored, never the value.
     </mat-card-subtitle>
@@ -11,7 +11,7 @@
   <mat-card-content>
     <form [formGroup]="form" class="settings-form" (ngSubmit)="add()">
       <mat-form-field>
-        <mat-label>Kind</mat-label>
+        <mat-label i18n>Kind</mat-label>
         <mat-select formControlName="kind">
           @for (kind of kinds; track kind.value) {
             <mat-option [value]="kind.value">{{ kind.label }}</mat-option>
@@ -20,21 +20,26 @@
       </mat-form-field>
       @if (isRegister()) {
         <mat-form-field>
-          <mat-label>Register court</mat-label>
-          <input matInput formControlName="court" placeholder="Krefeld" />
+          <mat-label i18n>Register court</mat-label>
+          <input matInput formControlName="court" placeholder="Krefeld" i18n-placeholder />
         </mat-form-field>
       }
       <mat-form-field>
-        <mat-label>Value</mat-label>
+        <mat-label i18n>Value</mat-label>
         <input matInput formControlName="value" [placeholder]="placeholder()" />
       </mat-form-field>
       <mat-form-field class="settings-reason">
-        <mat-label>Reason</mat-label>
-        <input matInput formControlName="reason" placeholder="Objection by email on 26.09.2026" />
+        <mat-label i18n>Reason</mat-label>
+        <input
+          matInput
+          formControlName="reason"
+          placeholder="Objection by email on 26.09.2026"
+          i18n-placeholder
+        />
       </mat-form-field>
       <button matButton="filled" type="submit" [disabled]="saving()">
         <mat-icon>block</mat-icon>
-        Suppress
+        <ng-container i18n>Suppress</ng-container>
       </button>
     </form>
 
@@ -49,35 +54,37 @@
       <div class="settings-table">
         <table mat-table [dataSource]="entries()">
           <ng-container matColumnDef="kind">
-            <th mat-header-cell *matHeaderCellDef>Kind</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Kind</th>
             <td mat-cell *matCellDef="let e">{{ label(e.kind) }}</td>
           </ng-container>
           <ng-container matColumnDef="hint">
-            <th mat-header-cell *matHeaderCellDef>Entry</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Entry</th>
             <td mat-cell *matCellDef="let e">{{ e.hint }}</td>
           </ng-container>
           <ng-container matColumnDef="reason">
-            <th mat-header-cell *matHeaderCellDef>Reason</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Reason</th>
             <td mat-cell *matCellDef="let e">{{ e.reason }}</td>
           </ng-container>
           <ng-container matColumnDef="createdBy">
-            <th mat-header-cell *matHeaderCellDef>Added by</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Added by</th>
             <td mat-cell *matCellDef="let e">{{ e.createdBy ?? '—' }}</td>
           </ng-container>
           <ng-container matColumnDef="createdAt">
-            <th mat-header-cell *matHeaderCellDef>Added</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Added</th>
             <td mat-cell *matCellDef="let e">{{ e.createdAt | date: 'dd.MM.yyyy HH:mm' }}</td>
           </ng-container>
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let e">
               @if (confirming() === e.id) {
-                <button matButton="tonal" type="button" (click)="remove(e)">Confirm removal</button>
+                <button matButton="tonal" type="button" (click)="remove(e)" i18n>
+                  Confirm removal
+                </button>
               } @else {
                 <button
                   matIconButton
                   type="button"
-                  [attr.aria-label]="'Remove ' + e.hint"
+                  [attr.aria-label]="removeLabel(e.hint)"
                   (click)="remove(e)"
                 >
                   <mat-icon>delete</mat-icon>
@@ -90,7 +97,7 @@
         </table>
       </div>
     } @else if (!error()) {
-      <p class="settings-muted">Nothing is suppressed yet.</p>
+      <p class="settings-muted" i18n>Nothing is suppressed yet.</p>
     }
   </mat-card-content>
 </mat-card>

@@ -1,9 +1,9 @@
-<h1>Leads</h1>
+<h1 i18n>Leads</h1>
 
 <mat-card class="leads-filters">
   <form [formGroup]="filters" (ngSubmit)="apply()">
     <mat-form-field>
-      <mat-label>Campaign</mat-label>
+      <mat-label i18n>Campaign</mat-label>
       <mat-select formControlName="campaignId">
         @for (campaign of store.campaigns(); track campaign.id) {
           <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
@@ -12,18 +12,23 @@
     </mat-form-field>
 
     <mat-form-field>
-      <mat-label>Search</mat-label>
-      <input matInput formControlName="q" placeholder="Name, description or what they do" />
+      <mat-label i18n>Search</mat-label>
+      <input
+        matInput
+        formControlName="q"
+        placeholder="Name, description or what they do"
+        i18n-placeholder
+      />
     </mat-form-field>
 
     <mat-form-field>
-      <mat-label>City</mat-label>
+      <mat-label i18n>City</mat-label>
       <input matInput formControlName="city" />
     </mat-form-field>
 
     <div class="leads-filter-actions">
-      <button matButton="filled" type="submit">Apply</button>
-      <button matButton type="button" (click)="reset()">Reset</button>
+      <button matButton="filled" type="submit" i18n>Apply</button>
+      <button matButton type="button" (click)="reset()" i18n>Reset</button>
     </div>
   </form>
 </mat-card>
@@ -33,25 +38,26 @@
     [value]="view()"
     (change)="showMap($event.value)"
     aria-label="Table or map"
+    i18n-aria-label
     hideSingleSelectionIndicator
   >
     <mat-button-toggle value="table">
       <mat-icon>table_rows</mat-icon>
-      Table
+      <ng-container i18n>Table</ng-container>
     </mat-button-toggle>
     <mat-button-toggle value="map">
       <mat-icon>map</mat-icon>
-      Map
+      <ng-container i18n>Map</ng-container>
     </mat-button-toggle>
   </mat-button-toggle-group>
   <button matButton="tonal" type="button" [disabled]="exporting()" (click)="export()">
     <mat-icon>download</mat-icon>
-    Export CSV
+    <ng-container i18n>Export CSV</ng-container>
   </button>
 </div>
 
 @if (store.loading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading leads" />
+  <mat-progress-bar mode="indeterminate" aria-label="Loading leads" i18n-aria-label />
 }
 
 @if (store.error(); as error) {
@@ -66,7 +72,7 @@
 
 @if (view() === 'map') {
   @if (store.mapTruncated()) {
-    <p class="leads-truncated">
+    <p class="leads-truncated" i18n>
       Only the first 5,000 locations are drawn. Narrow the filters to see the rest.
     </p>
   }
@@ -75,20 +81,22 @@
     (organizationSelected)="openOrganization($event)"
   />
 } @else if (store.isEmpty()) {
-  <p class="leads-empty">
+  <p class="leads-empty" i18n>
     No leads yet. A campaign produces leads once it has run and the sources have been read.
   </p>
 } @else {
   <table mat-table [dataSource]="store.items()" class="leads-table">
     <ng-container matColumnDef="name">
-      <th mat-header-cell *matHeaderCellDef>Company</th>
+      <th mat-header-cell *matHeaderCellDef i18n>Company</th>
       <td mat-cell *matCellDef="let lead">
         <a [routerLink]="['/organizations', lead.organizationId]">{{ lead.name }}</a>
         @if (lead.hasRegisterEntry) {
           <mat-icon
             class="leads-verified"
             aria-label="Register entry known"
+            i18n-aria-label
             matTooltip="Commercial register entry known"
+            i18n-matTooltip
             >verified</mat-icon
           >
         }
@@ -96,26 +104,26 @@
     </ng-container>
 
     <ng-container matColumnDef="category">
-      <th mat-header-cell *matHeaderCellDef>Category</th>
+      <th mat-header-cell *matHeaderCellDef i18n>Category</th>
       <td mat-cell *matCellDef="let lead">
         {{ lead.category ?? '—' }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="city">
-      <th mat-header-cell *matHeaderCellDef>City</th>
+      <th mat-header-cell *matHeaderCellDef i18n>City</th>
       <td mat-cell *matCellDef="let lead">{{ lead.city ?? '—' }}</td>
     </ng-container>
 
     <ng-container matColumnDef="score">
-      <th mat-header-cell *matHeaderCellDef>Score</th>
+      <th mat-header-cell *matHeaderCellDef i18n>Score</th>
       <td mat-cell *matCellDef="let lead">
         <app-score-badge [score]="lead.score" [breakdown]="lead.scoreBreakdown" />
       </td>
     </ng-container>
 
     <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <th mat-header-cell *matHeaderCellDef i18n>Status</th>
       <td mat-cell *matCellDef="let lead"><app-status-chip [status]="lead.status" /></td>
     </ng-container>
 
@@ -124,6 +132,8 @@
   </table>
 
   @if (store.hasMore()) {
-    <button matButton type="button" class="leads-more" (click)="store.loadMore()">Load more</button>
+    <button matButton type="button" class="leads-more" (click)="store.loadMore()" i18n>
+      Load more
+    </button>
   }
 }

@@ -1,12 +1,34 @@
 @if (signedIn()) {
   <mat-toolbar color="primary" class="shell-toolbar">
-    <button matIconButton type="button" aria-label="Toggle navigation" (click)="toggleSidenav()">
+    <button
+      matIconButton
+      type="button"
+      aria-label="Toggle navigation"
+      i18n-aria-label
+      i18n-aria-label
+      (click)="toggleSidenav()"
+    >
       <mat-icon>menu</mat-icon>
     </button>
     <span class="shell-title">LeadLens</span>
     <span class="shell-spacer"></span>
+    <button
+      matButton
+      type="button"
+      [matMenuTriggerFor]="languages"
+      aria-label="Language"
+      i18n-aria-label
+      i18n-aria-label
+    >
+      <mat-icon>translate</mat-icon>
+      {{ locale === 'de' ? 'DE' : 'EN' }}
+    </button>
+    <mat-menu #languages="matMenu">
+      <button mat-menu-item type="button" lang="de" (click)="switchLocale('de')">Deutsch</button>
+      <button mat-menu-item type="button" lang="en" (click)="switchLocale('en')">English</button>
+    </mat-menu>
     <span class="shell-user">{{ user()?.username }}</span>
-    <button matButton type="button" (click)="signOut()">Sign out</button>
+    <button matButton type="button" (click)="signOut()" i18n>Sign out</button>
   </mat-toolbar>
 
   <mat-sidenav-container class="shell-container">
@@ -31,7 +53,7 @@
       <main>
         <router-outlet />
       </main>
-      <footer class="shell-footer">
+      <footer class="shell-footer" i18n>
         Contains data © OpenStreetMap contributors (ODbL) · Job data: Bundesagentur für Arbeit
       </footer>
     </mat-sidenav-content>

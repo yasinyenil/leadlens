@@ -1,13 +1,13 @@
-<h1>Dashboard</h1>
+<h1 i18n>Dashboard</h1>
 
 @if (campaignsLoaded() && campaigns().length === 0 && !error()) {
-  <p>
+  <p i18n>
     No campaigns yet. <a routerLink="/campaigns/new">Create the first one</a> to see its numbers
     here.
   </p>
 } @else {
   <mat-form-field class="dashboard-campaign">
-    <mat-label>Campaign</mat-label>
+    <mat-label i18n>Campaign</mat-label>
     <mat-select [value]="campaignId()" (valueChange)="selectCampaign($event)">
       @for (campaign of campaigns(); track campaign.id) {
         <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
@@ -17,35 +17,41 @@
 }
 
 @if (loading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading the dashboard" />
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the dashboard" i18n-aria-label />
 }
 @if (error(); as message) {
   <p class="dashboard-error" role="alert">{{ message }}</p>
 }
 
 @if (stats(); as s) {
-  <section class="dashboard-tiles" aria-label="Key figures">
+  <section class="dashboard-tiles" aria-label="Key figures" i18n-aria-label>
     <mat-card class="dashboard-tile">
-      <span class="dashboard-tile-label">Leads total</span>
+      <span class="dashboard-tile-label" i18n>Leads total</span>
       <span class="dashboard-tile-value">{{ s.leadsTotal }}</span>
     </mat-card>
     <mat-card class="dashboard-tile">
-      <span class="dashboard-tile-label">New in 7 days</span>
+      <span class="dashboard-tile-label" i18n>New in 7 days</span>
       <span class="dashboard-tile-value">{{ s.newLast7Days }}</span>
     </mat-card>
     <mat-card class="dashboard-tile">
-      <span class="dashboard-tile-label">Qualified</span>
+      <span class="dashboard-tile-label" i18n>Qualified</span>
       <span class="dashboard-tile-value">{{ s.qualified }}</span>
-      <span class="dashboard-tile-note">qualified, contacted or won</span>
+      <span class="dashboard-tile-note" i18n>qualified, contacted or won</span>
     </mat-card>
     <mat-card class="dashboard-tile">
-      <span class="dashboard-tile-label">Average score</span>
+      <span class="dashboard-tile-label" i18n>Average score</span>
       <span class="dashboard-tile-value">{{ s.averageScore ?? '–' }}</span>
       <span class="dashboard-tile-note">
         @if (s.averageScore === null || s.averageScore === undefined) {
-          no lead scored yet
+          <ng-container i18n>no lead scored yet</ng-container>
         } @else {
-          of {{ s.scoredLeads }} scored {{ s.scoredLeads === 1 ? 'lead' : 'leads' }}
+          <ng-container i18n
+            >of
+            {s.scoredLeads, plural,
+              =1 {1 scored lead}
+              other {{{ s.scoredLeads }} scored leads}
+            }</ng-container
+          >
         }
       </span>
     </mat-card>
@@ -53,7 +59,7 @@
 
   <div class="dashboard-charts">
     <mat-card class="dashboard-panel">
-      <mat-card-header><mat-card-title>Leads by status</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>Leads by status</mat-card-title></mat-card-header>
       <mat-card-content>
         <ul class="dashboard-funnel">
           @for (entry of s.byStatus; track entry.status) {
@@ -70,7 +76,7 @@
     </mat-card>
 
     <mat-card class="dashboard-panel">
-      <mat-card-header><mat-card-title>New leads per day</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>New leads per day</mat-card-title></mat-card-header>
       <mat-card-content>
         <app-daily-chart [days]="s.newPerDay ?? []" />
       </mat-card-content>
@@ -78,25 +84,25 @@
   </div>
 
   <mat-card class="dashboard-panel">
-    <mat-card-header><mat-card-title>Last runs</mat-card-title></mat-card-header>
+    <mat-card-header><mat-card-title i18n>Last runs</mat-card-title></mat-card-header>
     <mat-card-content>
       @if (runs().length === 0) {
-        <p>
+        <p i18n>
           This campaign has not run yet. Start it from the
           <a routerLink="/campaigns">campaigns</a> page.
         </p>
       } @else {
         <table mat-table [dataSource]="runs()" class="dashboard-runs">
           <ng-container matColumnDef="startedAt">
-            <th mat-header-cell *matHeaderCellDef>Started</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Started</th>
             <td mat-cell *matCellDef="let run">{{ run.startedAt | date: 'dd.MM.yyyy HH:mm' }}</td>
           </ng-container>
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Status</th>
             <td mat-cell *matCellDef="let run">{{ statusLabel(run.status) }}</td>
           </ng-container>
           <ng-container matColumnDef="sources">
-            <th mat-header-cell *matHeaderCellDef>Stored / fetched per source</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Stored / fetched per source</th>
             <td mat-cell *matCellDef="let run">{{ sources(run) || '—' }}</td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="runColumns"></tr>
