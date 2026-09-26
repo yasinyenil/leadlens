@@ -16,7 +16,7 @@ and direct phone numbers. Company data (name, address, register number, generic 
 | Art. 14 information | Must be given within one month of collection, or at first contact at the latest. Template text in `docs/legal/art14-notice.md` (S3-08), linked on first contact |
 | Objection / erasure (Art. 21 / 17) | Subject request endpoint deletes the person + contacts and adds them to the suppression list (hashed) so they are never re-collected |
 | Access (Art. 15) | Subject request `EXPORT` → JSON with all data + sources |
-| Retention | See 07 retention table |
+| Retention | See 07 retention table: applied nightly by `compliance.RetentionJob`, every run audited as `RETENTION_RUN` (S3-04) |
 | Security | Local only, DB password in `.env`, disk encryption (BitLocker) on the PC, backups on encrypted storage |
 | Processing records (Art. 30) | One-page record in `docs/legal/ropa.md` (S3-08) |
 
