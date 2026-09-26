@@ -5,6 +5,8 @@ import dev.leadlens.campaign.SourceType;
 import dev.leadlens.collection.spi.CampaignRunContext;
 import dev.leadlens.collection.spi.RawDocumentDraft;
 import dev.leadlens.collection.spi.SourceConnector;
+import dev.leadlens.shared.geo.Geocoder;
+import dev.leadlens.shared.geo.GeocodingException;
 import dev.leadlens.shared.http.FetchResponse;
 import dev.leadlens.shared.http.PoliteHttpClient;
 import java.net.URI;
@@ -15,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -28,7 +31,8 @@ import tools.jackson.databind.ObjectMapper;
  *
  * <p>One search per approved SEED/EXPANDED term, paged up to {@link JobsucheProperties#maxPages()}. A posting found by
  * two terms is stored once, keyed by its {@code refnr}. Politeness (1 req/s, identifying User-Agent) comes from
- * {@link PoliteHttpClient}; the host is a documented API, so robots.txt does not apply (ADR-0014).
+ * {@link PoliteHttpClient}; the host is a documented API, so robots.txt does not apply (ADR-0014). A radius
+ * campaign searches {@code umkreis} km around the place at its centre (S2-09).
  */
 @Component
 @EnableConfigurationProperties(JobsucheProperties.class)
@@ -57,11 +61,13 @@ class JobsucheConnector implements SourceConnector {
 
     private final PoliteHttpClient http;
     private final JobsucheProperties properties;
+    private final Geocoder geocoder;
     private final ObjectMapper json = new ObjectMapper();
 
-    JobsucheConnector(PoliteHttpClient http, JobsucheProperties properties) {
+    JobsucheConnector(PoliteHttpClient http, JobsucheProperties properties, Geocoder geocoder) {
         this.http = http;
         this.properties = properties;
+        this.geocoder = geocoder;
     }
 
     @Override
@@ -71,7 +77,7 @@ class JobsucheConnector implements SourceConnector {
 
     @Override
     public Stream<RawDocumentDraft> fetch(CampaignRunContext context) {
-        String where = where(context.region());
+        Area where = where(context.region());
         List<String> terms =
                 context.seedTerms().stream().limit(properties.maxTerms()).toList();
         if (terms.isEmpty()) {
@@ -100,10 +106,11 @@ class JobsucheConnector implements SourceConnector {
         return byRefnr.values().stream();
     }
 
-    private JsonNode search(String term, String where, int page) {
+    private JsonNode search(String term, Area where, int page) {
         URI uri = URI.create(properties.endpoint()
                 + "?was=" + encode(term)
-                + "&wo=" + encode(where)
+                + "&wo=" + encode(where.place())
+                + (where.radiusKm() == null ? "" : "&umkreis=" + where.radiusKm())
                 + "&angebotsart=1" // 1 = employment, not apprenticeships or self-employment
                 + "&veroeffentlichtseit=" + properties.publishedWithinDays()
                 + "&page=" + page
@@ -119,18 +126,40 @@ class JobsucheConnector implements SourceConnector {
     }
 
     /**
-     * The search area as the API understands it. A radius campaign has only coordinates, and the API wants a place
-     * name; naming the centre needs the reverse geocoding of S2-09, so until then the source fails with a reason
-     * rather than silently searching the wrong area.
+     * The search area as the API understands it: a place name, and for a radius campaign the radius around it. The
+     * API wants the place by name, so a radius campaign's centre is named by reverse geocoding (S2-09, cached).
      */
-    private static String where(CampaignRunContext.Region region) {
+    private Area where(CampaignRunContext.Region region) {
         if (region.type() == RegionType.ADMIN_AREA && region.adminCode() != null) {
             String name = BUNDESLAENDER.get(region.adminCode());
             if (name != null) {
-                return name;
+                return new Area(name, null);
             }
         }
-        throw new JobsucheException("Jobsuche needs a Bundesland; radius campaigns follow with geocoding (S2-09)");
+        if (region.type() == RegionType.RADIUS
+                && region.centerLatitude() != null
+                && region.centerLongitude() != null
+                && region.radiusKm() != null) {
+            try {
+                return geocoder.placeName(region.centerLatitude(), region.centerLongitude())
+                        .map(place -> new Area(place, region.radiusKm()))
+                        .orElseThrow(() -> new JobsucheException(
+                                "Jobsuche searches around a place, and no place is known at the campaign's centre"));
+            } catch (GeocodingException unavailable) {
+                throw new JobsucheException(
+                        "The campaign's centre could not be named for Jobsuche: " + unavailable.getMessage());
+            }
+        }
+        throw new JobsucheException("Jobsuche needs a Bundesland or a radius around a place");
+    }
+
+    /** @param radiusKm the API's {@code umkreis}; null searches the named area itself */
+    private record Area(String place, @Nullable Integer radiusKm) {
+
+        @Override
+        public String toString() {
+            return radiusKm == null ? place : radiusKm + " km around " + place;
+        }
     }
 
     /** A posting without an employer cannot become an organization, and one without a refnr cannot be deduplicated. */

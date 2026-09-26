@@ -410,14 +410,6 @@ export class CampaignWizard implements OnInit {
   /** Only the fields of the chosen region type are required, as the backend checks (CampaignService). */
   private applyRegionType(type: 'ADMIN_AREA' | 'RADIUS'): void {
     const { regionCode, latitude, longitude } = this.region.controls;
-    const jobsuche = this.sources.controls.JOBSUCHE;
-    if (type === 'RADIUS') {
-      // Jobsuche searches by place name; naming a radius centre needs the geocoding of S2-09
-      jobsuche.setValue(false);
-      jobsuche.disable();
-    } else {
-      jobsuche.enable();
-    }
     if (type === 'RADIUS') {
       regionCode.clearValidators();
       latitude.setValidators([Validators.required, Validators.min(-90), Validators.max(90)]);

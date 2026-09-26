@@ -188,9 +188,7 @@
           <mat-checkbox [formControlName]="option.value">
             {{ option.label }}
             @if (option.value === 'JOBSUCHE' && regionType() === 'RADIUS') {
-              <span class="wizard-later"
-                >— needs a Bundesland until radius search arrives (S2-09)</span
-              >
+              <span class="wizard-later">— searched around the place at the centre</span>
             }
           </mat-checkbox>
         } @else {

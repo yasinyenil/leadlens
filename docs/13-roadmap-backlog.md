@@ -404,6 +404,19 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Decisions:* German time rather than UTC, so "02:00" stays 02:00 across summer time. The old Spring-cron check
   (six fields only) was replaced by JobRunr's parser, because JobRunr is what runs it; six-field values stay valid.
 **S2-09 — Geocoding** · deps: S1-03 — Nominatim at 1 rps, only for locations without geom
+- [x] `shared.geo.Geocoder` (Nominatim, structured search + reverse) through `PoliteHttpClient` at 1 req/s, every answer
+  cached in `geocode_cache` (new migration), misses included; a Nominatim failure caches nothing
+- [x] `GeocodingJob` (every 15 min, batch 100): only locations without `geom`, only with a postal code or city, only of
+  unmerged organizations; `geocode_source = NOMINATIM`; misses retried after 90 days (`location.geocode_attempted_at`)
+- [x] Jobsuche for RADIUS campaigns: the centre is named by reverse geocoding and searched with `umkreis`; the wizard
+  offers Jobsuche for a radius again (the S2-01 restriction is gone)
+- [x] Tests: `NominatimGeocoderTest` (8, WireMock), 3 new `JobsucheConnectorTest` cases, `GeocodingIT` (6); wizard test
+  updated. Also fixed an unhandled `NG0101` in the S2-08 campaigns test, which made `npm test` exit non-zero although
+  every test passed
+- *Decisions:* the geocoder lives in `shared` (open module), not in `organization`: the Jobsuche connector in
+  `collection` needs the reverse lookup too, and one cache and one rate limit for Nominatim is the point.
+- *Decisions:* a new point does not trigger rescoring or entity resolution on its own; the nightly rescoring picks up
+  the region points, and the next sighting of the company uses the point for rule 4.
 **S2-10 — CSV import** · deps: S1-05 — upload, column mapping UI, source label, runs through the same pipeline
 **Release v0.2**
 

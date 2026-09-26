@@ -64,8 +64,8 @@ Rules: a name regex is always combined with a primary tag (`office`, `shop`, `cr
 Header `X-API-Key: jobboerse-jobsuche`. Relevant fields: `refnr`, `titel`, `arbeitgeber`, `arbeitsort{plz,ort,strasse,koordinaten}`, `aktuelleVeroeffentlichungsdatum`.
 - Each posting → `raw_document` (JSON) → organization candidate (employer) + `signal(JOB_POSTING)` with `external_id=refnr`.
 - One search per approved SEED/EXPANDED term (≤ 10 per run), ≤ 5 pages of 100 each (`leadlens.jobsuche.*`). A posting found
-  by two terms is stored once. `wo` is the Bundesland name of an ADMIN_AREA campaign; a RADIUS campaign has only
-  coordinates, so Jobsuche fails for it with a reason until S2-09 can name the centre. 404/204 means "no results".
+  by two terms is stored once. `wo` is the Bundesland name of an ADMIN_AREA campaign; for a RADIUS campaign it is the
+  place at the centre (Nominatim reverse geocoding, S2-09, cached) with `umkreis={radiusKm}`. 404/204 means "no results".
 - The workplace (`arbeitsort`) becomes a location of the employer, with `geocode_source=JOBSUCHE` when the posting
   carries coordinates. The signal links to `https://www.arbeitsagentur.de/jobsuche/jobdetail/{refnr}`.
 - **Staffing agencies**: postings from Personaldienstleister (keyword list + LLM check "is this a staffing agency?") are flagged `is_staffing_agency` and do **not** create an intent signal for the agency itself.
@@ -78,3 +78,14 @@ Header `X-API-Key: jobboerse-jobsuche`. Relevant fields: `refnr`, `titel`, `arbe
 
 ## Attribution in the UI
 The footer and exports show: "Contains data © OpenStreetMap contributors (ODbL) · Job data: Bundesagentur für Arbeit".
+
+## Geocoding (S2-09)
+- `shared.geo.Geocoder` is the only caller of Nominatim. Structured search (`street`, `postalcode`, `city`,
+  `countrycodes=de`, `format=jsonv2`, `limit=1`) for addresses; `/reverse?zoom=10` for the place name at a point
+  (city, town, village or municipality). Through `PoliteHttpClient`: 1 request/s, identifying User-Agent, no robots.txt
+  (documented API, ADR-0014).
+- Every answer is cached in `geocode_cache`, a miss included, keyed by the normalised question (reverse lookups by
+  three decimals, about 100 m). Nothing is cached when Nominatim fails; the job stops and the next run carries on.
+- `GeocodingJob` (every 15 min, 100 locations) fills `location.geom` only where it is empty, with
+  `geocode_source = NOMINATIM`; OSM and Jobsuche coordinates are never replaced. An address Nominatim does not know is
+  asked again after 90 days. `LEADLENS_GEOCODING_ENABLED=false` switches it off.

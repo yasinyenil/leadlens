@@ -166,9 +166,15 @@ create table location (
   kind text not null check (kind in ('HQ','BRANCH','WAREHOUSE','UNKNOWN')),
   street text, postal_code text, city text, country_code char(2) not null default 'DE',
   geom geography(Point,4326), geocode_source text,      -- 'OSM','JOBSUCHE' (workplace of a posting),'NOMINATIM'
-  osm_id text
+  osm_id text,
+  geocode_attempted_at timestamptz                      -- S2-09: last Nominatim try; a miss is retried after 90 days
 );
 create index ix_location_geom on location using gist (geom);
+create table geocode_cache (                            -- S2-09: every Nominatim answer, a miss included (OSMF policy)
+  query text primary key,                               -- 'search|street|postal|city|cc' or 'reverse|lat|lon' (3 dp)
+  found boolean not null, latitude double precision, longitude double precision,
+  place_name text, fetched_at timestamptz not null default now()
+);
 
 create table person (             -- business role data only (see 12-compliance)
   id uuid primary key, organization_id uuid not null references organization on delete cascade,

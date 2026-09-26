@@ -60,6 +60,12 @@ leadlens:
       - overpass-api.de             # OSMF Overpass: 1 query at a time, ≥ 10 s apart, ≤ 50 queries/day
       - nominatim.openstreetmap.org # OSMF Nominatim usage policy: 1 req/s, cache results
       - rest.arbeitsagentur.de      # Bundesagentur für Arbeit Jobsuche API: documented key, 1 req/s
+  geocoding:
+    # Nominatim (S2-09, docs/08 row 6). 1 request/s via leadlens.http.host-delay, every answer cached in geocode_cache.
+    endpoint: https://nominatim.openstreetmap.org
+    enabled: ${LEADLENS_GEOCODING_ENABLED:true}
+    batch-size: 100                 # locations per GeocodingJob run (every 15 min)
+    retry-misses-after: 90d         # an address Nominatim did not know is asked again only after this
   crawler:
     # Website crawler (docs/08 §2). Politeness itself lives in leadlens.http above.
     enabled: ${LEADLENS_CRAWLER_ENABLED:true}   # false collects from OSM only, without following any website
