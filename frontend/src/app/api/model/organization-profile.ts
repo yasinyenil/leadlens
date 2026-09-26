@@ -30,6 +30,7 @@ export interface OrganizationProfile {
     registerCourt?: string;
     registerNumber?: string;
     signals?: Array<OrganizationSignal>;
+    staffingAgency?: boolean;
     vatId?: string;
 }
 

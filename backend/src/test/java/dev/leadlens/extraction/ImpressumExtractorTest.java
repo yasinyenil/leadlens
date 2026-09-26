@@ -50,7 +50,11 @@ class ImpressumExtractorTest {
         PostalCodes postalCodes = new PostalCodes("/fixtures/plz-test.csv");
         llm = mock(LlmGateway.class);
         extractor = new ImpressumExtractor(
-                new RuleExtractor(postalCodes), llm, new ExtractionValidator(postalCodes), new PromptLibrary());
+                new RuleExtractor(postalCodes),
+                llm,
+                new ExtractionValidator(postalCodes),
+                new PromptLibrary(),
+                new StaffingAgencyDetector());
     }
 
     @Test
@@ -106,6 +110,53 @@ class ImpressumExtractorTest {
         extractor.extract(DOCUMENT, URL, PAGE);
 
         verify(llm).recordValidationErrors(any(), eq(List.of("legalName is not in the text")));
+    }
+
+    @Test
+    void extract_modelSaysAgencyAndTheTextProvesIt_isFlaggedWithTheLine() {
+        answer(agency("Rheinlager GmbH & Co. KG"));
+
+        OrganizationCandidate candidate = extractor
+                .extract(
+                        DOCUMENT, URL, PAGE + "Erlaubnis zur Arbeitnehmerüberlassung erteilt durch die BA Düsseldorf\n")
+                .orElseThrow()
+                .candidate();
+
+        assertThat(candidate.staffingAgency()).isTrue();
+        assertThat(candidate.evidence())
+                .containsEntry(
+                        "is_staffing_agency", "Erlaubnis zur Arbeitnehmerüberlassung erteilt durch die BA Düsseldorf");
+    }
+
+    @Test
+    void extract_modelSaysAgencyWithoutProof_isNotFlaggedAndTheClaimIsRecorded() {
+        answer(agency("Rheinlager GmbH & Co. KG"));
+
+        OrganizationCandidate candidate = extract();
+
+        // a wrong flag would silence the company's job postings, so a hunch without a line in the text is dropped
+        assertThat(candidate.staffingAgency()).isFalse();
+        verify(llm).recordValidationErrors(any(), eq(List.of("isStaffingAgency: the text names no staffing business")));
+    }
+
+    @Test
+    void extract_agencyInTheLegalName_isFlaggedWithoutTheModel() {
+        answer(model("Rhein Personaldienstleistungen GmbH"));
+
+        OrganizationCandidate candidate = extractor
+                .extract(DOCUMENT, URL, PAGE.replace("Rheinlager GmbH & Co. KG", "Rhein Personaldienstleistungen GmbH"))
+                .orElseThrow()
+                .candidate();
+
+        assertThat(candidate.staffingAgency()).isTrue();
+        assertThat(candidate.evidence()).containsEntry("is_staffing_agency", "Rhein Personaldienstleistungen GmbH");
+    }
+
+    @Test
+    void extract_ordinaryCompany_isNotAnAgency() {
+        answer(model("Rheinlager GmbH & Co. KG"));
+
+        assertThat(extract().staffingAgency()).isFalse();
     }
 
     @Test
@@ -168,5 +219,10 @@ class ImpressumExtractorTest {
     private static ExtractedOrganization model(String legalName, ExtractedPerson... people) {
         return new ExtractedOrganization(
                 legalName, null, null, null, null, null, List.of(people), List.of(), List.of(), null, null, false);
+    }
+
+    private static ExtractedOrganization agency(String legalName) {
+        return new ExtractedOrganization(
+                legalName, null, null, null, null, null, List.of(), List.of(), List.of(), null, null, true);
     }
 }

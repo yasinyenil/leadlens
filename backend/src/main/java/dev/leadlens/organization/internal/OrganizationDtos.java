@@ -14,6 +14,8 @@ final class OrganizationDtos {
     /**
      * Everything the profile page shows.
      *
+     * @param staffingAgency a Personaldienstleister (S2-02): its job postings are not intent signals; why it was
+     *     flagged is the provenance entry of field {@code is_staffing_agency}
      * @param provenance one entry per field that some document proved, which is what the source icons in the UI
      *     hang off (docs/11)
      */
@@ -28,6 +30,7 @@ final class OrganizationDtos {
             @Nullable String domain,
             @Nullable String description,
             @Nullable String employeeRange,
+            boolean staffingAgency,
             Instant createdAt,
             List<LocationView> locations,
             List<ContactView> contacts,

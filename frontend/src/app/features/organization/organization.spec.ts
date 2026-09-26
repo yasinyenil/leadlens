@@ -64,7 +64,7 @@ const profile = {
 };
 
 describe('Organization profile', () => {
-  const renderProfile = async (status = 200) => {
+  const renderProfile = async (status = 200, body: object = profile) => {
     await render(Organization, {
       inputs: { id: ID },
       providers: [
@@ -76,7 +76,7 @@ describe('Organization profile', () => {
     });
     const request = TestBed.inject(HttpTestingController).expectOne(`/api/v1/organizations/${ID}`);
     if (status === 200) {
-      request.flush(profile);
+      request.flush(body);
     } else {
       request.flush('boom', { status, statusText: 'Error' });
     }
@@ -98,6 +98,19 @@ describe('Organization profile', () => {
       'https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1000123456-S',
     );
     expect(screen.getByText('Job posting')).toBeTruthy();
+  });
+
+  it('says when the company is a staffing agency', async () => {
+    await renderProfile(200, { ...profile, staffingAgency: true });
+
+    expect((await screen.findByRole('note')).textContent).toContain('Staffing agency');
+  });
+
+  it('says nothing about staffing for an ordinary company', async () => {
+    await renderProfile();
+
+    await screen.findByRole('heading', { name: /Rheinlager/ });
+    expect(screen.queryByRole('note')).toBeNull();
   });
 
   it('names the people the Impressum names, with their role', async () => {

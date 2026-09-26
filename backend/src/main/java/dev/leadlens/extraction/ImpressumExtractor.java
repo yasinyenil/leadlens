@@ -59,13 +59,19 @@ public class ImpressumExtractor {
     private final LlmGateway llm;
     private final ExtractionValidator validator;
     private final PromptLibrary prompts;
+    private final StaffingAgencyDetector staffing;
 
     public ImpressumExtractor(
-            RuleExtractor rules, LlmGateway llm, ExtractionValidator validator, PromptLibrary prompts) {
+            RuleExtractor rules,
+            LlmGateway llm,
+            ExtractionValidator validator,
+            PromptLibrary prompts,
+            StaffingAgencyDetector staffing) {
         this.rules = rules;
         this.llm = llm;
         this.validator = validator;
         this.prompts = prompts;
+        this.staffing = staffing;
     }
 
     /**
@@ -107,10 +113,17 @@ public class ImpressumExtractor {
         }
 
         ExtractionValidator.Validated validated = validator.validate(model, cleanText, facts);
+        List<String> errors = new ArrayList<>(validated.errors());
+        // S2-02: "this is a staffing agency" silences every job posting of the company, so a small model's hunch is
+        // not enough. An agency needs the licence for Arbeitnehmerüberlassung and says so; no such line, no flag.
+        Optional<String> staffingQuote = staffing.quote(cleanText);
+        if (model.isStaffingAgency() && staffingQuote.isEmpty()) {
+            errors.add("isStaffingAgency: the text names no staffing business");
+        }
         if (usedLlm) {
             // docs/09 §2: what the guard threw away belongs in llm_call.validation_errors, where a model that
             // starts drifting becomes visible.
-            llm.recordValidationErrors(call, validated.errors());
+            llm.recordValidationErrors(call, errors);
         }
         ExtractedOrganization accepted = validated.accepted();
 
@@ -118,8 +131,13 @@ public class ImpressumExtractor {
         if (name.isEmpty()) {
             return Optional.empty();
         }
-        OrganizationCandidate candidate = candidate(rawDocumentId, url, cleanText, name.get(), accepted);
-        return Optional.of(new ExtractionResult(candidate, usedLlm, validated.errors()));
+        // The name alone is enough ("… Personaldienstleistungen GmbH"); the model's claim needs its line in the text.
+        Optional<String> staffingEvidence = staffing.match(name.get())
+                .map(hit -> name.get())
+                .or(() -> accepted.isStaffingAgency() ? staffingQuote : Optional.empty());
+        OrganizationCandidate candidate =
+                candidate(rawDocumentId, url, cleanText, name.get(), accepted, staffingEvidence.orElse(null));
+        return Optional.of(new ExtractionResult(candidate, usedLlm, List.copyOf(errors)));
     }
 
     // --- prompt ------------------------------------------------------------------
@@ -187,8 +205,18 @@ public class ImpressumExtractor {
                 .findFirst();
     }
 
+    /** @param staffingEvidence the quote that makes this a staffing agency, or null when it is not one */
     private static OrganizationCandidate candidate(
-            UUID rawDocumentId, @Nullable String url, String cleanText, String name, ExtractedOrganization accepted) {
+            UUID rawDocumentId,
+            @Nullable String url,
+            String cleanText,
+            String name,
+            ExtractedOrganization accepted,
+            @Nullable String staffingEvidence) {
+        Map<String, String> evidence = evidence(cleanText, name, accepted);
+        if (staffingEvidence != null) {
+            evidence.put("is_staffing_agency", staffingEvidence);
+        }
         ExtractedOrganization.Address address = accepted.address();
         return new OrganizationCandidate(
                 rawDocumentId,
@@ -211,7 +239,8 @@ public class ImpressumExtractor {
                 accepted.managingDirectors().stream()
                         .map(person -> new OrganizationCandidate.Person(person.name(), person.role()))
                         .toList(),
-                evidence(cleanText, name, accepted));
+                staffingEvidence != null,
+                evidence);
     }
 
     private static OrganizationCandidate.Address toAddress(ExtractedOrganization.Address address) {

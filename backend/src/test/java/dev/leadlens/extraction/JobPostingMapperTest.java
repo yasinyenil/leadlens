@@ -12,7 +12,7 @@ class JobPostingMapperTest {
     private static final UUID DOCUMENT = UUID.randomUUID();
     private static final Instant NOW = Instant.parse("2026-09-26T10:00:00Z");
 
-    private final JobPostingMapper mapper = new JobPostingMapper();
+    private final JobPostingMapper mapper = new JobPostingMapper(new StaffingAgencyDetector());
 
     @Test
     void map_fullPosting_readsEmployerWorkplaceAndSignal() {
@@ -91,5 +91,38 @@ class JobPostingMapperTest {
         assertThat(mapper.map(DOCUMENT, """
                         {"arbeitgeber": "Firma GmbH", "titel": "Lagerhelfer"}
                         """, NOW)).isEmpty();
+    }
+
+    @Test
+    void map_agencyEmployer_flagsItWithTheNameAsEvidence() {
+        JobPosting posting = mapper.map(DOCUMENT, """
+                        {"refnr": "R-1", "arbeitgeber": "Westfalen Personalservice GmbH", "titel": "Lagerhelfer"}
+                        """, NOW).orElseThrow();
+
+        assertThat(posting.employer().staffingAgency()).isTrue();
+        assertThat(posting.employer().evidence()).containsEntry("is_staffing_agency", "Westfalen Personalservice GmbH");
+    }
+
+    @Test
+    void map_agencyTitle_flagsTheEmployer() {
+        JobPosting posting = mapper.map(DOCUMENT, """
+                        {"refnr": "R-1", "arbeitgeber": "Nord Personal GmbH",
+                         "titel": "Staplerfahrer (m/w/d) in Arbeitnehmerüberlassung"}
+                        """, NOW).orElseThrow();
+
+        assertThat(posting.employer().staffingAgency()).isTrue();
+        assertThat(posting.employer().evidence())
+                .containsEntry("is_staffing_agency", "Staplerfahrer (m/w/d) in Arbeitnehmerüberlassung");
+    }
+
+    @Test
+    void map_employerThatDeniesZeitarbeit_isNotFlagged() {
+        JobPosting posting = mapper.map(DOCUMENT, """
+                        {"refnr": "R-1", "arbeitgeber": "Rheinlager Krefeld GmbH",
+                         "titel": "Staplerfahrer (m/w/d) - keine Zeitarbeit"}
+                        """, NOW).orElseThrow();
+
+        assertThat(posting.employer().staffingAgency()).isFalse();
+        assertThat(posting.employer().evidence()).isEmpty();
     }
 }
