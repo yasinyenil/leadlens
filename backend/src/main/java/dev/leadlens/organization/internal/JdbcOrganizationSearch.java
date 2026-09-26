@@ -33,6 +33,7 @@ class JdbcOrganizationSearch implements OrganizationSearch {
     private final EmbeddingRepository embeddings;
     private final OrganizationEmbedder embedder;
     private final SemanticSearchProperties semantic;
+    private final OrganizationProfileRepository profiles;
 
     JdbcOrganizationSearch(
             JdbcClient jdbc,
@@ -40,13 +41,20 @@ class JdbcOrganizationSearch implements OrganizationSearch {
             CampaignTaxonomies taxonomies,
             EmbeddingRepository embeddings,
             OrganizationEmbedder embedder,
-            SemanticSearchProperties semantic) {
+            SemanticSearchProperties semantic,
+            OrganizationProfileRepository profiles) {
         this.jdbc = jdbc;
         this.classifications = classifications;
         this.taxonomies = taxonomies;
         this.embeddings = embeddings;
         this.embedder = embedder;
         this.semantic = semantic;
+        this.profiles = profiles;
+    }
+
+    @Override
+    public UUID current(UUID id) {
+        return profiles.survivorOf(id);
     }
 
     @Override

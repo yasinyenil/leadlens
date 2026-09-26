@@ -16,6 +16,12 @@ public interface OrganizationSearch {
      */
     List<UUID> matching(Filter filter);
 
+    /**
+     * The organization an id stands for now (S2-05): the id itself, or the survivor it was merged into. An event
+     * about an organization can be handled after a person merged it away.
+     */
+    UUID current(UUID id);
+
     /** @return one summary per id that still exists, in no particular order */
     List<Summary> summaries(List<UUID> ids);
 

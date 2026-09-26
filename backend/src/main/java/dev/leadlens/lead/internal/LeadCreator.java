@@ -1,5 +1,6 @@
 package dev.leadlens.lead.internal;
 
+import dev.leadlens.organization.OrganizationSearch;
 import dev.leadlens.organization.OrganizationUpserted;
 import dev.leadlens.shared.Uuids;
 import org.slf4j.Logger;
@@ -21,11 +22,17 @@ class LeadCreator {
     private static final Logger log = LoggerFactory.getLogger(LeadCreator.class);
 
     private final JdbcClient jdbc;
+    private final OrganizationSearch organizations;
 
-    LeadCreator(JdbcClient jdbc) {
+    LeadCreator(JdbcClient jdbc, OrganizationSearch organizations) {
         this.jdbc = jdbc;
+        this.organizations = organizations;
     }
 
+    /**
+     * A sighting can be handled after a person merged its organization away (S2-05); the lead then belongs to the
+     * survivor, where {@link LeadMerger} would have put it.
+     */
     @ApplicationModuleListener
     void on(OrganizationUpserted event) {
         int inserted = jdbc.sql("""
@@ -36,7 +43,7 @@ class LeadCreator {
                         """)
                 .param("id", Uuids.v7())
                 .param("campaignId", event.campaignId())
-                .param("organizationId", event.organizationId())
+                .param("organizationId", organizations.current(event.organizationId()))
                 .update();
         if (inserted > 0) {
             log.debug("Campaign {} has a new lead {}", event.campaignId(), event.organizationId());

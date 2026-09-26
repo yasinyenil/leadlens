@@ -1,0 +1,117 @@
+{
+  "_comment": "S2-05 duplicate-rate fixture: 16 sightings of 10 companies (fictional). 'company' is the ground truth; the test checks that no two companies are ever merged, how many duplicates remain automatically, and that the review queue offers exactly the pairs a person has to decide.",
+  "sightings": [
+    {
+      "source": "OSM",
+      "externalId": "node/101",
+      "content": "{\"type\": \"node\", \"id\": 101, \"lat\": 51.3401, \"lon\": 6.5912, \"tags\": {\"name\": \"Rheinlager Krefeld GmbH\", \"addr:city\": \"Krefeld\", \"phone\": \"+49 2151 555123\"}}",
+      "company": "A",
+      "note": "OSM node of the main site"
+    },
+    {
+      "source": "JOBSUCHE",
+      "externalId": "R-A1",
+      "content": "{\"refnr\": \"R-A1\", \"titel\": \"Fachkraft Lagerlogistik (m/w/d)\", \"arbeitgeber\": \"Rheinlager Krefeld GmbH\", \"aktuelleVeroeffentlichungsdatum\": \"2026-09-20\", \"arbeitsort\": {\"plz\": \"47809\", \"ort\": \"Krefeld\", \"koordinaten\": {\"lat\": 51.3402, \"lon\": 6.5913}}}",
+      "company": "A",
+      "note": "posting at the same site: rule 4"
+    },
+    {
+      "source": "JOBSUCHE",
+      "externalId": "R-A2",
+      "content": "{\"refnr\": \"R-A2\", \"titel\": \"Staplerfahrer (m/w/d)\", \"arbeitgeber\": \"Rheinlager Krefeld GmbH\", \"aktuelleVeroeffentlichungsdatum\": \"2026-09-20\", \"arbeitsort\": {\"plz\": \"47807\", \"ort\": \"Krefeld\", \"koordinaten\": {\"lat\": 51.315, \"lon\": 6.56}}}",
+      "company": "A",
+      "note": "posting at a second site 4 km away: rule 5 (name + city) for review"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/201",
+      "content": "{\"type\": \"node\", \"id\": 201, \"lat\": 51.4344, \"lon\": 6.7623, \"tags\": {\"name\": \"Ruhr Logistikzentrum\", \"addr:city\": \"Duisburg\", \"phone\": \"+49 203 44556677\"}}",
+      "company": "B",
+      "note": "OSM node"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/202",
+      "content": "{\"type\": \"node\", \"id\": 202, \"lat\": 51.439, \"lon\": 6.7623, \"tags\": {\"name\": \"Ruhr Logistikzentrum Halle 2\", \"addr:city\": \"Duisburg\", \"phone\": \"+49 203 44556677\"}}",
+      "company": "B",
+      "note": "second hall 500 m away, same phone: rule 3"
+    },
+    {
+      "source": "JOBSUCHE",
+      "externalId": "R-B1",
+      "content": "{\"refnr\": \"R-B1\", \"titel\": \"Lagermitarbeiter (m/w/d)\", \"arbeitgeber\": \"Ruhr Logistikzentrum GmbH & Co. KG\", \"aktuelleVeroeffentlichungsdatum\": \"2026-09-20\", \"arbeitsort\": {\"plz\": \"47053\", \"ort\": \"Duisburg\", \"koordinaten\": {\"lat\": 51.45, \"lon\": 6.77}}}",
+      "company": "B",
+      "note": "posting 2 km away: rule 5 for review"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/301",
+      "content": "{\"type\": \"node\", \"id\": 301, \"lat\": 50.9667, \"lon\": 6.8833, \"tags\": {\"name\": \"Kölner Speditionshof GmbH\", \"addr:city\": \"Köln\", \"website\": \"https://www.koelner-speditionshof.de\"}}",
+      "company": "C",
+      "note": "OSM node with website"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/302",
+      "content": "{\"type\": \"node\", \"id\": 302, \"lat\": 50.99, \"lon\": 6.9, \"tags\": {\"name\": \"Speditionshof Köln Lager Nord\", \"addr:city\": \"Köln\", \"website\": \"https://koelner-speditionshof.de/lager\"}}",
+      "company": "C",
+      "note": "other site, same domain: rule 2"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/401",
+      "content": "{\"type\": \"node\", \"id\": 401, \"lat\": 51.33, \"lon\": 6.58, \"tags\": {\"name\": \"Lagerhaus Krefeld GmbH\", \"addr:city\": \"Krefeld\"}}",
+      "company": "D",
+      "note": "a different company"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/501",
+      "content": "{\"type\": \"node\", \"id\": 501, \"lat\": 51.36, \"lon\": 6.57, \"tags\": {\"name\": \"Lagerhaus Krefeld Nord GmbH\", \"addr:city\": \"Krefeld\"}}",
+      "company": "E",
+      "note": "similar name, same city, different company: review must keep them apart"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/601",
+      "content": "{\"type\": \"node\", \"id\": 601, \"lat\": 53.0793, \"lon\": 8.8017, \"tags\": {\"name\": \"Nord Lager GmbH\", \"addr:city\": \"Bremen\", \"phone\": \"+49 800 1234567\"}}",
+      "company": "F1",
+      "note": "shares a 0800 hotline with F2"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/602",
+      "content": "{\"type\": \"node\", \"id\": 602, \"lat\": 53.5511, \"lon\": 9.9937, \"tags\": {\"name\": \"Nord Lager Service GmbH\", \"addr:city\": \"Hamburg\", \"phone\": \"+49 800 1234567\"}}",
+      "company": "F2",
+      "note": "hotline must not merge them (rule 3 excludes service numbers)"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/701",
+      "content": "{\"type\": \"node\", \"id\": 701, \"lat\": 50.93, \"lon\": 6.95, \"tags\": {\"name\": \"Bäckerei Schmitz\", \"addr:city\": \"Köln\"}}",
+      "company": "G",
+      "note": "unrelated"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/801",
+      "content": "{\"type\": \"node\", \"id\": 801, \"lat\": 51.9607, \"lon\": 7.6261, \"tags\": {\"name\": \"Westfalen Kühlhaus GmbH\", \"addr:city\": \"Münster\"}}",
+      "company": "H",
+      "note": "OSM node"
+    },
+    {
+      "source": "JOBSUCHE",
+      "externalId": "R-H1",
+      "content": "{\"refnr\": \"R-H1\", \"titel\": \"Kommissionierer Tiefkühl (m/w/d)\", \"arbeitgeber\": \"Westfalen Kühlhaus GmbH\", \"aktuelleVeroeffentlichungsdatum\": \"2026-09-20\", \"arbeitsort\": {\"plz\": \"48143\", \"ort\": \"Münster\", \"koordinaten\": {\"lat\": 51.9608, \"lon\": 7.6262}}}",
+      "company": "H",
+      "note": "posting at the same site: rule 4"
+    },
+    {
+      "source": "OSM",
+      "externalId": "node/901",
+      "content": "{\"type\": \"node\", \"id\": 901, \"lat\": 52.0302, \"lon\": 8.5325, \"tags\": {\"name\": \"Lippe Logistik AG\", \"addr:city\": \"Bielefeld\"}}",
+      "company": "I",
+      "note": "unrelated"
+    }
+  ]
+}

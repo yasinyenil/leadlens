@@ -37,6 +37,7 @@ class OrganizationService {
     private final WebsiteCrawls websiteCrawls;
     private final SignalRepository signals;
     private final EmbeddingRepository embeddings;
+    private final MergeCandidates mergeCandidates;
     private final ApplicationEventPublisher events;
     private final tools.jackson.databind.ObjectMapper json = new tools.jackson.databind.ObjectMapper();
 
@@ -47,6 +48,7 @@ class OrganizationService {
             WebsiteCrawls websiteCrawls,
             SignalRepository signals,
             EmbeddingRepository embeddings,
+            MergeCandidates mergeCandidates,
             ApplicationEventPublisher events) {
         this.organizations = organizations;
         this.details = details;
@@ -54,6 +56,7 @@ class OrganizationService {
         this.websiteCrawls = websiteCrawls;
         this.signals = signals;
         this.embeddings = embeddings;
+        this.mergeCandidates = mergeCandidates;
         this.events = events;
     }
 
@@ -85,6 +88,11 @@ class OrganizationService {
 
         // The EmbeddingJob decides whether the text really changed; flagging every sighting is cheap (S2-04).
         embeddings.markStale(organizationId);
+        // Rule 5 (S2-05): a similar name in the same city is a question for a person, not a merge.
+        int proposed = mergeCandidates.proposeByNameAndCity(organizationId);
+        if (proposed > 0) {
+            log.debug("Organization {} might be the same as {} other(s); queued for review", organizationId, proposed);
+        }
         // No personal data in the log: the company name is business data, but nothing else goes in (CLAUDE.md).
         log.debug("{} organization {} from {}", created ? "Created" : "Updated", organizationId, source);
         events.publishEvent(new OrganizationUpserted(organizationId, campaignId, organization.getName(), created));

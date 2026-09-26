@@ -12,6 +12,8 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { AssignCategories } from '../model/models';
+import { MergeCandidate } from '../model/models';
+import { MergeResult } from '../model/models';
 import { UnclassifiedOrganization } from '../model/models';
 
 
@@ -33,11 +35,34 @@ export interface ReviewControllerServiceInterface {
     assignCategories(id: string, assignCategories: AssignCategories, extraHttpRequestParams?: any): Observable<{}>;
 
     /**
+     * Pairs that might be the same company, oldest first, with both sides and the reason.
+     * 
+     * @endpoint get /api/v1/review/merge-candidates
+     */
+    listMergeCandidates(extraHttpRequestParams?: any): Observable<Array<MergeCandidate>>;
+
+    /**
      * Organizations of a campaign that fit none of its categories, newest first.
      * 
      * @endpoint get /api/v1/review/unclassified
      * @param campaignId 
      */
     listUnclassified(campaignId: string, extraHttpRequestParams?: any): Observable<Array<UnclassifiedOrganization>>;
+
+    /**
+     * Merges the pair into the older organization; the other keeps pointing at it.
+     * 
+     * @endpoint post /api/v1/review/merge-candidates/{id}:merge
+     * @param id 
+     */
+    mergeCandidate(id: string, extraHttpRequestParams?: any): Observable<MergeResult>;
+
+    /**
+     * Keeps the pair apart; it is never proposed again.
+     * 
+     * @endpoint post /api/v1/review/merge-candidates/{id}:reject
+     * @param id 
+     */
+    rejectCandidate(id: string, extraHttpRequestParams?: any): Observable<{}>;
 
 }

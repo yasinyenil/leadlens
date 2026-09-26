@@ -31,16 +31,19 @@ class EmbeddingService {
     private final OrganizationEmbedder embedder;
     private final CampaignTaxonomies taxonomies;
     private final TransactionTemplate transactions;
+    private final MergeCandidates mergeCandidates;
 
     EmbeddingService(
             EmbeddingRepository embeddings,
             OrganizationEmbedder embedder,
             CampaignTaxonomies taxonomies,
-            TransactionTemplate transactions) {
+            TransactionTemplate transactions,
+            MergeCandidates mergeCandidates) {
         this.embeddings = embeddings;
         this.embedder = embedder;
         this.taxonomies = taxonomies;
         this.transactions = transactions;
+        this.mergeCandidates = mergeCandidates;
     }
 
     /**
@@ -89,6 +92,11 @@ class EmbeddingService {
             embeddings.save(organizationId, null, hash); // a sighting that changed nothing the vector is made of
         } else {
             embeddings.save(organizationId, embedder.document(text), hash);
+            // Rule 5, second half (S2-05): a nearly identical text is worth a look by a person.
+            embeddings.similarTo(organizationId, 1).stream()
+                    .filter(nearest -> nearest.similarity() >= MergeCandidates.EMBEDDING_MIN_SIMILARITY)
+                    .forEach(nearest -> mergeCandidates.proposeByEmbedding(
+                            organizationId, nearest.organizationId(), nearest.similarity()));
         }
         return true;
     }

@@ -40,4 +40,23 @@ interface OrganizationRepository extends JpaRepository<OrganizationEntity, UUID>
             @Param("longitude") double longitude,
             @Param("minSimilarity") double minSimilarity,
             @Param("meters") double meters);
+
+    /**
+     * Rule 3: the same phone number and a name at least somewhat alike. A shared switchboard number is common inside
+     * a group of companies, which is why the name still has to agree a little.
+     */
+    @Query(value = """
+            select o.*
+              from organization o
+              join contact_point c on c.organization_id = o.id and c.type = 'PHONE'
+             where o.merged_into is null
+               and c.value in (:phones)
+               and similarity(o.name_normalized, :nameNormalized) >= :minSimilarity
+             order by similarity(o.name_normalized, :nameNormalized) desc, o.created_at
+             limit 1
+            """, nativeQuery = true)
+    Optional<OrganizationEntity> findByPhoneAndSimilarName(
+            @Param("phones") java.util.Collection<String> phones,
+            @Param("nameNormalized") String nameNormalized,
+            @Param("minSimilarity") double minSimilarity);
 }

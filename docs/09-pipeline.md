@@ -83,13 +83,28 @@ Matching in order. The first rule that hits wins:
 | 5 | Name similarity ≥ 0.7 **and** same city, or embedding cosine ≥ 0.92 | candidate pair → **review queue** (UI: merge / keep apart) |
 | — | otherwise | new organization |
 
-Implemented: rules 1, 2 and 4 (rule 4 arrived with S2-01, because job postings carry neither a register entry nor a
-domain). Rule 4 never matches two records whose domains are both known and differ. Resolution for one normalized name
-and one domain is serialised with a transaction-scoped advisory lock, since documents are processed concurrently.
-Rules 3 and 5 follow with S2-05.
+Implemented (S2-01, S2-05): all five. Rule 4 arrived with S2-01, because job postings carry neither a register entry
+nor a domain. Rules 4 and 5 never pair two records whose domains are both known and differ. Resolution for one
+normalized name and one domain is serialised with a transaction-scoped advisory lock, since documents are processed
+concurrently.
+- Rule 3 excludes service numbers, which front call centres and whole groups of companies: `+49 800` (toll-free),
+  `+49 180` (shared cost), `+49 900` (premium), `+49 137`/`+49 138` (mass calls). `OrganizationResolver.isHotline`.
+- Rule 5 runs after each sighting (name + city, against every city the organization has a location in) and after each
+  new embedding (the nearest neighbour at cosine ≥ 0.92). A pair is stored once in `merge_candidate`, whatever its
+  status, so a pair kept apart is never proposed again. The queue is not per campaign: organizations are shared.
 
-A merge keeps the older ID, points `merged_into` of the other record to it, moves children (locations, contacts, signals, provenance) over, and adds the old name as an alias.
+A merge keeps the older ID, points `merged_into` of the other record to it, moves children (locations, contacts,
+people, aliases, signals, provenance, categories, classifications) over, and adds the losing name as an alias
+(source `MERGE`). Leads follow in `lead` (`OrganizationsMerged`): one lead per campaign stays, with both histories and
+the earlier first sighting. Old links to the merged ID resolve to the survivor.
 Field conflicts are resolved by source priority: MANUAL > WEBSITE(Impressum) > PLACES > OSM > JOBSUCHE > CSV. Within the same source the newer observation wins.
+Today that applies to the name, on a sighting and on a merge alike; every other field is only filled while empty,
+because overwriting a legal field is a correction for a person (manual corrections, S3-01).
+
+The duplicate-rate test (`DuplicateRateIT`, fixture `fixtures/entity-resolution/sightings.json`): 16 sightings of 10
+companies. No false merge; 12 organizations automatically (20 % duplicates: two companies with a second site that
+only a person can confirm); the review queue holds exactly those two pairs plus one pair of look-alike but different
+companies; after the review, 10 organizations.
 
 ## 6. Embeddings & semantic search
 Text = `name + description + category labels + top 5 job titles`, embedded with `nomic-embed-text` (prefix `search_document: `). Queries are embedded with the prefix `search_query: `.

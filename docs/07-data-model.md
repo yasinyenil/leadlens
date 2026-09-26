@@ -149,6 +149,18 @@ create table organization_classification (             -- S2-03: was it looked a
   classified_at timestamptz not null default now(),
   primary key (organization_id, campaign_id)
 );
+create table merge_candidate (                          -- S2-05: rule 5 of docs/09 §5 asks a person instead of merging
+  id uuid primary key,
+  organization_a uuid not null references organization on delete cascade,
+  organization_b uuid not null references organization on delete cascade,
+  rule text not null check (rule in ('NAME_CITY','EMBEDDING')),
+  reason text not null,                                 -- what the reviewer sees, e.g. "Similar name (82 %) in Krefeld"
+  similarity real,
+  status text not null default 'PENDING' check (status in ('PENDING','MERGED','REJECTED')),
+  decided_at timestamptz,
+  check (organization_a < organization_b),              -- one row per pair, whichever side found the other
+  unique (organization_a, organization_b)               -- whatever the status, so "keep apart" sticks
+);
 create table location (
   id uuid primary key, organization_id uuid not null references organization on delete cascade,
   kind text not null check (kind in ('HQ','BRANCH','WAREHOUSE','UNKNOWN')),

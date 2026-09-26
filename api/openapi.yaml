@@ -548,6 +548,59 @@ paths:
       summary: "The organizations most similar to this one, best first."
       tags:
       - similar-organizations-controller
+  /api/v1/review/merge-candidates:
+    get:
+      operationId: listMergeCandidates
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MergeCandidate"
+          description: OK
+      summary: "Pairs that might be the same company, oldest first, with both sides\
+        \ and the reason."
+      tags:
+      - review-controller
+  /api/v1/review/merge-candidates/{id}:merge:
+    post:
+      operationId: mergeCandidate
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MergeResult"
+          description: OK
+      summary: Merges the pair into the older organization; the other keeps pointing
+        at it.
+      tags:
+      - review-controller
+  /api/v1/review/merge-candidates/{id}:reject:
+    post:
+      operationId: rejectCandidate
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      summary: Keeps the pair apart; it is never proposed again.
+      tags:
+      - review-controller
   /api/v1/review/unclassified:
     get:
       operationId: listUnclassified
@@ -937,6 +990,53 @@ components:
       required:
       - password
       - username
+    MergeCandidate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        left:
+          $ref: "#/components/schemas/MergeSide"
+        reason:
+          type: string
+        right:
+          $ref: "#/components/schemas/MergeSide"
+        rule:
+          type: string
+        similarity:
+          type: number
+          format: float
+    MergeResult:
+      type: object
+      properties:
+        survivorId:
+          type: string
+          format: uuid
+    MergeSide:
+      type: object
+      properties:
+        address:
+          type: string
+        domain:
+          type: string
+        legalForm:
+          type: string
+        name:
+          type: string
+        organizationId:
+          type: string
+          format: uuid
+        phones:
+          type: array
+          items:
+            type: string
+        register:
+          type: string
+        sources:
+          type: array
+          items:
+            type: string
     OrganizationCategory:
       type: object
       properties:

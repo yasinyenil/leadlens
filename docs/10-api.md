@@ -24,7 +24,7 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | GET | `/organizations/{id}/similar?limit=` | Most similar organizations by embedding, best first, with the similarity (S2-04) |
 | PATCH | `/organizations/{id}` | Manual corrections (source MANUAL) |
 | POST | `/organizations` | Manual create |
-| GET | `/review/merge-candidates` · POST `/review/merge-candidates/{id}:merge|:reject` | ER review queue |
+| GET | `/review/merge-candidates` · POST `/review/merge-candidates/{id}:merge|:reject` | ER review queue (S2-05): open pairs with both sides (name, address, domain, register, phones, sources) and the reason; `:merge` returns `{survivorId}`, `:reject` 204; a pair already decided is 409 |
 | GET | `/review/unclassified?campaignId=` · PUT `/organizations/{id}/categories` | Categorization review; the PUT (`{campaignId, codes}`) is a manual decision the model never overwrites |
 | POST | `/imports/csv` (multipart) · GET `/imports/{id}` | CSV import with column mapping |
 | GET/POST/DELETE | `/compliance/suppressions` | Suppression list |
