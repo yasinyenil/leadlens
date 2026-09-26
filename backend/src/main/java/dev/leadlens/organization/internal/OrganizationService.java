@@ -2,9 +2,13 @@ package dev.leadlens.organization.internal;
 
 import dev.leadlens.campaign.SourceType;
 import dev.leadlens.collection.WebsiteCrawls;
+import dev.leadlens.extraction.JobPosting;
 import dev.leadlens.extraction.OrganizationCandidate;
 import dev.leadlens.organization.OrganizationUpserted;
+import dev.leadlens.organization.SignalDetected;
 import dev.leadlens.shared.Uuids;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -31,22 +35,30 @@ class OrganizationService {
     private final OrganizationDetailRepository details;
     private final OrganizationResolver resolver;
     private final WebsiteCrawls websiteCrawls;
+    private final SignalRepository signals;
     private final ApplicationEventPublisher events;
+    private final tools.jackson.databind.ObjectMapper json = new tools.jackson.databind.ObjectMapper();
 
     OrganizationService(
             OrganizationRepository organizations,
             OrganizationDetailRepository details,
             OrganizationResolver resolver,
             WebsiteCrawls websiteCrawls,
+            SignalRepository signals,
             ApplicationEventPublisher events) {
         this.organizations = organizations;
         this.details = details;
         this.resolver = resolver;
         this.websiteCrawls = websiteCrawls;
+        this.signals = signals;
         this.events = events;
     }
 
     UUID upsert(OrganizationCandidate candidate, UUID campaignId, SourceType source) {
+        details.lockIdentity("organization-name:" + NameNormalizer.normalize(candidate.name()));
+        if (candidate.domain() != null) {
+            details.lockIdentity("organization-domain:" + candidate.domain());
+        }
         Optional<OrganizationEntity> existing = resolver.resolve(candidate);
         OrganizationEntity organization = existing.orElseGet(() -> create(candidate, source));
         boolean created = existing.isEmpty();
@@ -71,6 +83,37 @@ class OrganizationService {
         // No personal data in the log: the company name is business data, but nothing else goes in (CLAUDE.md).
         log.debug("{} organization {} from {}", created ? "Created" : "Updated", organizationId, source);
         events.publishEvent(new OrganizationUpserted(organizationId, campaignId, organization.getName(), created));
+        return organizationId;
+    }
+
+    /**
+     * A job posting (docs/08 §3): the employer becomes or updates an organization, and the posting becomes a
+     * JOB_POSTING signal on it. The signal is announced once; a re-run that sees the same refnr refreshes it quietly.
+     *
+     * <p>Staffing agencies are recorded like any employer for now. S2-02 flags them and keeps their postings from
+     * counting as intent, because an agency hiring for a client says nothing about the agency itself.
+     */
+    UUID recordJobPosting(JobPosting posting, UUID campaignId) {
+        UUID organizationId = upsert(posting.employer(), campaignId, SourceType.JOBSUCHE);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("refnr", posting.refnr());
+        if (posting.occupation() != null) {
+            payload.put("occupation", posting.occupation());
+        }
+        OrganizationCandidate.Address workplace = posting.employer().address();
+        if (workplace != null && workplace.city() != null) {
+            payload.put("city", workplace.city());
+        }
+        signals.upsert(
+                        organizationId,
+                        "JOB_POSTING",
+                        posting.title(),
+                        posting.url(),
+                        posting.publishedAt(),
+                        json.writeValueAsString(payload),
+                        posting.refnr())
+                .ifPresent(signalId -> events.publishEvent(new SignalDetected(
+                        signalId, organizationId, campaignId, "JOB_POSTING", posting.publishedAt())));
         return organizationId;
     }
 
@@ -155,7 +198,8 @@ class OrganizationService {
                 address == null ? null : address.city(),
                 address == null ? "DE" : address.countryCode(),
                 candidate.latitude(),
-                candidate.longitude());
+                candidate.longitude(),
+                source.name()); // who placed the point: OSM, or the workplace coordinates of a JOBSUCHE posting
         prove(organizationId, candidate, source, "location");
     }
 

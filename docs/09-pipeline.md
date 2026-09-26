@@ -78,6 +78,11 @@ Matching in order. The first rule that hits wins:
 | 5 | Name similarity ≥ 0.7 **and** same city, or embedding cosine ≥ 0.92 | candidate pair → **review queue** (UI: merge / keep apart) |
 | — | otherwise | new organization |
 
+Implemented: rules 1, 2 and 4 (rule 4 arrived with S2-01, because job postings carry neither a register entry nor a
+domain). Rule 4 never matches two records whose domains are both known and differ. Resolution for one normalized name
+and one domain is serialised with a transaction-scoped advisory lock, since documents are processed concurrently.
+Rules 3 and 5 follow with S2-05.
+
 A merge keeps the older ID, points `merged_into` of the other record to it, moves children (locations, contacts, signals, provenance) over, and adds the old name as an alias.
 Field conflicts are resolved by source priority: MANUAL > WEBSITE(Impressum) > PLACES > OSM > JOBSUCHE > CSV. Within the same source the newer observation wins.
 

@@ -67,8 +67,16 @@ public class PoliteHttpClient {
      * @throws PoliteHttpException on network failure or exhausted retries
      */
     public FetchResponse get(URI uri) {
+        return get(uri, Map.of());
+    }
+
+    /**
+     * Fetches a URL politely with extra request headers, e.g. the documented {@code X-API-Key} of the Jobsuche API.
+     * The User-Agent cannot be overridden this way: it is what makes us reachable (docs/12).
+     */
+    public FetchResponse get(URI uri, Map<String, String> headers) {
         checkRobots(uri);
-        return fetch(uri);
+        return send(uri, null, headers);
     }
 
     /**
@@ -79,7 +87,7 @@ public class PoliteHttpClient {
      */
     public FetchResponse post(URI uri, String body, String contentType) {
         checkRobots(uri);
-        return send(uri, new Body(body, contentType));
+        return send(uri, new Body(body, contentType), Map.of());
     }
 
     /** Whether robots.txt allows this URL for our user agent. Fetches and caches robots.txt on first use. */
@@ -111,10 +119,10 @@ public class PoliteHttpClient {
 
     /** The fetch itself: rate limit, send, retry. Used for robots.txt too, which must not re-check robots. */
     private FetchResponse fetch(URI uri) {
-        return send(uri, null);
+        return send(uri, null, Map.of());
     }
 
-    private FetchResponse send(URI uri, @Nullable Body body) {
+    private FetchResponse send(URI uri, @Nullable Body body, Map<String, String> headers) {
         String host = uri.getHost();
         String userAgent = properties.userAgent(); // fails fast when no contact address is configured
         Timer.Sample sample = Timer.start(meters);
@@ -126,6 +134,11 @@ public class PoliteHttpClient {
                     .timeout(properties.readTimeout())
                     .header("User-Agent", userAgent)
                     .header("Accept-Encoding", "gzip, deflate");
+            headers.forEach((name, value) -> {
+                if (!name.equalsIgnoreCase("User-Agent")) {
+                    builder.header(name, value);
+                }
+            });
             if (body == null) {
                 builder.GET();
             } else {

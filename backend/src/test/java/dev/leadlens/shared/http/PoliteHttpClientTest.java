@@ -134,6 +134,19 @@ class PoliteHttpClientTest {
     }
 
     @Test
+    void get_withHeaders_sendsThemButKeepsOurUserAgent() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(
+                get(urlEqualTo("/jobs")).willReturn(aResponse().withStatus(200).withBody("{}")));
+
+        client().get(uri("/jobs"), Map.of("X-API-Key", "jobboerse-jobsuche", "User-Agent", "Mozilla/5.0"));
+
+        server.verify(getRequestedFor(urlEqualTo("/jobs"))
+                .withHeader("X-API-Key", equalTo("jobboerse-jobsuche"))
+                .withHeader("User-Agent", equalTo("LeadLensBot/1.0 (+mailto:crawler@leadlens.test)")));
+    }
+
+    @Test
     void get_robotsMissing_allowsEverything() {
         server.stubFor(get(urlEqualTo("/robots.txt")).willReturn(aResponse().withStatus(404)));
         server.stubFor(get(urlEqualTo("/impressum"))

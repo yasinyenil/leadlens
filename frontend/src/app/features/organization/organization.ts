@@ -81,6 +81,22 @@ export class Organization implements OnInit {
     return this.latestByField().get(field);
   }
 
+  /** docs/07 signal types, in the words the operator uses. */
+  protected signalLabel(type: string | undefined): string {
+    switch (type) {
+      case 'JOB_POSTING':
+        return 'Job posting';
+      case 'NEW_LOCATION':
+        return 'New location';
+      case 'WEBSITE_CHANGE':
+        return 'Website change';
+      case 'MANUAL':
+        return 'Note';
+      default:
+        return type ?? '';
+    }
+  }
+
   protected personSource(fullName: string): FieldProvenance | undefined {
     return this.latestByField().get(`person:${fullName}`);
   }

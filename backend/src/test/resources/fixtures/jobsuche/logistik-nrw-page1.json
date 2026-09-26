@@ -1,0 +1,24 @@
+{
+  "_comment": "Second search term: finds the Krefeld posting again (same refnr) and one new one.",
+  "stellenangebote": [
+    {
+      "beruf": "Fachkraft - Lagerlogistik",
+      "titel": "Fachkraft für Lagerlogistik (m/w/d)",
+      "refnr": "10001-1000123456-S",
+      "arbeitsort": { "plz": "47809", "ort": "Krefeld", "strasse": "Hafenstraße 14", "region": "Nordrhein-Westfalen", "land": "Deutschland", "koordinaten": { "lat": 51.3401, "lon": 6.5912 } },
+      "arbeitgeber": "Rheinlager Krefeld GmbH",
+      "aktuelleVeroeffentlichungsdatum": "2026-09-20"
+    },
+    {
+      "beruf": "Speditionskaufmann/-frau",
+      "titel": "Disponent Nahverkehr (m/w/d)",
+      "refnr": "10001-1000456789-S",
+      "arbeitsort": { "plz": "50829", "ort": "Köln", "region": "Nordrhein-Westfalen", "land": "Deutschland", "koordinaten": { "lat": 50.9667, "lon": 6.8833 } },
+      "arbeitgeber": "Kölner Speditionshof GmbH",
+      "aktuelleVeroeffentlichungsdatum": "2026-09-15"
+    }
+  ],
+  "maxErgebnisse": 2,
+  "page": 1,
+  "size": 100
+}

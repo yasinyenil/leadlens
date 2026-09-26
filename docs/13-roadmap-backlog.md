@@ -273,6 +273,25 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 
 ## Phase 2 — Intelligence (v0.2)
 **S2-01 — Jobsuche connector + JOB_POSTING signals** · deps: S1-03, S1-05
+- [x] `collection.internal.jobsuche.JobsucheConnector`: one search per approved SEED/EXPANDED term (≤ 10), ≤ 5 pages of
+  100, `veroeffentlichtseit=30`, `angebotsart=1`, header `X-API-Key`; postings deduplicated by `refnr`. The host is a
+  documented API (ADR-0014); 1 req/s from `PoliteHttpClient`
+- [x] `extraction.JobPostingMapper`: employer → organization candidate, workplace → location (`geocode_source=JOBSUCHE`),
+  posting → `signal(JOB_POSTING)` with `external_id=refnr`, the posting's title and a link to it. A re-run refreshes the
+  signal instead of adding one, and `SignalDetected` is published only for a new signal (scoring listens from S2-06)
+- [x] Entity resolution rule 4 of docs/09 §5 (similar name within 200 m), so every posting of the same employer at the
+  same site is one company. Concurrent listeners no longer create the same company twice (advisory lock)
+- [x] Wizard: Jobsuche can be ticked; the "at least one OSM tag" rule moved to the Sources step and applies only when
+  OpenStreetMap is ticked. Profile page: a Signals card, newest first, linked to the posting
+- [x] Tests: `JobsucheConnectorTest` (9, WireMock), `JobPostingMapperTest` (7), `JobPostingToOrganizationIT` (6),
+  1 new `PoliteHttpClientTest`, 3 new wizard tests and 1 profile test
+- *Decisions:* a radius campaign cannot search Jobsuche yet: the API wants a place name, and naming the centre needs the
+  reverse geocoding of S2-09. The source fails with that reason instead of searching the wrong area, and the wizard
+  disables the checkbox for a radius.
+- *Decisions:* staffing agencies are recorded like any employer. S2-02 flags them and keeps their postings from counting
+  as intent.
+- *Decisions:* the fixtures follow the documented v4 schema (bund.dev); the API itself was not reachable from the cloud
+  session that built this, so the first real run on the owner's PC is the check against the live shape.
 **S2-02 — Staffing agency detection** · deps: S2-01 — keyword list + LLM flag; excluded from intent signals; ≥ 10 test cases
 **S2-03 — Taxonomy + categorization + WZ** · deps: S0-07, S1-02 — propose/edit taxonomy in the wizard, classify job, review queue for unclassified. Ships `wz2008-divisions.json` (88 divisions, code + German + English label, from the Destatis WZ 2008 classification)
 **S2-04 — Embeddings + semantic search** · deps: S0-07 — EmbeddingJob, HNSW index, `similarTo` and semantic `q` in the leads API, "similar companies" in the profile

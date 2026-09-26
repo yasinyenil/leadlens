@@ -108,6 +108,27 @@
       </mat-card-content>
     </mat-card>
 
+    <mat-card>
+      <mat-card-header><mat-card-title>Signals</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @for (signal of organization.signals; track $index) {
+          <p class="org-signal">
+            <span class="org-signal-date">{{ signal.occurredAt | date: 'mediumDate' }}</span>
+            @if (signal.url) {
+              <a [href]="signal.url" target="_blank" rel="noopener noreferrer">{{
+                signal.title
+              }}</a>
+            } @else {
+              {{ signal.title }}
+            }
+            <span class="org-role">{{ signalLabel(signal.type) }}</span>
+          </p>
+        } @empty {
+          <p>No signals yet. Job postings appear here once the campaign searches Jobsuche.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
     @if (organization.aliases?.length) {
       <mat-card>
         <mat-card-header><mat-card-title>Also known as</mat-card-title></mat-card-header>

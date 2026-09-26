@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { OrganizationSignal } from './organization-signal';
 import { OrganizationLocation } from './organization-location';
 import { OrganizationPerson } from './organization-person';
 import { FieldProvenance } from './field-provenance';
@@ -28,6 +29,7 @@ export interface OrganizationProfile {
     provenance?: Array<FieldProvenance>;
     registerCourt?: string;
     registerNumber?: string;
+    signals?: Array<OrganizationSignal>;
     vatId?: string;
 }
 

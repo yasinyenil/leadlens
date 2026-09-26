@@ -61,3 +61,10 @@ dd {
   opacity: 0.8;
   max-width: 40ch;
 }
+
+.org-signal-date {
+  display: inline-block;
+  min-width: 7rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}

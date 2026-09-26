@@ -5,6 +5,7 @@ import dev.leadlens.organization.internal.OrganizationDtos.LocationView;
 import dev.leadlens.organization.internal.OrganizationDtos.OrganizationProfile;
 import dev.leadlens.organization.internal.OrganizationDtos.PersonView;
 import dev.leadlens.organization.internal.OrganizationDtos.ProvenanceView;
+import dev.leadlens.organization.internal.OrganizationDtos.SignalView;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Repository;
 /**
  * Reads one organization with everything attached to it (docs/10).
  *
- * <p>Five small queries rather than one join: joining locations, contacts, people and provenance in a single
+ * <p>Small queries rather than one join: joining locations, contacts, people, signals and provenance in a single
  * statement multiplies the rows by every child table, and the profile page needs each list whole, not a product.
  */
 @Repository
@@ -50,8 +51,27 @@ class OrganizationProfileRepository {
                         contacts(id),
                         people(id),
                         aliases(id),
+                        signals(id),
                         provenance(id)))
                 .optional();
+    }
+
+    /** Newest first. A busy employer can have hundreds of postings; the profile shows the recent ones. */
+    private List<SignalView> signals(UUID id) {
+        return jdbc.sql("""
+                        select type, title, url, occurred_at
+                          from signal
+                         where organization_id = :id
+                         order by occurred_at desc
+                         limit 50
+                        """)
+                .param("id", id)
+                .query((rs, rowNum) -> new SignalView(
+                        rs.getString("type"),
+                        rs.getString("title"),
+                        rs.getString("url"),
+                        rs.getObject("occurred_at", OffsetDateTime.class).toInstant()))
+                .list();
     }
 
     private List<LocationView> locations(UUID id) {
