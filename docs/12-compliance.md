@@ -46,3 +46,15 @@ Overpass/Nominatim usage policies: fair use, caching, attribution (footer + expo
 - CSV injection: a cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`, because company names and
   addresses come from the web and must not become formulas in someone's spreadsheet.
 - Entries are created by the suppression list UI and the subject requests (S3-03, S3-05).
+
+## Suppression in the pipeline (S3-03)
+- Settings → Suppression list adds a domain, email address, phone number or register entry with a reason; a person at a
+  company is added through the API and the subject requests (S3-05). Only the hash and a masked hint (`rh…er.de`,
+  `in…@rheinlager.de`, `+49 … 23`, `Krefeld HRB …34`, initials for a person) are stored, plus who added it and when.
+- The pipeline checks the list before storing (`OrganizationService.upsert`): a company matching by DOMAIN (its
+  registrable domain or its website's host) or ORG_REGISTER is not stored at all, and no lead is created; a matching
+  email, phone or person is dropped from an otherwise stored company. The log says that something was suppressed, never
+  what.
+- Adding an entry does not delete what is already stored: that is the subject request's job (S3-05). From then on the
+  value is neither collected again nor exported.
+- `SUPPRESSION_ADDED` / `SUPPRESSION_REMOVED` audit events record who, when, the entry id and its kind.

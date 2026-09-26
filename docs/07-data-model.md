@@ -234,7 +234,9 @@ create table lead_activity (
 -- Compliance & ops ------------------------------------------------------------
 create table suppression_entry (   -- never collect / show / export these
   id uuid primary key, kind text not null check (kind in ('DOMAIN','EMAIL','PHONE','ORG_REGISTER','PERSON_NAME_ORG')),
-  value_hash text not null unique, reason text not null, created_at timestamptz not null default now()
+  value_hash text not null unique, reason text not null, created_at timestamptz not null default now(),
+  hint text not null default '',             -- S3-03: masked, e.g. 'in…@rheinlager.de', so the list is readable
+  created_by text                           -- S3-03: who added it
 );
 create table llm_call (
   id uuid primary key, purpose text not null, model text not null, prompt_version text not null,

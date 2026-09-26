@@ -44,4 +44,24 @@ class SuppressionKeysTest {
                 .isNotEqualTo(SuppressionKeys.hash(
                         SuppressionKind.PERSON_NAME_ORG, SuppressionKeys.person("Max Muster", other)));
     }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = ';',
+            value = {
+                "DOMAIN;www.Rheinlager.de;rh…er.de",
+                "EMAIL;Info@Rheinlager.de;in…@rheinlager.de",
+                "PHONE;+492151555123;+49 … 23",
+                "ORG_REGISTER;Krefeld|HRB 1234;Krefeld HRB …34",
+            })
+    void hint_masksTheValue(SuppressionKind kind, String value, String hint) {
+        assertThat(SuppressionKeys.hint(kind, value)).isEqualTo(hint);
+    }
+
+    @org.junit.jupiter.api.Test
+    void hint_person_isInitialsOnly() {
+        assertThat(SuppressionKeys.hint(
+                        SuppressionKind.PERSON_NAME_ORG, SuppressionKeys.person("Max Muster", UUID.randomUUID())))
+                .isEqualTo("M. M.");
+    }
 }

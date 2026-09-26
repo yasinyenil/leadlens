@@ -18,6 +18,8 @@ api/review-controller.service.ts
 api/review-controller.serviceInterface.ts
 api/similar-organizations-controller.service.ts
 api/similar-organizations-controller.serviceInterface.ts
+api/suppression-controller.service.ts
+api/suppression-controller.serviceInterface.ts
 api/system-llm-controller.service.ts
 api/system-llm-controller.serviceInterface.ts
 api/taxonomy-controller.service.ts
@@ -52,6 +54,7 @@ model/merge-result.ts
 model/merge-side.ts
 model/models.ts
 model/new-lead-activity.ts
+model/new-suppression.ts
 model/organization-category.ts
 model/organization-contact.ts
 model/organization-location.ts
@@ -70,6 +73,7 @@ model/score-component.ts
 model/similar-organization.ts
 model/source-outcome.ts
 model/status-count.ts
+model/suppression.ts
 model/taxonomy-category.ts
 model/unclassified-organization.ts
 param.ts

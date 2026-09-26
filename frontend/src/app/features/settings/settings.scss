@@ -1,0 +1,32 @@
+.settings-card {
+  margin: 1rem 0;
+}
+
+.settings-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 1rem;
+  margin-top: 1rem;
+
+  button {
+    margin-top: 0.5rem;
+  }
+}
+
+.settings-reason {
+  flex: 1 1 18rem;
+}
+
+.settings-table {
+  overflow-x: auto;
+}
+
+.settings-error {
+  color: var(--mat-sys-error);
+}
+
+.settings-notice,
+.settings-muted {
+  color: var(--mat-sys-on-surface-variant);
+}

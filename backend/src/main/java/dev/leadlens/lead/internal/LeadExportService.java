@@ -151,6 +151,9 @@ class LeadExportService {
         if (company.domain() != null && suppressed.isSuppressed(SuppressionKind.DOMAIN, company.domain())) {
             return true;
         }
+        if (company.website() != null && suppressed.isSuppressed(SuppressionKind.DOMAIN, company.website())) {
+            return true;
+        }
         return company.registerCourt() != null
                 && company.registerNumber() != null
                 && suppressed.isSuppressed(
