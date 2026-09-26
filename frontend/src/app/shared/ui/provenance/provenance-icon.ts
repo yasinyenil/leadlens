@@ -64,10 +64,10 @@ export class ProvenanceIcon {
     }
     const when = source.observedAt
       ? new Date(source.observedAt).toLocaleDateString()
-      : 'unknown date';
+      : $localize`unknown date`;
     const how =
       source.method === 'SOURCE_FIELD'
-        ? 'source field'
+        ? $localize`source field`
         : (source.method?.toLowerCase() ?? 'unknown');
     const quote = source.evidence ? `\n"${source.evidence}"` : '';
     return `${source.source ?? 'unknown'} · ${how} · ${when}${quote}`;

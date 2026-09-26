@@ -33,7 +33,12 @@ frontend/src/app/
 | Review | Side-by-side comparison of two orgs with the match reasons, buttons Merge / Keep apart |
 | Settings | Suppression list CRUD (S3-03), subject requests (S3-05: find by name and optional email, download the answer as JSON, delete per company or by email with a second click), LLM health card |
 
-Footer: OSM/BA attribution. UI language: English (i18n-ready with `$localize`; German translation in Phase 3).
+Footer: OSM/BA attribution. UI language: German or English (S3-11). Every text is marked (`i18n` in templates,
+`$localize` in code); `src/main.ts` loads `public/i18n/de.json` at runtime before the app starts, so one build serves
+both languages. The browser's language decides unless the operator picked one in the toolbar's language menu
+(stored per browser); dates follow the locale. Workflow for new text: `npm run i18n:extract` (writes
+`src/locale/messages.json`), translate the new ids in `public/i18n/de.json`, `npm run i18n:check`; CI fails when
+either file is stale. Messages from the backend (ProblemDetail texts) stay English.
 
 ## Dev proxy
 `proxy.conf.json`: `/api` → `http://localhost:8080` (secure false, changeOrigin true). In production nginx does the same, so everything stays same-origin and cookies + XSRF work without CORS.

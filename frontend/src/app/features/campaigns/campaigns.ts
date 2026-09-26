@@ -1,3 +1,4 @@
+import { statusLabel } from '../../shared/ui/status-chip/lead-status';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -74,7 +75,7 @@ export class Campaigns implements OnInit {
 
   protected region(campaign: CampaignView): string {
     if (campaign.regionType === 'RADIUS') {
-      return `${campaign.radiusKm} km around ${campaign.centerLatitude}, ${campaign.centerLongitude}`;
+      return $localize`${campaign.radiusKm} km around ${campaign.centerLatitude}, ${campaign.centerLongitude}`;
     }
     return campaign.regionName ?? campaign.regionCode ?? '—';
   }
@@ -105,12 +106,14 @@ export class Campaigns implements OnInit {
     try {
       await firstValueFrom(this.runsApi.startCampaignRun(campaign.id!));
       this.notice.set(
-        `${campaign.name} is running. Its leads appear on the leads page as they come in.`,
+        $localize`${campaign.name} is running. Its leads appear on the leads page as they come in.`,
       );
     } catch (e) {
       // 409 carries the reason: not active, no sources, no approved keyword, already running (S1-12)
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
-      this.error.set(`${campaign.name} could not be started: ${detail ?? 'unknown error'}.`);
+      this.error.set(
+        $localize`${campaign.name} could not be started: ${detail ?? $localize`unknown error`}.`,
+      );
     }
   }
 
@@ -122,9 +125,18 @@ export class Campaigns implements OnInit {
       this.campaigns.update((current) => [...current, ...(page.items ?? [])]);
       this.cursor.set(page.nextCursor ?? null);
     } catch {
-      this.error.set('The campaigns could not be loaded.');
+      this.error.set($localize`The campaigns could not be loaded.`);
     } finally {
       this.loading.set(false);
     }
   }
+
+  protected readonly statusLabel = statusLabel;
+
+  /** Accessible names of the row actions, translated (S3-11). */
+  protected readonly labels = {
+    run: (name: string | undefined) => $localize`Run ${name}`,
+    schedule: (name: string | undefined) => $localize`Schedule of ${name}`,
+    runs: (name: string | undefined) => $localize`Runs of ${name}`,
+  };
 }

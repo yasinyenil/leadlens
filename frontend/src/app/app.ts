@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AppLocale, switchLocale } from '../locale';
 import { AuthStore } from './core/auth/auth-store';
 
 interface NavItem {
@@ -30,6 +32,7 @@ interface NavItem {
     MatListModule,
     MatIconModule,
     MatButtonModule,
+    MatMenuModule,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -39,13 +42,17 @@ export class App {
   private readonly router = inject(Router);
 
   protected readonly navItems: readonly NavItem[] = [
-    { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-    { path: '/campaigns', label: 'Campaigns', icon: 'campaign' },
-    { path: '/leads', label: 'Leads', icon: 'business_center' },
-    { path: '/review', label: 'Review', icon: 'fact_check' },
-    { path: '/imports', label: 'Import', icon: 'upload_file' },
-    { path: '/settings', label: 'Settings', icon: 'settings' },
+    { path: '/dashboard', label: $localize`Dashboard`, icon: 'dashboard' },
+    { path: '/campaigns', label: $localize`Campaigns`, icon: 'campaign' },
+    { path: '/leads', label: $localize`Leads`, icon: 'business_center' },
+    { path: '/review', label: $localize`Review`, icon: 'fact_check' },
+    { path: '/imports', label: $localize`Import`, icon: 'upload_file' },
+    { path: '/settings', label: $localize`Settings`, icon: 'settings' },
   ];
+
+  /** The UI language the app started with (S3-11); switching reloads it with the other translations. */
+  protected readonly locale: AppLocale = inject(LOCALE_ID).startsWith('de') ? 'de' : 'en';
+  protected readonly switchLocale = switchLocale;
 
   protected readonly sidenavOpen = signal(true);
   protected readonly signedIn = this.auth.isAuthenticated;

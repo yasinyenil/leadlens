@@ -1,68 +1,70 @@
-<h1>New campaign</h1>
+<h1 i18n>New campaign</h1>
 
 <mat-stepper linear orientation="vertical" #stepper>
-  <mat-step [stepControl]="keywords" label="Keywords">
+  <mat-step [stepControl]="keywords" label="Keywords" i18n-label>
     <form [formGroup]="keywords" class="wizard-step">
       <mat-form-field>
-        <mat-label>Name</mat-label>
-        <input matInput formControlName="name" placeholder="Warehouses NRW" />
+        <mat-label i18n>Name</mat-label>
+        <input matInput formControlName="name" placeholder="Warehouses NRW" i18n-placeholder />
         @if (keywords.controls.name.hasError('required')) {
-          <mat-error>A campaign needs a name.</mat-error>
+          <mat-error i18n>A campaign needs a name.</mat-error>
         }
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Description</mat-label>
+        <mat-label i18n>Description</mat-label>
         <textarea matInput formControlName="description" rows="2"></textarea>
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Search terms</mat-label>
-        <mat-chip-grid #seedGrid aria-label="Search terms" formControlName="seeds">
+        <mat-label i18n>Search terms</mat-label>
+        <mat-chip-grid #seedGrid aria-label="Search terms" i18n-aria-label formControlName="seeds">
           @for (term of keywords.controls.seeds.value; track term) {
             <mat-chip-row (removed)="remove('seeds', term)">
               {{ term }}
-              <button matChipRemove [attr.aria-label]="'Remove ' + term">
+              <button matChipRemove [attr.aria-label]="removeLabel(term)">
                 <mat-icon>cancel</mat-icon>
               </button>
             </mat-chip-row>
           }
           <input
             placeholder="Lager, Logistik…"
+            i18n-placeholder
             [matChipInputFor]="seedGrid"
             (matChipInputTokenEnd)="addSeed($event)"
           />
         </mat-chip-grid>
-        <mat-hint>Press Enter after each term. Matched against company names.</mat-hint>
+        <mat-hint i18n>Press Enter after each term. Matched against company names.</mat-hint>
         @if (keywords.controls.seeds.hasError('required')) {
-          <mat-error>Add at least one search term.</mat-error>
+          <mat-error i18n>Add at least one search term.</mat-error>
         }
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>OSM tags</mat-label>
-        <mat-chip-grid #tagGrid aria-label="OSM tags" formControlName="osmTags">
+        <mat-label i18n>OSM tags</mat-label>
+        <mat-chip-grid #tagGrid aria-label="OSM tags" i18n-aria-label formControlName="osmTags">
           @for (tag of keywords.controls.osmTags.value; track tag) {
             <mat-chip-row (removed)="remove('osmTags', tag)">
               {{ tag }}
-              <button matChipRemove [attr.aria-label]="'Remove ' + tag">
+              <button matChipRemove [attr.aria-label]="removeLabel(tag)">
                 <mat-icon>cancel</mat-icon>
               </button>
             </mat-chip-row>
           }
           <input
             placeholder="building=warehouse"
+            i18n-placeholder
             [matChipInputFor]="tagGrid"
             (matChipInputTokenEnd)="addOsmTag($event)"
           />
         </mat-chip-grid>
-        <mat-hint>key=value, e.g. building=warehouse or industrial=logistics</mat-hint>
+        <mat-hint i18n>key=value, e.g. building=warehouse or industrial=logistics</mat-hint>
       </mat-form-field>
       @if (osmTagError(); as message) {
         <p class="wizard-error" role="alert">{{ message }}</p>
       }
 
-      <section class="wizard-suggestions" aria-label="Suggestions">
+      <section class="wizard-suggestions" aria-label="Suggestions" i18n-aria-label>
         <button
           matButton="tonal"
           type="button"
@@ -70,22 +72,27 @@
           (click)="suggest()"
         >
           <mat-icon>auto_awesome</mat-icon>
-          Suggest more
+          <ng-container i18n>Suggest more</ng-container>
         </button>
         @if (suggesting()) {
-          <mat-progress-bar mode="indeterminate" aria-label="Asking the language model" />
+          <mat-progress-bar
+            mode="indeterminate"
+            aria-label="Asking the language model"
+            i18n-aria-label
+          />
         }
         @if (suggestError(); as message) {
           <p class="wizard-hint" role="status">{{ message }}</p>
         }
         @if (suggestions(); as suggested) {
-          <p class="wizard-hint">Tick what fits. Only ticked terms are ever searched for.</p>
+          <p class="wizard-hint" i18n>Tick what fits. Only ticked terms are ever searched for.</p>
           @if (suggested.synonyms?.length) {
-            <h3>Similar terms</h3>
+            <h3 i18n>Similar terms</h3>
             <mat-chip-listbox
               multiple
               formControlName="approvedSynonyms"
               aria-label="Suggested search terms"
+              i18n-aria-label
             >
               @for (term of suggested.synonyms; track term) {
                 <mat-chip-option [value]="term">{{ term }}</mat-chip-option>
@@ -93,11 +100,12 @@
             </mat-chip-listbox>
           }
           @if (suggested.osmTags?.length) {
-            <h3>OSM tags</h3>
+            <h3 i18n>OSM tags</h3>
             <mat-chip-listbox
               multiple
               formControlName="approvedTags"
               aria-label="Suggested OSM tags"
+              i18n-aria-label
             >
               @for (tag of suggested.osmTags; track tag.tag) {
                 <mat-chip-option [value]="tag.tag" [matTooltip]="tag.description ?? ''">
@@ -107,11 +115,12 @@
             </mat-chip-listbox>
           }
           @if (suggested.negatives?.length) {
-            <h3>Exclude</h3>
+            <h3 i18n>Exclude</h3>
             <mat-chip-listbox
               multiple
               formControlName="approvedNegatives"
               aria-label="Suggested terms to exclude"
+              i18n-aria-label
             >
               @for (term of suggested.negatives; track term) {
                 <mat-chip-option [value]="term">{{ term }}</mat-chip-option>
@@ -123,49 +132,55 @@
             !suggested.osmTags?.length &&
             !suggested.negatives?.length
           ) {
-            <p class="wizard-hint">The model had nothing to add.</p>
+            <p class="wizard-hint" i18n>The model had nothing to add.</p>
           }
         }
       </section>
 
       <div class="wizard-actions">
-        <a matButton routerLink="/campaigns">Cancel</a>
-        <button matButton="filled" matStepperNext type="button">Next</button>
+        <a matButton routerLink="/campaigns" i18n>Cancel</a>
+        <button matButton="filled" matStepperNext type="button" i18n>Next</button>
       </div>
     </form>
   </mat-step>
 
-  <mat-step [stepControl]="region" label="Region">
+  <mat-step [stepControl]="region" label="Region" i18n-label>
     <form [formGroup]="region" class="wizard-step">
       <mat-button-toggle-group
         formControlName="type"
         aria-label="Region type"
+        i18n-aria-label
         hideSingleSelectionIndicator
       >
-        <mat-button-toggle value="ADMIN_AREA">Bundesland</mat-button-toggle>
-        <mat-button-toggle value="RADIUS">Radius</mat-button-toggle>
+        <mat-button-toggle value="ADMIN_AREA" i18n>Bundesland</mat-button-toggle>
+        <mat-button-toggle value="RADIUS" i18n>Radius</mat-button-toggle>
       </mat-button-toggle-group>
 
       @if (regionType() === 'RADIUS') {
         <div class="wizard-row">
           <mat-form-field>
-            <mat-label>Latitude</mat-label>
+            <mat-label i18n>Latitude</mat-label>
             <input matInput type="number" formControlName="latitude" step="0.0001" />
           </mat-form-field>
           <mat-form-field>
-            <mat-label>Longitude</mat-label>
+            <mat-label i18n>Longitude</mat-label>
             <input matInput type="number" formControlName="longitude" step="0.0001" />
           </mat-form-field>
         </div>
         <label class="wizard-slider">
-          <span>Radius: {{ region.controls.radiusKm.value }} km</span>
+          <span i18n>Radius: {{ region.controls.radiusKm.value }} km</span>
           <mat-slider min="1" max="300" step="1" discrete>
-            <input matSliderThumb formControlName="radiusKm" aria-label="Radius in km" />
+            <input
+              matSliderThumb
+              formControlName="radiusKm"
+              aria-label="Radius in km"
+              i18n-aria-label
+            />
           </mat-slider>
         </label>
       } @else {
         <mat-form-field>
-          <mat-label>Bundesland</mat-label>
+          <mat-label i18n>Bundesland</mat-label>
           <mat-select formControlName="regionCode">
             @for (option of regions(); track option.code) {
               <mat-option [value]="option.code">{{ option.name }}</mat-option>
@@ -175,20 +190,20 @@
       }
 
       <div class="wizard-actions">
-        <button matButton matStepperPrevious type="button">Back</button>
-        <button matButton="filled" matStepperNext type="button">Next</button>
+        <button matButton matStepperPrevious type="button" i18n>Back</button>
+        <button matButton="filled" matStepperNext type="button" i18n>Next</button>
       </div>
     </form>
   </mat-step>
 
-  <mat-step [stepControl]="sources" label="Sources" #sourceStep>
+  <mat-step [stepControl]="sources" label="Sources" i18n-label #sourceStep>
     <form [formGroup]="sources" class="wizard-step">
       @for (option of sourceOptions; track option.value) {
         @if (option.later === null) {
           <mat-checkbox [formControlName]="option.value">
             {{ option.label }}
             @if (option.value === 'JOBSUCHE' && regionType() === 'RADIUS') {
-              <span class="wizard-later">— searched around the place at the centre</span>
+              <span class="wizard-later" i18n>— searched around the place at the centre</span>
             }
           </mat-checkbox>
         } @else {
@@ -198,23 +213,23 @@
         }
       }
       @if (sources.hasError('required')) {
-        <p class="wizard-error" role="alert">Pick at least one source.</p>
+        <p class="wizard-error" role="alert" i18n>Pick at least one source.</p>
       } @else if (sources.hasError('osmTagRequired') && sourceStep.interacted) {
-        <p class="wizard-error" role="alert">
+        <p class="wizard-error" role="alert" i18n>
           OpenStreetMap is searched by tag: go back and type one or tick a suggested one.
         </p>
       }
 
       <div class="wizard-actions">
-        <button matButton matStepperPrevious type="button">Back</button>
-        <button matButton="filled" matStepperNext type="button">Next</button>
+        <button matButton matStepperPrevious type="button" i18n>Back</button>
+        <button matButton="filled" matStepperNext type="button" i18n>Next</button>
       </div>
     </form>
   </mat-step>
 
-  <mat-step [stepControl]="categories" label="Categories" [optional]="true">
+  <mat-step [stepControl]="categories" label="Categories" i18n-label [optional]="true">
     <div class="wizard-step">
-      <p class="wizard-hint">
+      <p class="wizard-hint" i18n>
         Optional. Companies are sorted into these categories as they are found; the ones that fit
         none end up in Review. The description is what they are judged against, so say what belongs
         in and what does not.
@@ -227,15 +242,19 @@
           (click)="proposeCategories()"
         >
           <mat-icon>auto_awesome</mat-icon>
-          Suggest categories
+          <ng-container i18n>Suggest categories</ng-container>
         </button>
         <button matButton type="button" (click)="addCategory()">
           <mat-icon>add</mat-icon>
-          Add category
+          <ng-container i18n>Add category</ng-container>
         </button>
       </div>
       @if (proposing()) {
-        <mat-progress-bar mode="indeterminate" aria-label="Asking the language model" />
+        <mat-progress-bar
+          mode="indeterminate"
+          aria-label="Asking the language model"
+          i18n-aria-label
+        />
       }
       @if (proposeError(); as message) {
         <p class="wizard-hint" role="status">{{ message }}</p>
@@ -243,22 +262,22 @@
 
       @for (row of categories.controls; track row; let i = $index) {
         <fieldset class="wizard-category" [formGroup]="row">
-          <legend class="cdk-visually-hidden">Category {{ i + 1 }}</legend>
+          <legend class="cdk-visually-hidden" i18n>Category {{ i + 1 }}</legend>
           <mat-form-field>
-            <mat-label>Category {{ i + 1 }}</mat-label>
+            <mat-label i18n>Category {{ i + 1 }}</mat-label>
             <input matInput formControlName="label" />
             @if (row.controls.code.value) {
               <mat-hint>{{ row.controls.code.value }}</mat-hint>
             }
           </mat-form-field>
           <mat-form-field class="wizard-category-description">
-            <mat-label>What belongs here</mat-label>
+            <mat-label i18n>What belongs here</mat-label>
             <textarea matInput formControlName="description" rows="2"></textarea>
           </mat-form-field>
           <button
             matIconButton
             type="button"
-            [attr.aria-label]="'Remove category ' + (i + 1)"
+            [attr.aria-label]="removeCategoryLabel(i + 1)"
             (click)="removeCategory(i)"
           >
             <mat-icon>delete</mat-icon>
@@ -267,75 +286,75 @@
       }
 
       <div class="wizard-actions">
-        <button matButton matStepperPrevious type="button">Back</button>
-        <button matButton="filled" matStepperNext type="button">Next</button>
+        <button matButton matStepperPrevious type="button" i18n>Back</button>
+        <button matButton="filled" matStepperNext type="button" i18n>Next</button>
       </div>
     </div>
   </mat-step>
 
-  <mat-step label="Review">
+  <mat-step label="Review" i18n-label>
     <dl class="wizard-summary">
-      <dt>Name</dt>
+      <dt i18n>Name</dt>
       <dd>{{ keywords.controls.name.value }}</dd>
-      <dt>Search terms</dt>
+      <dt i18n>Search terms</dt>
       <dd>
         {{
           keywords.controls.seeds.value.concat(keywords.controls.approvedSynonyms.value).join(', ')
         }}
       </dd>
-      <dt>OSM tags</dt>
+      <dt i18n>OSM tags</dt>
       <dd>{{ allOsmTags().join(', ') }}</dd>
       @if (keywords.controls.approvedNegatives.value.length) {
-        <dt>Exclude</dt>
+        <dt i18n>Exclude</dt>
         <dd>{{ keywords.controls.approvedNegatives.value.join(', ') }}</dd>
       }
-      <dt>Region</dt>
+      <dt i18n>Region</dt>
       <dd>{{ regionLabel() }}</dd>
-      <dt>Sources</dt>
+      <dt i18n>Sources</dt>
       <dd>{{ selectedSources().join(', ') }}</dd>
-      <dt>Categories</dt>
+      <dt i18n>Categories</dt>
       <dd>
         @for (row of categories.controls; track row; let last = $last) {
           {{ row.controls.label.value }}{{ last ? '' : ', ' }}
         } @empty {
-          none
+          <ng-container i18n>none</ng-container>
         }
       </dd>
     </dl>
 
     <form [formGroup]="schedule" class="wizard-schedule">
       <mat-form-field>
-        <mat-label>Schedule</mat-label>
+        <mat-label i18n>Schedule</mat-label>
         <mat-select formControlName="preset">
           @for (preset of schedulePresets; track preset.cron) {
             <mat-option [value]="preset.cron">{{ preset.label }}</mat-option>
           }
-          <mat-option [value]="customSchedule">Custom (cron)</mat-option>
+          <mat-option [value]="customSchedule" i18n>Custom (cron)</mat-option>
         </mat-select>
-        <mat-hint>German time. Change it later on the campaigns page.</mat-hint>
+        <mat-hint i18n>German time. Change it later on the campaigns page.</mat-hint>
       </mat-form-field>
       @if (schedulePreset() === customSchedule) {
         <mat-form-field subscriptSizing="dynamic">
-          <mat-label>Cron expression</mat-label>
+          <mat-label i18n>Cron expression</mat-label>
           <input matInput formControlName="cron" placeholder="0 2 * * *" />
-          <mat-hint>minute hour day month weekday; at most once an hour</mat-hint>
+          <mat-hint i18n>minute hour day month weekday; at most once an hour</mat-hint>
         </mat-form-field>
       }
     </form>
 
     @if (saving()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Saving" />
+      <mat-progress-bar mode="indeterminate" aria-label="Saving" i18n-aria-label />
     }
     @if (error(); as message) {
       <p class="wizard-error" role="alert">{{ message }}</p>
     }
 
     <div class="wizard-actions">
-      <button matButton matStepperPrevious type="button">Back</button>
-      <button matButton="outlined" type="button" [disabled]="saving()" (click)="save(false)">
+      <button matButton matStepperPrevious type="button" i18n>Back</button>
+      <button matButton="outlined" type="button" [disabled]="saving()" (click)="save(false)" i18n>
         Create
       </button>
-      <button matButton="filled" type="button" [disabled]="saving()" (click)="save(true)">
+      <button matButton="filled" type="button" [disabled]="saving()" (click)="save(true)" i18n>
         Create and run
       </button>
     </div>

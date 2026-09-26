@@ -92,7 +92,7 @@ export class LeadPanel {
       this.leads.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
       await this.loadHistory(lead.id!);
     } catch (e) {
-      this.error.set(this.message(e, 'The status could not be changed.'));
+      this.error.set(this.message(e, $localize`The status could not be changed.`));
     }
   }
 
@@ -111,7 +111,7 @@ export class LeadPanel {
       this.history.update((rows) => [created, ...rows]);
       this.form.reset({ type, body: '' });
     } catch (e) {
-      this.error.set(this.message(e, 'The entry could not be saved.'));
+      this.error.set(this.message(e, $localize`The entry could not be saved.`));
     } finally {
       this.saving.set(false);
     }
@@ -133,7 +133,7 @@ export class LeadPanel {
   }
 
   protected typeLabel(type: string | undefined): string {
-    return type === 'STATUS_CHANGE' ? 'Status' : statusLabel(type);
+    return type === 'STATUS_CHANGE' ? $localize`Status` : statusLabel(type);
   }
 
   private async load(organizationId: string): Promise<void> {
@@ -150,7 +150,7 @@ export class LeadPanel {
         this.history.set([]);
       }
     } catch {
-      this.error.set('The leads of this company could not be loaded.');
+      this.error.set($localize`The leads of this company could not be loaded.`);
     } finally {
       this.loaded.set(true);
     }

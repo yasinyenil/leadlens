@@ -11,7 +11,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
-    "gen:api": "openapi-generator-cli generate -i ../api/openapi.yaml -g typescript-angular -o src/app/api --additional-properties=providedIn=root,withInterfaces=true,fileNaming=kebab-case"
+    "gen:api": "openapi-generator-cli generate -i ../api/openapi.yaml -g typescript-angular -o src/app/api --additional-properties=providedIn=root,withInterfaces=true,fileNaming=kebab-case",
+    "i18n:extract": "ng extract-i18n --format=json --output-path=src/locale",
+    "i18n:check": "node scripts/check-i18n.mjs"
   },
   "private": true,
   "packageManager": "npm@11.4.2",
@@ -21,6 +23,7 @@
     "@angular/compiler": "^22.2.0",
     "@angular/core": "^22.2.0",
     "@angular/forms": "^22.2.0",
+    "@angular/localize": "^22.2.0",
     "@angular/material": "^22.2.0",
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",

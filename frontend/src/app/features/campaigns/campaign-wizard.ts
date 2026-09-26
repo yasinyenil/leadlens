@@ -90,14 +90,14 @@ export class CampaignWizard implements OnInit {
     { value: 'OSM', label: 'OpenStreetMap', later: null },
     {
       value: 'WEBSITE',
-      label: 'Company websites',
-      later: 'Followed automatically from the websites OSM lists',
+      label: $localize`Company websites`,
+      later: $localize`Followed automatically from the websites OSM lists`,
     },
-    { value: 'JOBSUCHE', label: 'Bundesagentur Jobsuche (job postings)', later: null },
-    { value: 'WIKIDATA', label: 'Wikidata (larger companies, by industry)', later: null },
+    { value: 'JOBSUCHE', label: $localize`Bundesagentur Jobsuche (job postings)`, later: null },
+    { value: 'WIKIDATA', label: $localize`Wikidata (larger companies, by industry)`, later: null },
     {
       value: 'PLACES',
-      label: 'Google Places (optional: needs an API key, finds company websites)',
+      label: $localize`Google Places (optional: needs an API key, finds company websites)`,
       later: null,
     },
   ];
@@ -175,7 +175,7 @@ export class CampaignWizard implements OnInit {
     try {
       this.regions.set(await firstValueFrom(this.campaignsApi.regions()));
     } catch {
-      this.error.set('The regions could not be loaded.');
+      this.error.set($localize`The regions could not be loaded.`);
     }
   }
 
@@ -193,7 +193,9 @@ export class CampaignWizard implements OnInit {
       return;
     }
     if (!OSM_TAG.test(tag)) {
-      this.osmTagError.set(`"${tag}" is not an OSM tag. Use key=value, e.g. building=warehouse.`);
+      this.osmTagError.set(
+        $localize`"${tag}" is not an OSM tag. Use key=value, e.g. building=warehouse.`,
+      );
       return; // keep the text so it can be corrected
     }
     this.osmTagError.set(null);
@@ -229,8 +231,8 @@ export class CampaignWizard implements OnInit {
     } catch (e) {
       this.suggestError.set(
         e instanceof HttpErrorResponse && e.status === 503
-          ? 'Suggestions need the local language model, which is not reachable. You can go on without them.'
-          : 'No suggestions could be made. You can go on without them.',
+          ? $localize`Suggestions need the local language model, which is not reachable. You can go on without them.`
+          : $localize`No suggestions could be made. You can go on without them.`,
       );
     } finally {
       this.suggesting.set(false);
@@ -253,13 +255,15 @@ export class CampaignWizard implements OnInit {
       this.categories.clear();
       proposed.forEach((category) => this.categories.push(this.categoryRow(category)));
       if (proposed.length === 0) {
-        this.proposeError.set('The model had no categories to suggest. You can add them yourself.');
+        this.proposeError.set(
+          $localize`The model had no categories to suggest. You can add them yourself.`,
+        );
       }
     } catch (e) {
       this.proposeError.set(
         e instanceof HttpErrorResponse && e.status === 503
-          ? 'Suggestions need the local language model, which is not reachable. You can add categories yourself.'
-          : 'No categories could be suggested. You can add them yourself.',
+          ? $localize`Suggestions need the local language model, which is not reachable. You can add categories yourself.`
+          : $localize`No categories could be suggested. You can add them yourself.`,
       );
     } finally {
       this.proposing.set(false);
@@ -291,7 +295,7 @@ export class CampaignWizard implements OnInit {
   protected regionLabel(): string {
     const { type, regionCode, latitude, longitude, radiusKm } = this.region.getRawValue();
     if (type === 'RADIUS') {
-      return `${radiusKm} km around ${latitude}, ${longitude}`;
+      return $localize`${radiusKm} km around ${latitude}, ${longitude}`;
     }
     return this.regions().find((r) => r.code === regionCode)?.name ?? regionCode;
   }
@@ -342,8 +346,10 @@ export class CampaignWizard implements OnInit {
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
       this.error.set(
         campaignId
-          ? `The campaign was created, but saving its details${startRun ? ' or starting the run' : ''} failed: ${detail ?? 'unknown error'}.`
-          : `The campaign could not be created: ${detail ?? 'unknown error'}.`,
+          ? startRun
+            ? $localize`The campaign was created, but saving its details or starting the run failed: ${detail ?? $localize`unknown error`}.`
+            : $localize`The campaign was created, but saving its details failed: ${detail ?? $localize`unknown error`}.`
+          : $localize`The campaign could not be created: ${detail ?? $localize`unknown error`}.`,
       );
     } finally {
       this.saving.set(false);
@@ -437,5 +443,13 @@ export class CampaignWizard implements OnInit {
     for (const control of [regionCode, latitude, longitude]) {
       control.updateValueAndValidity();
     }
+  }
+
+  protected removeLabel(value: string): string {
+    return $localize`Remove ${value}`;
+  }
+
+  protected removeCategoryLabel(position: number): string {
+    return $localize`Remove category ${position}`;
   }
 }

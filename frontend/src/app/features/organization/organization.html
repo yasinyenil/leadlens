@@ -1,5 +1,5 @@
 @if (loading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading organization" />
+  <mat-progress-bar mode="indeterminate" aria-label="Loading organization" i18n-aria-label />
 }
 
 @if (error(); as message) {
@@ -21,7 +21,9 @@
     @if (organization.staffingAgency) {
       <p class="org-staffing" role="note">
         <mat-icon aria-hidden="true">badge</mat-icon>
-        Staffing agency: its job postings are not counted as its own hiring.
+        <ng-container i18n
+          >Staffing agency: its job postings are not counted as its own hiring.</ng-container
+        >
         <app-provenance-icon [entry]="source('is_staffing_agency')" />
       </p>
     }
@@ -38,30 +40,30 @@
 
   <div class="org-grid">
     <mat-card>
-      <mat-card-header><mat-card-title>Legal identity</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>Legal identity</mat-card-title></mat-card-header>
       <mat-card-content>
         <dl>
-          <dt>Commercial register</dt>
+          <dt i18n>Commercial register</dt>
           <dd>
-            {{ register() ?? 'not known' }}
+            {{ register() ?? notKnown }}
             <app-provenance-icon [entry]="source('register_number')" />
           </dd>
 
-          <dt>VAT identification number</dt>
+          <dt i18n>VAT identification number</dt>
           <dd>
-            {{ organization.vatId ?? 'not known' }}
+            {{ organization.vatId ?? notKnown }}
             <app-provenance-icon [entry]="source('vat_id')" />
           </dd>
 
-          <dt>Domain</dt>
+          <dt i18n>Domain</dt>
           <dd>
-            {{ organization.domain ?? 'not known' }}
+            {{ organization.domain ?? notKnown }}
             <app-provenance-icon [entry]="source('domain')" />
           </dd>
 
-          <dt>Employees</dt>
+          <dt i18n>Employees</dt>
           <dd>
-            {{ organization.employeeRange ?? 'not known' }}
+            {{ organization.employeeRange ?? notKnown }}
             <app-provenance-icon [entry]="source('employee_range')" />
           </dd>
         </dl>
@@ -69,7 +71,7 @@
     </mat-card>
 
     <mat-card>
-      <mat-card-header><mat-card-title>Locations</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>Locations</mat-card-title></mat-card-header>
       <mat-card-content>
         @for (location of organization.locations; track location.id) {
           <p class="org-location">
@@ -80,13 +82,13 @@
             <app-provenance-icon [entry]="source('location')" />
           </p>
         } @empty {
-          <p>No address known.</p>
+          <p i18n>No address known.</p>
         }
       </mat-card-content>
     </mat-card>
 
     <mat-card>
-      <mat-card-header><mat-card-title>Contact</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>Contact</mat-card-title></mat-card-header>
       <mat-card-content>
         <mat-list>
           @for (contact of organization.contacts; track contact.value) {
@@ -97,14 +99,14 @@
               <span matListItemTitle>{{ contact.value }}</span>
             </mat-list-item>
           } @empty {
-            <p>No contact details known.</p>
+            <p i18n>No contact details known.</p>
           }
         </mat-list>
       </mat-card-content>
     </mat-card>
 
     <mat-card>
-      <mat-card-header><mat-card-title>People</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>People</mat-card-title></mat-card-header>
       <mat-card-content>
         @for (person of organization.people; track person.fullName) {
           <p>
@@ -112,34 +114,36 @@
             <app-provenance-icon [entry]="personSource(person.fullName ?? '')" />
           </p>
         } @empty {
-          <p>Nobody named on the Impressum yet.</p>
+          <p i18n>Nobody named on the Impressum yet.</p>
         }
       </mat-card-content>
     </mat-card>
 
     <mat-card>
-      <mat-card-header><mat-card-title>Categories</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>Categories</mat-card-title></mat-card-header>
       <mat-card-content>
         @if (organization.wzCode) {
           <p>
-            WZ {{ organization.wzCode }} · {{ organization.wzLabel }}
+            <ng-container i18n
+              >WZ {{ organization.wzCode }} · {{ organization.wzLabel }}</ng-container
+            >
             <app-provenance-icon [entry]="source('wz_code')" />
           </p>
         }
         @if (organization.categories?.length) {
-          <mat-chip-set aria-label="Categories">
+          <mat-chip-set aria-label="Categories" i18n-aria-label>
             @for (category of organization.categories; track $index) {
               <mat-chip>{{ category.label }}</mat-chip>
             }
           </mat-chip-set>
         } @else if (!organization.wzCode) {
-          <p>Not categorized yet.</p>
+          <p i18n>Not categorized yet.</p>
         }
       </mat-card-content>
     </mat-card>
 
     <mat-card>
-      <mat-card-header><mat-card-title>Signals</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>Signals</mat-card-title></mat-card-header>
       <mat-card-content>
         @for (signal of organization.signals; track $index) {
           <p class="org-signal">
@@ -154,13 +158,13 @@
             <span class="org-role">{{ signalLabel(signal.type) }}</span>
           </p>
         } @empty {
-          <p>No signals yet. Job postings appear here once the campaign searches Jobsuche.</p>
+          <p i18n>No signals yet. Job postings appear here once the campaign searches Jobsuche.</p>
         }
       </mat-card-content>
     </mat-card>
 
     <mat-card>
-      <mat-card-header><mat-card-title>Similar companies</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>Similar companies</mat-card-title></mat-card-header>
       <mat-card-content>
         @for (other of similar(); track other.organizationId) {
           <p class="org-similar">
@@ -168,19 +172,23 @@
             @if (other.city) {
               <span class="org-role">{{ other.city }}</span>
             }
-            <span class="org-similarity" [matTooltip]="'Similarity of what we know about both'">
+            <span
+              class="org-similarity"
+              matTooltip="Similarity of what we know about both"
+              i18n-matTooltip
+            >
               {{ percent(other.similarity) }}
             </span>
           </p>
         } @empty {
-          <p>None yet. Companies are compared a few minutes after they are found.</p>
+          <p i18n>None yet. Companies are compared a few minutes after they are found.</p>
         }
       </mat-card-content>
     </mat-card>
 
     @if (organization.aliases?.length) {
       <mat-card>
-        <mat-card-header><mat-card-title>Also known as</mat-card-title></mat-card-header>
+        <mat-card-header><mat-card-title i18n>Also known as</mat-card-title></mat-card-header>
         <mat-card-content>
           <mat-chip-set>
             @for (alias of organization.aliases; track alias) {
@@ -192,15 +200,15 @@
     }
 
     <mat-card class="org-sources">
-      <mat-card-header><mat-card-title>Where this came from</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title i18n>Where this came from</mat-card-title></mat-card-header>
       <mat-card-content>
         <table>
           <thead>
             <tr>
-              <th scope="col">Field</th>
-              <th scope="col">Source</th>
-              <th scope="col">Seen</th>
-              <th scope="col">Evidence</th>
+              <th scope="col" i18n>Field</th>
+              <th scope="col" i18n>Source</th>
+              <th scope="col" i18n>Seen</th>
+              <th scope="col" i18n>Evidence</th>
             </tr>
           </thead>
           <tbody>

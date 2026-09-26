@@ -49,7 +49,7 @@ export class LeadsStore {
         await this.search();
       }
     } catch {
-      this.failure.set('The campaigns could not be loaded.');
+      this.failure.set($localize`The campaigns could not be loaded.`);
     }
   }
 
@@ -81,7 +81,7 @@ export class LeadsStore {
       this.features.set(map.features ?? []);
       this.truncated.set(map.truncated ?? false);
     } catch {
-      this.failure.set('The map could not be loaded.');
+      this.failure.set($localize`The map could not be loaded.`);
     }
   }
 
@@ -112,7 +112,7 @@ export class LeadsStore {
       this.leads.update((current) => [...current, ...(page.items ?? [])]);
       this.cursor.set(page.nextCursor ?? null);
     } catch {
-      this.failure.set('The leads could not be loaded.');
+      this.failure.set($localize`The leads could not be loaded.`);
     } finally {
       this.busy.set(false);
     }

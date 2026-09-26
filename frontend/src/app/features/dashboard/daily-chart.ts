@@ -90,8 +90,9 @@ export class DailyChart {
   );
   protected readonly summary = computed(
     () =>
-      `New leads per day over the last ${this.days().length} days: ${this.total()} in total, ` +
-      `${this.days().at(-1)?.count ?? 0} today.`,
+      $localize`New leads per day over the last ${this.days().length} days: ${this.total()} in total, ${
+        this.days().at(-1)?.count ?? 0
+      } today.`,
   );
 
   protected readonly hover = computed(() => {

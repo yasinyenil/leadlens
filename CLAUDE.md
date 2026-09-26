@@ -71,6 +71,8 @@ classes are not on the classpath. Activate them with `LEADLENS_LLM_PROFILE=fake`
 - Only call the backend through the generated client in `src/app/api` (never hand-write HTTP URLs).
 - Angular Material for components; no other UI kit.
 - Typed reactive forms. Tests with Vitest + Angular Testing Library style (query by role/label).
+- Every UI text is translatable (S3-11): `i18n` in templates, `$localize` in code. After adding or changing text run
+  `npm run i18n:extract`, translate the new ids in `public/i18n/de.json`, and `npm run i18n:check`.
 
 ## Hard "do not" list (legal and product constraints)
 - Do NOT implement scraping of LinkedIn, Xing, Indeed, Google Maps/Search, or any site whose ToS forbids it.

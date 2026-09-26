@@ -61,14 +61,14 @@ export class ScoreBadge {
   );
   protected readonly explanation = computed(() => scoreExplanation(this.breakdown() ?? []));
   protected readonly label = computed(() =>
-    this.scored() ? `Score ${this.score()} of 100` : 'Not scored yet',
+    this.scored() ? $localize`Score ${this.score()} of 100` : $localize`Not scored yet`,
   );
 }
 
 /** One line per component, e.g. "Job postings 15/25: 2 job postings in the last 30 days". */
 export function scoreExplanation(breakdown: ScoreComponent[]): string {
   if (breakdown.length === 0) {
-    return 'Not scored yet';
+    return $localize`Not scored yet`;
   }
   return breakdown
     .map((part) => `${part.label} ${part.points}/${part.max}: ${part.reason}`)

@@ -65,7 +65,7 @@ export class Review implements OnInit {
         await this.selectCampaign(first);
       }
     } catch {
-      this.error.set('The campaigns could not be loaded.');
+      this.error.set($localize`The campaigns could not be loaded.`);
     }
   }
 
@@ -83,7 +83,7 @@ export class Review implements OnInit {
       this.categories.set(categories);
       this.queue.set(queue);
     } catch {
-      this.error.set('The review queue could not be loaded.');
+      this.error.set($localize`The review queue could not be loaded.`);
     } finally {
       this.loading.set(false);
     }
@@ -107,9 +107,9 @@ export class Review implements OnInit {
       this.queue.update((rows) =>
         rows.filter((row) => row.organizationId !== organization.organizationId),
       );
-      this.notice.set(`${organization.name} is sorted.`);
+      this.notice.set($localize`${organization.name} is sorted.`);
     } catch {
-      this.error.set(`${organization.name} could not be sorted.`);
+      this.error.set($localize`${organization.name} could not be sorted.`);
     }
   }
 
@@ -117,7 +117,7 @@ export class Review implements OnInit {
     try {
       this.duplicates.set(await firstValueFrom(this.reviewApi.listMergeCandidates()));
     } catch {
-      this.error.set('The possible duplicates could not be loaded.');
+      this.error.set($localize`The possible duplicates could not be loaded.`);
     } finally {
       this.duplicatesLoaded.set(true);
     }
@@ -139,19 +139,25 @@ export class Review implements OnInit {
     try {
       if (decision === 'merge') {
         await firstValueFrom(this.reviewApi.mergeCandidate(id));
-        this.notice.set(`${names} are now one company.`);
+        this.notice.set($localize`${names} are now one company.`);
         // a merge can make other pairs of the merged company obsolete, so the queue is fetched again
         await this.loadDuplicates();
       } else {
         await firstValueFrom(this.reviewApi.rejectCandidate(id));
-        this.notice.set(`${names} stay apart.`);
+        this.notice.set($localize`${names} stay apart.`);
         this.duplicates.update((rows) => rows.filter((row) => row.id !== id));
       }
     } catch {
-      this.error.set(`${names} could not be decided. Somebody else may have decided them already.`);
+      this.error.set(
+        $localize`${names} could not be decided. Somebody else may have decided them already.`,
+      );
       await this.loadDuplicates();
     } finally {
       this.deciding.set(null);
     }
+  }
+
+  protected duplicateLabel(reason: string | undefined): string {
+    return $localize`Possible duplicate: ${reason}`;
   }
 }

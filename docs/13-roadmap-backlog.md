@@ -579,7 +579,20 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Found on the way:* `campaigns.spec.ts` "changes the schedule" raced under load: "Manual only" is also the closing
   dialog's value, so the test now waits for the notice itself.
 
-**S3-11 — German UI translation** ·
+**S3-11 — German UI translation**
+- [x] Every UI text marked (`i18n` / `$localize`, ICU plurals instead of `=== 1 ?` ternaries); 331 messages in
+  `src/locale/messages.json`, all translated in `public/i18n/de.json`
+- [x] Runtime loading (`@angular/localize` `loadTranslations` before bootstrap, `LOCALE_ID` and German locale data):
+  one build and one image for both languages; German browser → German UI, language menu in the toolbar remembers the
+  choice
+- [x] `npm run i18n:check` (every id translated, same placeholders, nothing unused) and a stale-extraction check in CI
+- [x] Tests: 3 locale unit tests; e2e `language.spec.ts` (German browser sees the German login and shell; the menu
+  switches to English and keeps it); all other unit and e2e tests unchanged in English
+- *Decisions:* runtime translations rather than one build per locale: the containerised app stays one nginx image and
+  the e2e tests keep testing the English source, while a German browser gets German. Accessible names built from data
+  (e.g. "Run Warehouse NRW") are `$localize` in the component, because jsdom does not reflect interpolated ARIA
+  attributes. Backend messages and the map tiles' OSM attribution stay English.
+
 **S3-12 — Portfolio polish** (README screenshots/GIF, architecture diagram, blog-style write-up in `docs/case-study.md`)
 **Release v1.0:** success criteria of doc 01 are met.
 

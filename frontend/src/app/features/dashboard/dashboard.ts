@@ -1,3 +1,4 @@
+import { statusLabel } from '../../shared/ui/status-chip/lead-status';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -75,7 +76,7 @@ export class Dashboard implements OnInit {
         await this.selectCampaign(first);
       }
     } catch {
-      this.error.set('The campaigns could not be loaded.');
+      this.error.set($localize`The campaigns could not be loaded.`);
     } finally {
       this.campaignsLoaded.set(true);
     }
@@ -95,7 +96,7 @@ export class Dashboard implements OnInit {
     } catch {
       this.stats.set(null);
       this.runs.set([]);
-      this.error.set('The dashboard could not be loaded.');
+      this.error.set($localize`The dashboard could not be loaded.`);
     } finally {
       this.loading.set(false);
     }
@@ -106,7 +107,7 @@ export class Dashboard implements OnInit {
   }
 
   protected statusLabel(status: string | undefined): string {
-    return (status ?? '').charAt(0) + (status ?? '').slice(1).toLowerCase();
+    return statusLabel(status);
   }
 
   protected sources(run: CampaignRun): string {
