@@ -594,6 +594,17 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   attributes. Backend messages and the map tiles' OSM attribution stay English.
 
 **S3-12 — Portfolio polish** (README screenshots/GIF, architecture diagram, blog-style write-up in `docs/case-study.md`)
+- [x] README: a tour GIF, four screenshots, the v1.0 feature list, an architecture diagram (Mermaid), links to the case
+  study and the legal templates
+- [x] `docs/case-study.md`: problem, constraints, architecture, the decisions that shaped it, how it was built, what
+  went wrong and what it taught
+- [x] `scripts/demo-data.sql`: a fictional dataset (24 companies in NRW with categories, scores, statuses, job
+  postings and runs) the screenshots are taken from, loadable into a development database
+- *Found on the way:* icons rendered as their ligature names, because the page loaded the Material Symbols font while
+  `mat-icon` used the Material Icons class; and the fonts came from Google's CDN, which transfers visitors' IP
+  addresses to Google (a GDPR issue in Germany, LG München I 2022). Roboto and Material Symbols are now self-hosted
+  (`@fontsource/roboto`, `material-symbols`) and the icon font class is set at startup. docs/02 named the run event
+  `CampaignRunRequested`; it is `CampaignRunStarted`.
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

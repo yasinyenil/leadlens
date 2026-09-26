@@ -38,8 +38,8 @@ Containers reach it through `host.docker.internal:11434`.
 ## Backend modules (Spring Modulith, package root `dev.leadlens`)
 | Module | Responsibility | Publishes events | Listens to |
 |---|---|---|---|
-| `campaign` | Campaigns, keyword expansion, region, schedule, taxonomy | `CampaignRunRequested` | — |
-| `collection` | Source connectors, polite HTTP, raw document storage | `RawDocumentStored` | `CampaignRunRequested` |
+| `campaign` | Campaigns, keyword expansion, region, schedule, taxonomy | `CampaignRunStarted` | — |
+| `collection` | Source connectors, polite HTTP, raw document storage | `RawDocumentStored` | `CampaignRunStarted` |
 | `extraction` | HTML→text, rule extractors, `LlmGateway`, categorization, embeddings | — | — (called directly, ADR-0012) |
 | `organization` | Organizations, locations, persons, contacts, signals, entity resolution, geocoding | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified`, `OrganizationsMerged` | `RawDocumentStored` |
 | `scoring` | Fit + intent scoring per campaign; reads facts through `organization.OrganizationFacts` and `campaign.CampaignScoring` | `LeadScored` | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified` |
