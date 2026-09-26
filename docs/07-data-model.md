@@ -88,6 +88,15 @@ create table source_run (
   stats jsonb not null default '{}',      -- {fetched, new, unchanged, errors}
   error text
 );
+create table csv_import (                -- S2-10: one row per uploaded list; its rows are raw_document rows (source CSV)
+  id uuid primary key, campaign_id uuid not null references campaign on delete cascade,
+  source_run_id uuid references source_run on delete set null,
+  file_name text not null, source_label text not null,   -- where the list comes from (docs/08 row 4)
+  mapping jsonb not null,                   -- LeadLens field -> CSV column
+  delimiter text not null, encoding text not null,
+  rows_total int not null, rows_stored int not null, rows_unchanged int not null, rows_skipped int not null,
+  errors jsonb not null default '[]', created_by text, created_at timestamptz not null default now()
+);
 create table raw_document (
   id uuid primary key, source_run_id uuid references source_run on delete set null,
   source text not null, external_id text,  -- osm 'node/123', jobsuche refnr, url

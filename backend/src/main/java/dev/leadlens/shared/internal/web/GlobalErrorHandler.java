@@ -36,6 +36,15 @@ class GlobalErrorHandler {
      * running, archived, or has nothing approved to search for. 409 rather than 400, because retrying the same
      * request later can legitimately succeed.
      */
+    /** A CSV above {@code spring.servlet.multipart.max-file-size} (S2-10). */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ProblemDetail handleTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONTENT_TOO_LARGE, "The file is larger than 10 MB; split it into smaller files");
+        problem.setTitle("File too large");
+        return problem;
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     ProblemDetail handleConflict(IllegalStateException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());

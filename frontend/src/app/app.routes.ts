@@ -51,6 +51,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/review/review').then((m) => m.Review),
   },
   {
+    path: 'imports',
+    title: 'Import · LeadLens',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/imports/imports').then((m) => m.Imports),
+  },
+  {
     path: 'settings',
     title: 'Settings · LeadLens',
     canActivate: [authGuard],

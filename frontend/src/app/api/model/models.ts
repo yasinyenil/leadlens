@@ -4,6 +4,7 @@ export * from './campaign-run';
 export * from './campaign-stats';
 export * from './campaign-view';
 export * from './create-campaign';
+export * from './csv-import';
 export * from './current-user';
 export * from './day-count';
 export * from './expand-keywords';

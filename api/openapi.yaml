@@ -156,6 +156,28 @@ paths:
       summary: Suggests 5 to 10 categories from the local LLM.
       tags:
       - taxonomy-controller
+  /api/v1/campaigns/{campaignId}/imports:
+    get:
+      operationId: listImports
+      parameters:
+      - in: path
+        name: campaignId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CsvImport"
+          description: OK
+      summary: "The latest CSV imports of a campaign, newest first."
+      tags:
+      - csv-import-controller
   /api/v1/campaigns/{campaignId}/leads:
     get:
       description: "Each lead carries its score and the score's breakdown (docs/09\
@@ -494,6 +516,77 @@ paths:
       summary: Replaces the categories of a campaign.
       tags:
       - taxonomy-controller
+  /api/v1/imports/csv:
+    post:
+      description: "Up to 10 MB. UTF-8 or Windows-1252, separator ; , or tab (detected\
+        \ unless given). `mapping` is a JSON object from LeadLens field (name, website,\
+        \ street, postalCode, city, phone, email, description) to CSV column; name\
+        \ is required. Rows without a name are skipped; rows identical to an earlier\
+        \ import of the same list are not processed again."
+      operationId: importCsv
+      parameters:
+      - in: query
+        name: campaignId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: sourceLabel
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: mapping
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: delimiter
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsvImport"
+          description: OK
+      summary: Imports a CSV list into a campaign.
+      tags:
+      - csv-import-controller
+  /api/v1/imports/{id}:
+    get:
+      operationId: getImport
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsvImport"
+          description: OK
+      summary: One CSV import and what became of its rows.
+      tags:
+      - csv-import-controller
   /api/v1/organizations/{id}:
     get:
       description: "Includes locations, contacts, people, aliases and the provenance\
@@ -874,6 +967,46 @@ components:
       - name
       - regionType
       - sources
+    CsvImport:
+      type: object
+      properties:
+        campaignId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        delimiter:
+          type: string
+        encoding:
+          type: string
+        errors:
+          type: array
+          items:
+            type: string
+        fileName:
+          type: string
+        id:
+          type: string
+          format: uuid
+        mapping:
+          type: object
+          additionalProperties:
+            type: string
+        rowsSkipped:
+          type: integer
+          format: int32
+        rowsStored:
+          type: integer
+          format: int32
+        rowsTotal:
+          type: integer
+          format: int32
+        rowsUnchanged:
+          type: integer
+          format: int32
+        sourceLabel:
+          type: string
     CurrentUser:
       type: object
       properties:

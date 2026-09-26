@@ -31,7 +31,7 @@ See CLAUDE.md, same list. In short: acceptance criteria met, tests, CI green, do
 |---|---|---|---|
 | Unit | JUnit + AssertJ + Mockito | Domain logic: normalisers, rule extractors, scoring, matching | everywhere (`./gradlew test`) |
 | Module | Spring Modulith `@ApplicationModuleTest` | One module + its events | CI, local |
-| Integration | Testcontainers (Postgres/PostGIS/pgvector image), WireMock for Overpass/Jobsuche/websites | Repositories, migrations, connectors | CI, local (`./gradlew integrationTest`) |
+| Integration | Testcontainers (Postgres/PostGIS/pgvector image), WireMock for Overpass/Jobsuche/Nominatim/websites; every `@Tag("integration")` test starts with an empty database (`support.CleanDatabaseExtension`: waits for the event registry to drain, then truncates) | Repositories, migrations, connectors | CI, local (`./gradlew integrationTest`) |
 | Architecture | `ApplicationModules.verify()` | Module boundaries | everywhere |
 | LLM contract | `FakeChatModel` returning recorded JSON | Parsing, validation, retries | everywhere |
 | **LLM quality eval** | `./gradlew extractionEval` against real Ollama with `src/eval/golden/*.html` + expected JSON | Field-level accuracy report (markdown) | local only, before merging LLM/prompt changes |
@@ -43,11 +43,12 @@ Coverage gate: JaCoCo ≥ 70 % line coverage on `dev.leadlens.*` excluding `*Con
 ## CI/CD (GitHub Actions, `.github/workflows/ci.yml`)
 | Job | Trigger | Steps |
 |---|---|---|
-| `backend` | PR + push main (paths `backend/**`) | JDK 25 setup, Gradle cache, `./gradlew check integrationTest jacocoTestReport` |
-| `frontend` | PR + push main (paths `frontend/**`) | Node 24, `npm ci`, lint, test, build |
+| `detect` | every run | finds out what the repository contains (today: whether `frontend/Dockerfile` exists) for the jobs below; `hashFiles()` is not allowed in a job-level `if:` |
+| `backend` | PR + push main | JDK 25 setup, Gradle cache, `./gradlew check integrationTest jacocoTestReport` |
+| `frontend` | PR + push main | Node 24, `npm ci`, lint, test, build |
 | `api-contract` | PR | exports OpenAPI and fails if `api/openapi.yaml` differs (forgotten regeneration) |
-| `images` | push to `main` | build and push `leadlens-backend` (Boot buildpacks `bootBuildImage`) + `leadlens-frontend` (nginx Dockerfile) to GHCR, tagged `sha` + `latest` |
-| `e2e` | nightly + manual | compose `app` profile with `LEADLENS_LLM_PROFILE=fake`, then Playwright |
+| `images` | push to `main`, once `frontend/Dockerfile` exists (S3-07) | build and push `leadlens-backend` (Boot buildpacks `bootBuildImage`) + `leadlens-frontend` (nginx Dockerfile) to GHCR, tagged `sha` + `latest` |
+| `e2e` | nightly + manual, once the images exist (S3-07) | compose `app` profile with `LEADLENS_LLM_PROFILE=fake`, then Playwright |
 
 Release: tag `vX.Y.Z` on main at the end of each phase and write GitHub release notes from the commits.
 Deploy to the PC: `docker compose --profile app pull && docker compose --profile app up -d`.

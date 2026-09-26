@@ -3,6 +3,7 @@ package dev.leadlens.organization.internal;
 import dev.leadlens.campaign.SourceType;
 import dev.leadlens.collection.RawDocumentStored;
 import dev.leadlens.collection.RawDocuments;
+import dev.leadlens.extraction.CsvRowMapper;
 import dev.leadlens.extraction.ExtractionResult;
 import dev.leadlens.extraction.ImpressumExtractor;
 import dev.leadlens.extraction.JobPosting;
@@ -34,6 +35,7 @@ class RawDocumentListener {
     private final OsmElementMapper osm;
     private final ImpressumExtractor impressum;
     private final JobPostingMapper jobPostings;
+    private final CsvRowMapper csvRows;
     private final OrganizationService organizations;
     private final Clock clock = Clock.systemUTC();
 
@@ -42,11 +44,13 @@ class RawDocumentListener {
             OsmElementMapper osm,
             ImpressumExtractor impressum,
             JobPostingMapper jobPostings,
+            CsvRowMapper csvRows,
             OrganizationService organizations) {
         this.documents = documents;
         this.osm = osm;
         this.impressum = impressum;
         this.jobPostings = jobPostings;
+        this.csvRows = csvRows;
         this.organizations = organizations;
     }
 
@@ -63,6 +67,7 @@ class RawDocumentListener {
             case OSM -> fromOsm(event, document);
             case WEBSITE -> fromWebsite(event, document);
             case JOBSUCHE -> fromJobPosting(event, document);
+            case CSV -> fromCsv(event, document);
             default -> log.debug("No extractor for source {} yet", event.source());
         }
     }
@@ -74,6 +79,12 @@ class RawDocumentListener {
             return;
         }
         organizations.upsert(candidate.get(), event.campaignId(), SourceType.OSM);
+    }
+
+    /** An imported list row (S2-10): mapped at upload, so no extraction beyond normalising the values. */
+    private void fromCsv(RawDocumentStored event, RawDocuments.StoredDocument document) {
+        csvRows.map(event.documentId(), document.content())
+                .ifPresent(candidate -> organizations.upsert(candidate, event.campaignId(), SourceType.CSV));
     }
 
     private void fromJobPosting(RawDocumentStored event, RawDocuments.StoredDocument document) {
