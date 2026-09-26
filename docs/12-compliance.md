@@ -58,3 +58,20 @@ Overpass/Nominatim usage policies: fair use, caching, attribution (footer + expo
 - Adding an entry does not delete what is already stored: that is the subject request's job (S3-05). From then on the
   value is neither collected again nor exported.
 - `SUPPRESSION_ADDED` / `SUPPRESSION_REMOVED` audit events record who, when, the entry id and its kind.
+
+## Subject requests (S3-05)
+Settings → Subject requests, or `POST /compliance/subject-requests`. Every module that stores personal data answers
+for its own tables through `shared.subject.PersonalDataHolder`:
+
+| Holder | Access (EXPORT) | Erasure (DELETE) |
+|---|---|---|
+| `person` (organization) | The person rows with company, role, last confirmation, their contact points and the sources (page, time, evidence line); company contacts with the given email | Person and personal contact points deleted, the provenance rows naming them deleted, the email address deleted wherever stored |
+| `leadActivity` (lead) | Notes, calls and meetings on the leads of their companies that mention the name or email | The mention is replaced by `[removed]`; the entry stays, as the company's sales history is not the person's data |
+| `rawDocument` (collection) | The stored pages the person was read from, or that contain the email: source, URL, fetch time | The stored copy is emptied (hash kept, as after 90 days of retention) |
+
+- Access by name looks at every company, so namesakes show up and the operator picks the right one. Erasure by name
+  needs the company (`organizationId`); erasure by email reaches wherever the address is stored.
+- After erasure the name is suppressed at every company the person was found at (`PERSON_NAME_ORG`), and the email
+  address everywhere (`EMAIL`), so the pipeline does not collect them again. All in one transaction.
+- The audit log (`SUBJECT_EXPORT`, `SUBJECT_DELETE`) keeps counts only: a log of who asked would itself be personal
+  data about people who objected.

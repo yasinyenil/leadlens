@@ -258,4 +258,4 @@ are `leadlens.retention.*`.
 | `person` | Deleted, with their contact points, if `last_confirmed_at` is older than 12 months and no lead of their organization had an activity in 12 months (`EXPORT` does not count) | `organization` `PersonRetention` |
 | `signal` | `JOB_POSTING` signals deleted 18 months (548 days) after `occurred_at` | `organization` `JobPostingRetention` |
 | `llm_call` | Deleted after 180 days | `extraction` `LlmCallRetention` |
-| Suppressed values | Blocked on insert and export since S3-03; rows already stored are deleted by the subject request (S3-05) | — |
+| Suppressed values | Blocked on insert and export since S3-03; rows already stored are deleted by the subject request (`POST /compliance/subject-requests`, S3-05), which also adds the suppression entries | — |

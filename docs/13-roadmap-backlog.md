@@ -487,7 +487,20 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   (`organization` and `lead` already depend on `compliance`, `extraction` is a leaf). `clean_text` is emptied with
   `content`: it is the same page as text. An `EXPORT` activity does not keep a person alive, only real work on the lead.
 
-**S3-05 — Subject requests (export/delete)** ·
+**S3-05 — Subject requests (export/delete)**
+- [x] `POST /compliance/subject-requests` (EXPORT | DELETE) over every module holding personal data, through
+  `shared.subject.PersonalDataHolder`: persons with contacts and sources (organization), lead notes mentioning them
+  (lead), stored pages (collection)
+- [x] DELETE: person, personal contacts, provenance naming them and the email address deleted; notes redacted; pages
+  emptied; name suppressed at every company found, email suppressed; one transaction; audited with counts only
+- [x] Settings: find by name and optional email, download the answer as JSON, delete per company or by email with a
+  second click
+- [x] Tests: `SubjectRequestServiceTest` (4), `SubjectRequestIT` (5), 6 subject request UI tests
+- *Decisions:* erasure by name needs the company, because the same name elsewhere is someone else; access by name
+  shows all namesakes so the operator can pick. Notes are redacted, not deleted. The request itself is not logged with
+  the name. Holders run in `@Order`: lead notes and pages find their rows through the person, so `organization`,
+  which deletes it, runs last.
+
 **S3-06 — Observability** (Prometheus/Grafana profile, dashboard JSON committed in `infra/observability/`, custom metrics) ·
 **S3-07 — Containerised app + e2e** (bootBuildImage, nginx image, GHCR push, Playwright flows, fake LLM profile) ·
 **S3-08 — Legal templates** (`docs/legal/lia.md`, `art14-notice.md`, `ropa.md`) ·

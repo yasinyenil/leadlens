@@ -43,6 +43,8 @@ export * from './score-component';
 export * from './similar-organization';
 export * from './source-outcome';
 export * from './status-count';
+export * from './subject-request';
+export * from './subject-request-result';
 export * from './suppression';
 export * from './taxonomy-category';
 export * from './unclassified-organization';
