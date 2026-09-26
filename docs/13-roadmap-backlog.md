@@ -536,7 +536,16 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Found on the way:* the leads page applies a new campaign only with *Apply*, which surprised the test as it would a
   user; and the export's Sources column says "CSV import", not the list's label. Both left for a later story.
 
-**S3-08 — Legal templates** (`docs/legal/lia.md`, `art14-notice.md`, `ropa.md`) ·
+**S3-08 — Legal templates** (`docs/legal/lia.md`, `art14-notice.md`, `ropa.md`)
+- [x] `docs/legal/lia.md`: purpose, necessity and balancing test for Art. 6(1)(f), with the safeguards as built
+  (provenance, suppression, subject requests, retention, no bulk email, local processing) and a sign-off block
+- [x] `docs/legal/art14-notice.md`: German short text for the first letter/call and the full Art. 14 notice (sources,
+  retention as implemented, Art. 21 objection highlighted, no Art. 22 decision), with an English mapping to the code
+- [x] `docs/legal/ropa.md`: Art. 30(1) record for prospecting and for operating the system, with Art. 32 measures
+- [x] `docs/legal/README.md` (index, "templates, not legal advice"); docs/12 links them
+- *Decisions:* the texts state only what LeadLens does as built (periods from docs/07, sources from docs/08), so a
+  reviewer checks facts, not intentions; the person-facing text is German, the operator's notes English.
+
 **S3-09 — Wikidata connector** · **S3-10 — Google Places connector (optional, place_id only)** · **S3-11 — German UI translation** ·
 **S3-12 — Portfolio polish** (README screenshots/GIF, architecture diagram, blog-style write-up in `docs/case-study.md`)
 **Release v1.0:** success criteria of doc 01 are met.

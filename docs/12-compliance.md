@@ -10,15 +10,15 @@ and direct phone numbers. Company data (name, address, register number, generic 
 ## Legal basis and duties
 | Topic | Implementation |
 |---|---|
-| Legal basis | Art. 6(1)(f) legitimate interest (B2B prospecting). Document the balancing test in `docs/legal/lia.md` (template in S3-08) |
+| Legal basis | Art. 6(1)(f) legitimate interest (B2B prospecting). Balancing test in [`docs/legal/lia.md`](legal/lia.md) (template, S3-08) |
 | Data minimisation | `person` has name, role, org, LinkedIn URL (manual), `last_confirmed_at`. Nothing private (no birthday, private address, photos) |
 | Provenance | `field_provenance` for every field → you can always answer "where did you get my data?" |
-| Art. 14 information | Must be given within one month of collection, or at first contact at the latest. Template text in `docs/legal/art14-notice.md` (S3-08), linked on first contact |
+| Art. 14 information | Must be given within one month of collection, or at first contact at the latest. [`docs/legal/art14-notice.md`](legal/art14-notice.md) (S3-08): a short German text for the first letter or call and the full notice to link; record the contact as a lead activity |
 | Objection / erasure (Art. 21 / 17) | Subject request endpoint deletes the person + contacts and adds them to the suppression list (hashed) so they are never re-collected |
 | Access (Art. 15) | Subject request `EXPORT` → JSON with all data + sources |
 | Retention | See 07 retention table: applied nightly by `compliance.RetentionJob`, every run audited as `RETENTION_RUN` (S3-04) |
 | Security | Local only, DB password in `.env`, disk encryption (BitLocker) on the PC, backups on encrypted storage |
-| Processing records (Art. 30) | One-page record in `docs/legal/ropa.md` (S3-08) |
+| Processing records (Art. 30) | [`docs/legal/ropa.md`](legal/ropa.md) (S3-08): prospecting and system operation, with the Art. 32 measures |
 
 ## UWG §7 — outreach rules (shown as badges in the UI)
 | Channel | B2B rule | UI badge |
