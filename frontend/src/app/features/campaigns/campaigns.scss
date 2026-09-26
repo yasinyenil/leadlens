@@ -1,0 +1,24 @@
+.campaigns-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.campaigns-table {
+  width: 100%;
+}
+
+.campaigns-empty,
+.campaigns-error,
+.campaigns-notice {
+  margin-top: 1.5rem;
+}
+
+.campaigns-error {
+  color: var(--mat-sys-error);
+}
+
+.campaigns-more {
+  margin-top: 1rem;
+}

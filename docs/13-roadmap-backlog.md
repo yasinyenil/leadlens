@@ -93,6 +93,19 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   have islands and exclaves (doc 07 updated). The geography columns are written and read through PostGIS expressions,
   not mapped in JPA.
 **S1-02 — Campaign wizard UI (basic)** · deps: S1-01, S0-03 — steps keyword, region, sources, and save; list page
+- [x] `/campaigns` lists the campaigns (name, region, sources, status, created) with cursor paging and a
+  **Run now** button that calls the S1-12 trigger and shows the backend's 409 reason when a run is refused
+- [x] `/campaigns/new`: a linear stepper with Keywords (name, search terms and OSM tags as chips), Region
+  (Bundesland select from `GET /campaigns/regions`, or centre + radius slider 1–300 km), Sources and Review;
+  **Create** and **Create and run**
+- [x] Keywords are saved through `PUT /campaigns/{id}/keywords` as approved, because the operator typed them; an OSM
+  tag is checked for `key=value` in the chip input, the same rule the backend applies
+- [x] 11 frontend tests (5 list, 6 wizard)
+- *Decisions:* only OpenStreetMap can be ticked. Company websites are followed automatically from what OSM finds, and
+  Jobsuche/Places have no connector yet, so they are shown disabled with the reason instead of being saved and then
+  SKIPPED on every run. At least one OSM tag is required, because the Overpass connector refuses a run without one.
+- *Decisions:* the region is entered as coordinates, not by clicking a map; the map click of docs/11 comes with the
+  full wizard together with the LLM step (S1-11), taxonomy (S2-03) and schedule (S2-08).
 **S1-03 — PoliteHttpClient** · deps: S0-02 — per-host rate limit, robots.txt cache (24 h), UA, retries, metrics; unit tests with WireMock (429 + Retry-After, robots disallow)
 - [x] `shared.http.PoliteHttpClient`: per-host delay (default 5 s, per-host overrides for Jobsuche/Nominatim/Overpass),
   robots.txt via crawler-commons cached 24 h, identifying UA, retries on 429/5xx honouring `Retry-After`,

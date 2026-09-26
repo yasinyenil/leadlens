@@ -1,0 +1,174 @@
+<h1>New campaign</h1>
+
+<mat-stepper linear orientation="vertical" #stepper>
+  <mat-step [stepControl]="keywords" label="Keywords">
+    <form [formGroup]="keywords" class="wizard-step">
+      <mat-form-field>
+        <mat-label>Name</mat-label>
+        <input matInput formControlName="name" placeholder="Warehouses NRW" />
+        @if (keywords.controls.name.hasError('required')) {
+          <mat-error>A campaign needs a name.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Description</mat-label>
+        <textarea matInput formControlName="description" rows="2"></textarea>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Search terms</mat-label>
+        <mat-chip-grid #seedGrid aria-label="Search terms" formControlName="seeds">
+          @for (term of keywords.controls.seeds.value; track term) {
+            <mat-chip-row (removed)="remove('seeds', term)">
+              {{ term }}
+              <button matChipRemove [attr.aria-label]="'Remove ' + term">
+                <mat-icon>cancel</mat-icon>
+              </button>
+            </mat-chip-row>
+          }
+          <input
+            placeholder="Lager, Logistik…"
+            [matChipInputFor]="seedGrid"
+            (matChipInputTokenEnd)="addSeed($event)"
+          />
+        </mat-chip-grid>
+        <mat-hint>Press Enter after each term. Matched against company names.</mat-hint>
+        @if (keywords.controls.seeds.hasError('required')) {
+          <mat-error>Add at least one search term.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>OSM tags</mat-label>
+        <mat-chip-grid #tagGrid aria-label="OSM tags" formControlName="osmTags">
+          @for (tag of keywords.controls.osmTags.value; track tag) {
+            <mat-chip-row (removed)="remove('osmTags', tag)">
+              {{ tag }}
+              <button matChipRemove [attr.aria-label]="'Remove ' + tag">
+                <mat-icon>cancel</mat-icon>
+              </button>
+            </mat-chip-row>
+          }
+          <input
+            placeholder="building=warehouse"
+            [matChipInputFor]="tagGrid"
+            (matChipInputTokenEnd)="addOsmTag($event)"
+          />
+        </mat-chip-grid>
+        <mat-hint>key=value, e.g. building=warehouse or industrial=logistics</mat-hint>
+        @if (keywords.controls.osmTags.hasError('required')) {
+          <mat-error>OpenStreetMap is searched by tag: add at least one.</mat-error>
+        }
+      </mat-form-field>
+      @if (osmTagError(); as message) {
+        <p class="wizard-error" role="alert">{{ message }}</p>
+      }
+
+      <div class="wizard-actions">
+        <a matButton routerLink="/campaigns">Cancel</a>
+        <button matButton="filled" matStepperNext type="button">Next</button>
+      </div>
+    </form>
+  </mat-step>
+
+  <mat-step [stepControl]="region" label="Region">
+    <form [formGroup]="region" class="wizard-step">
+      <mat-button-toggle-group
+        formControlName="type"
+        aria-label="Region type"
+        hideSingleSelectionIndicator
+      >
+        <mat-button-toggle value="ADMIN_AREA">Bundesland</mat-button-toggle>
+        <mat-button-toggle value="RADIUS">Radius</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      @if (regionType() === 'RADIUS') {
+        <div class="wizard-row">
+          <mat-form-field>
+            <mat-label>Latitude</mat-label>
+            <input matInput type="number" formControlName="latitude" step="0.0001" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Longitude</mat-label>
+            <input matInput type="number" formControlName="longitude" step="0.0001" />
+          </mat-form-field>
+        </div>
+        <label class="wizard-slider">
+          <span>Radius: {{ region.controls.radiusKm.value }} km</span>
+          <mat-slider min="1" max="300" step="1" discrete>
+            <input matSliderThumb formControlName="radiusKm" aria-label="Radius in km" />
+          </mat-slider>
+        </label>
+      } @else {
+        <mat-form-field>
+          <mat-label>Bundesland</mat-label>
+          <mat-select formControlName="regionCode">
+            @for (option of regions(); track option.code) {
+              <mat-option [value]="option.code">{{ option.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+
+      <div class="wizard-actions">
+        <button matButton matStepperPrevious type="button">Back</button>
+        <button matButton="filled" matStepperNext type="button">Next</button>
+      </div>
+    </form>
+  </mat-step>
+
+  <mat-step [stepControl]="sources" label="Sources">
+    <form [formGroup]="sources" class="wizard-step">
+      @for (option of sourceOptions; track option.value) {
+        @if (option.later === null) {
+          <mat-checkbox [formControlName]="option.value">{{ option.label }}</mat-checkbox>
+        } @else {
+          <mat-checkbox disabled [checked]="option.value === 'WEBSITE'">
+            {{ option.label }} <span class="wizard-later">— {{ option.later }}</span>
+          </mat-checkbox>
+        }
+      }
+      @if (selectedSources().length === 0) {
+        <p class="wizard-error" role="alert">Pick at least one source.</p>
+      }
+
+      <div class="wizard-actions">
+        <button matButton matStepperPrevious type="button">Back</button>
+        <button matButton="filled" matStepperNext type="button">Next</button>
+      </div>
+    </form>
+  </mat-step>
+
+  <mat-step label="Review">
+    <dl class="wizard-summary">
+      <dt>Name</dt>
+      <dd>{{ keywords.controls.name.value }}</dd>
+      <dt>Search terms</dt>
+      <dd>{{ keywords.controls.seeds.value.join(', ') }}</dd>
+      <dt>OSM tags</dt>
+      <dd>{{ keywords.controls.osmTags.value.join(', ') }}</dd>
+      <dt>Region</dt>
+      <dd>{{ regionLabel() }}</dd>
+      <dt>Sources</dt>
+      <dd>{{ selectedSources().join(', ') }}</dd>
+    </dl>
+
+    @if (saving()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Saving" />
+    }
+    @if (error(); as message) {
+      <p class="wizard-error" role="alert">{{ message }}</p>
+    }
+
+    <div class="wizard-actions">
+      <button matButton matStepperPrevious type="button">Back</button>
+      <button matButton="outlined" type="button" [disabled]="saving()" (click)="save(false)">
+        Create
+      </button>
+      <button matButton="filled" type="button" [disabled]="saving()" (click)="save(true)">
+        Create and run
+      </button>
+    </div>
+  </mat-step>
+</mat-stepper>

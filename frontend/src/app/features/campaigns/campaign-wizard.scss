@@ -1,0 +1,46 @@
+.wizard-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 40rem;
+  padding-top: 0.5rem;
+}
+
+.wizard-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.wizard-slider {
+  display: flex;
+  flex-direction: column;
+}
+
+.wizard-later {
+  opacity: 0.6;
+}
+
+.wizard-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.wizard-error {
+  color: var(--mat-sys-error);
+}
+
+.wizard-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+
+  dt {
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
