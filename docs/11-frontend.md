@@ -33,6 +33,8 @@ frontend/src/app/
 | Review | Side-by-side comparison of two orgs with the match reasons, buttons Merge / Keep apart |
 | Settings | Suppression list CRUD (S3-03), subject requests (S3-05: find by name and optional email, download the answer as JSON, delete per company or by email with a second click), LLM health card |
 
+Fonts: Roboto and Material Symbols are self-hosted from npm (`@fontsource/roboto`, `material-symbols`), never loaded
+from Google's CDN (S3-12, GDPR); `mat-icon` uses the `material-symbols-outlined` class, set in `app.config.ts`.
 Footer: OSM/BA attribution. UI language: German or English (S3-11). Every text is marked (`i18n` in templates,
 `$localize` in code); `src/main.ts` loads `public/i18n/de.json` at runtime before the app starts, so one build serves
 both languages. The browser's language decides unless the operator picked one in the toolbar's language menu

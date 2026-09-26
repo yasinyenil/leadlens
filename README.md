@@ -4,18 +4,61 @@
 
 **Stack:** Java 25 · Spring Boot 4.1 · Spring Modulith · Spring AI 2.0 (Ollama) · PostgreSQL 17 + PostGIS + pgvector · JobRunr · Angular 22 · Docker Compose · GitHub Actions
 
+![A tour: sign in, dashboard, leads filtered by city, a company profile, qualifying the lead](docs/images/tour.gif)
+
+*Demo data is fictional ([scripts/demo-data.sql](scripts/demo-data.sql)).* How it was built and what was learned:
+**[the case study](docs/case-study.md)**.
+
 ## Why
 Sales and marketing research is usually manual copy-paste from maps, job boards and company websites. LeadLens automates that research **without scraping platforms that forbid it** and **without sending data to a cloud AI**: everything runs on one developer PC.
 
-## Features (target v1.0)
-- Campaigns: keyword + region + sources + schedule
-- Collectors: OpenStreetMap (Overpass), Bundesagentur für Arbeit job search, company websites (Impressum/Kontakt), CSV import, optional Google Places API
-- Local-LLM extraction into a strict JSON schema, with a rules-first strategy
-- Categorization: campaign taxonomy + German WZ 2008 industry code
-- Entity resolution (register number, domain, phone, fuzzy name + geo distance)
-- Semantic search (pgvector) and geo search (PostGIS)
-- Lead scoring (fit + intent), lead status pipeline, notes, CSV export
-- GDPR tooling: source tracking, retention jobs, suppression list, subject export/delete
+## Features (v1.0)
+- **Campaigns:** keyword + region (Bundesland or radius) + sources + cron schedule; the local LLM suggests similar
+  terms, OSM tags and a category taxonomy, and only what the operator ticks is used
+- **Collectors:** OpenStreetMap (Overpass), Bundesagentur für Arbeit Jobsuche, company websites (Impressum, contact),
+  Wikidata, CSV import, optional Google Places (`place_id` only) — each within its operator's terms
+- **Extraction:** rules first, the local LLM second, into a strict JSON schema; every field keeps its source and
+  evidence line
+- **Organizations:** entity resolution (register, domain, phone, fuzzy name + distance) with a review queue,
+  WZ 2008 industry codes, geocoding, semantic search (pgvector) and a map (PostGIS)
+- **Leads:** fit + intent score with an explanation, status pipeline, notes and calls, CSV export
+- **GDPR:** provenance per field, suppression list (hashed), retention job, subject access and erasure, legal
+  templates ([docs/legal](docs/legal))
+- **Operations:** Docker images, Prometheus + Grafana dashboard, audit log, English and German UI
+
+## Screenshots
+| Dashboard | Leads |
+|---|---|
+| ![Dashboard with key figures, leads by status and new leads per day](docs/images/dashboard.png) | ![Leads table with category, city, score and status](docs/images/leads.png) |
+| **Company profile** | **Settings: suppression list and subject requests** |
+| ![Company profile with sales panel, legal identity, contacts and job posting signals](docs/images/organization.png) | ![Settings with the suppression list and subject requests](docs/images/settings.png) |
+
+## Architecture at a glance
+A modular monolith ([ADR-0001](docs/adr/0001-modular-monolith.md)): Spring Modulith modules that talk through events,
+one PostgreSQL, a local LLM, and an Angular SPA behind nginx. Details and C4 diagrams: [docs/02](docs/02-architecture.md).
+
+```mermaid
+flowchart LR
+  subgraph Sources
+    OSM[OpenStreetMap]
+    BA[BA Jobsuche]
+    WEB[Company websites]
+    WD[Wikidata]
+    CSV[CSV import]
+  end
+  subgraph LeadLens[Spring Boot 4.1 · Spring Modulith]
+    C[campaign] -- CampaignRunStarted --> COL[collection<br/>PoliteHttpClient]
+    COL -- RawDocumentStored --> ORG[organization<br/>entity resolution · geocoding]
+    ORG -- calls --> EX[extraction<br/>rules → LLM gateway]
+    ORG -- OrganizationUpserted / SignalDetected --> SC[scoring]
+    SC -- LeadScored --> L[lead<br/>status · notes · export]
+    CO[compliance<br/>suppression · retention · subject requests]
+  end
+  Sources --> COL
+  EX --> OL[Ollama<br/>local LLM]
+  LeadLens --> DB[(PostgreSQL 17<br/>PostGIS · pgvector)]
+  UI[Angular 22 SPA] -- /api/v1 --> LeadLens
+```
 
 ## Quick start
 Start Docker Desktop and Ollama, then:
@@ -58,6 +101,8 @@ Full setup instructions: [docs/05-dev-environment.md](docs/05-dev-environment.md
 | 13 | [Roadmap & backlog](docs/13-roadmap-backlog.md) | Phases, stories, acceptance criteria |
 | 14 | [Risks](docs/14-risks.md) | Risk register |
 | ADR | [Decision records](docs/adr/) | Every architectural decision with its rationale |
+| — | [Legal templates](docs/legal/) | Legitimate interest assessment, Art. 14 notice, record of processing |
+| — | [Case study](docs/case-study.md) | How LeadLens was built, the decisions and what went wrong |
 
 ## License
 MIT. OpenStreetMap data © OpenStreetMap contributors, ODbL.
