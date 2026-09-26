@@ -50,6 +50,8 @@ export class ProvenanceIcon {
         return 'work';
       case 'CSV':
         return 'upload_file';
+      case 'WIKIDATA':
+        return 'public';
       default:
         return 'help_outline';
     }

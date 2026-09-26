@@ -34,6 +34,7 @@ export namespace PatchCampaign {
         Website: 'WEBSITE',
         Csv: 'CSV',
         Places: 'PLACES',
+        Wikidata: 'WIKIDATA',
     } as const;
     export type SourcesEnum = typeof SourcesEnum[keyof typeof SourcesEnum];
     export const StatusEnum = {

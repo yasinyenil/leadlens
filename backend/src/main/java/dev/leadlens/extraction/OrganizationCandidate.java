@@ -157,6 +157,45 @@ public record OrganizationCandidate(
                 evidence);
     }
 
+    /**
+     * A company item from Wikidata (S3-09): curated name, website, headquarters, legal form, size and industries. The
+     * item id is the evidence of every field, so the profile can link back to it.
+     */
+    public static OrganizationCandidate fromWikidata(
+            UUID rawDocumentId,
+            String name,
+            @Nullable String legalForm,
+            @Nullable String website,
+            @Nullable String domain,
+            @Nullable Address headquarters,
+            @Nullable Double latitude,
+            @Nullable Double longitude,
+            @Nullable String description,
+            @Nullable String employeeRange,
+            Map<String, String> evidence) {
+        return new OrganizationCandidate(
+                rawDocumentId,
+                name,
+                List.of(),
+                legalForm,
+                website,
+                domain,
+                List.of(),
+                List.of(),
+                headquarters,
+                latitude,
+                longitude,
+                null,
+                null,
+                null,
+                null,
+                description,
+                employeeRange,
+                List.of(),
+                false,
+                evidence);
+    }
+
     public boolean hasCoordinates() {
         return latitude != null && longitude != null;
     }

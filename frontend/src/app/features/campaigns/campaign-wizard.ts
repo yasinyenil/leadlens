@@ -94,6 +94,7 @@ export class CampaignWizard implements OnInit {
       later: 'Followed automatically from the websites OSM lists',
     },
     { value: 'JOBSUCHE', label: 'Bundesagentur Jobsuche (job postings)', later: null },
+    { value: 'WIKIDATA', label: 'Wikidata (larger companies, by industry)', later: null },
     { value: 'PLACES', label: 'Google Places', later: 'Coming in Phase 3' },
   ];
 
@@ -124,14 +125,18 @@ export class CampaignWizard implements OnInit {
 
   /**
    * Checked here rather than in the keywords step because it depends on the source: OpenStreetMap is searched by
-   * tag (the Overpass connector refuses a run without one), Jobsuche by the search terms alone.
+   * tag (the Overpass connector refuses a run without one), Jobsuche and Wikidata by the search terms alone.
    */
   protected readonly sources = this.fb.group(
-    { OSM: [true], JOBSUCHE: [false] },
+    { OSM: [true], JOBSUCHE: [false], WIKIDATA: [false] },
     {
       validators: (group: AbstractControl): ValidationErrors | null => {
-        const { OSM, JOBSUCHE } = group.getRawValue() as { OSM: boolean; JOBSUCHE: boolean };
-        if (!OSM && !JOBSUCHE) {
+        const { OSM, JOBSUCHE, WIKIDATA } = group.getRawValue() as {
+          OSM: boolean;
+          JOBSUCHE: boolean;
+          WIKIDATA: boolean;
+        };
+        if (!OSM && !JOBSUCHE && !WIKIDATA) {
           return { required: true };
         }
         return OSM && this.allOsmTags().length === 0 ? { osmTagRequired: true } : null;
@@ -287,8 +292,12 @@ export class CampaignWizard implements OnInit {
   }
 
   protected selectedSources(): Source[] {
-    const { OSM, JOBSUCHE } = this.sources.getRawValue();
-    return [...(OSM ? (['OSM'] as const) : []), ...(JOBSUCHE ? (['JOBSUCHE'] as const) : [])];
+    const { OSM, JOBSUCHE, WIKIDATA } = this.sources.getRawValue();
+    return [
+      ...(OSM ? (['OSM'] as const) : []),
+      ...(JOBSUCHE ? (['JOBSUCHE'] as const) : []),
+      ...(WIKIDATA ? (['WIKIDATA'] as const) : []),
+    ];
   }
 
   /**

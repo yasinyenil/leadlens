@@ -37,8 +37,8 @@ Zu jeder Angabe speichern wir, woher und wann wir sie erhalten haben. Private Da
 Fotos, private Profile) erheben wir nicht.
 
 **4. Quellen**
-Öffentlich zugängliche Quellen: das Impressum und die Webseiten Ihres Unternehmens, OpenStreetMap, die Jobbörse der
-Bundesagentur für Arbeit (Stellenanzeigen des Unternehmens) sowie [ggf.: Aussteller- oder Mitgliederverzeichnisse,
+Öffentlich zugängliche Quellen: das Impressum und die Webseiten Ihres Unternehmens, OpenStreetMap, Wikidata, die
+Jobbörse der Bundesagentur für Arbeit (Stellenanzeigen des Unternehmens) sowie [ggf.: Aussteller- oder Mitgliederverzeichnisse,
 z. B. „LogiMAT 2026 Ausstellerliste"]. Auf Nachfrage nennen wir Ihnen die konkrete Quelle jeder Angabe.
 
 **5. Empfänger**

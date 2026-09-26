@@ -1,0 +1,19 @@
+{
+  "head": {"vars": ["company", "label", "website", "employees", "headquarters", "postalCode", "address", "location", "legalForm", "industries"]},
+  "results": {"bindings": [
+    {"company": {"type": "uri", "value": "http://www.wikidata.org/entity/Q100001"},
+     "label": {"type": "literal", "xml:lang": "de", "value": "Rheinlager Logistik"},
+     "website": {"type": "uri", "value": "https://www.rheinlager.de/"},
+     "employees": {"type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#decimal", "value": "1200"},
+     "headquarters": {"type": "literal", "xml:lang": "de", "value": "Krefeld"},
+     "postalCode": {"type": "literal", "value": "47809"},
+     "location": {"type": "literal", "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral", "value": "Point(6.5912 51.3401)"},
+     "legalForm": {"type": "literal", "xml:lang": "de", "value": "Gesellschaft mit beschränkter Haftung"},
+     "industries": {"type": "literal", "value": "Logistik|logistics|Lagerhaltung"}},
+    {"company": {"type": "uri", "value": "http://www.wikidata.org/entity/Q100002"},
+     "label": {"type": "literal", "xml:lang": "en", "value": "Kühlhaus Köln"},
+     "headquarters": {"type": "literal", "xml:lang": "de", "value": "Köln"},
+     "industries": {"type": "literal", "value": "Kühllagerung"}},
+    {"company": {"type": "bnode", "value": "t123"}}
+  ]}
+}

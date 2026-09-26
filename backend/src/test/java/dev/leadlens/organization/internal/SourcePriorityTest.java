@@ -32,6 +32,11 @@ class SourcePriorityTest {
     @Test
     void outranks_followsTheOrderOfTheDocument() {
         assertThat(SourcePriority.outranks(SourceType.PLACES, SourceType.OSM)).isTrue();
+        assertThat(SourcePriority.outranks(SourceType.PLACES, SourceType.WIKIDATA))
+                .isTrue();
+        assertThat(SourcePriority.outranks(SourceType.WIKIDATA, SourceType.OSM)).isTrue();
+        assertThat(SourcePriority.outranks(SourceType.WEBSITE, SourceType.WIKIDATA))
+                .isTrue();
         assertThat(SourcePriority.outranks(SourceType.OSM, SourceType.JOBSUCHE)).isTrue();
         assertThat(SourcePriority.outranks(SourceType.JOBSUCHE, SourceType.CSV)).isTrue();
         assertThat(SourcePriority.outranks(SourceType.CSV, SourceType.JOBSUCHE)).isFalse();

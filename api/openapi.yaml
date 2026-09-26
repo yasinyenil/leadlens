@@ -1139,6 +1139,7 @@ components:
             - WEBSITE
             - CSV
             - PLACES
+            - WIKIDATA
         status:
           type: string
           enum:
@@ -1194,6 +1195,7 @@ components:
             - WEBSITE
             - CSV
             - PLACES
+            - WIKIDATA
           minItems: 1
       required:
       - name
@@ -1748,6 +1750,7 @@ components:
             - WEBSITE
             - CSV
             - PLACES
+            - WIKIDATA
         status:
           type: string
           enum:
@@ -1839,6 +1842,7 @@ components:
           - WEBSITE
           - CSV
           - PLACES
+          - WIKIDATA
         status:
           type: string
         stored:

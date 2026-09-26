@@ -546,7 +546,25 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Decisions:* the texts state only what LeadLens does as built (periods from docs/07, sources from docs/08), so a
   reviewer checks facts, not intentions; the person-facing text is German, the operator's notes English.
 
-**S3-09 — Wikidata connector** · **S3-10 — Google Places connector (optional, place_id only)** · **S3-11 — German UI translation** ·
+**S3-09 — Wikidata connector**
+- [x] `WIKIDATA` source: `WikidataConnector` sends one SPARQL query per run (region by ISO code or radius, search
+  terms against industry and name, dissolved companies left out); one raw document per item keyed by its Q-id;
+  `query.wikidata.org` as a documented API host (ADR-0014) with a 2 s host delay
+- [x] `WikidataEntityMapper` (no LLM): name, website/domain, headquarters, own coordinates, legal form abbreviated,
+  employees as size band, industries as description, the item id as evidence; the website is then crawled as usual
+- [x] Source priority WEBSITE > PLACES > WIKIDATA > OSM; export attribution "Wikidata (CC0)"; wizard option and
+  provenance icon; docs/08 §7, Art. 14 notice and RoPA list the source
+- [x] Tests: `WikidataQueryBuilderTest` (6), `WikidataConnectorTest` (3, WireMock), `WikidataEntityMapperTest` (16),
+  `SourcePriorityTest` extended, `WikidataToOrganizationIT` (2: row to organization with lead; the same company from
+  OSM merges by domain and keeps Wikidata's name), 1 wizard test
+- *Verified:* both generated queries parse as SPARQL 1.1 (rdflib) and the region query returns the expected rows on
+  a small local graph (match by industry or name, German label preferred, dissolved and out-of-region companies left
+  out). *Not verified:* against the live service, which the cloud session's network policy blocks; the first real run
+  should be watched for the 60 s limit on a large Bundesland.
+- *Decisions:* the query starts from the region's places, not from all businesses, to stay inside 60 s. Only the
+  company's own coordinates are used. Wikidata ranks below the Impressum and Places: curated, but the common name.
+
+**S3-10 — Google Places connector (optional, place_id only)** · **S3-11 — German UI translation** ·
 **S3-12 — Portfolio polish** (README screenshots/GIF, architecture diagram, blog-style write-up in `docs/case-study.md`)
 **Release v1.0:** success criteria of doc 01 are met.
 
