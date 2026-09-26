@@ -240,6 +240,60 @@ paths:
       summary: "Lists the leads of a campaign, highest score first."
       tags:
       - lead-controller
+  /api/v1/campaigns/{campaignId}/leads.csv:
+    get:
+      description: "Takes the filters of the leads list. Companies on the suppression\
+        \ list are left out, and suppressed emails, phone numbers and people are removed\
+        \ from their rows; the headers X-LeadLens-Rows and X-LeadLens-Suppressed say\
+        \ how many companies were exported and left out. Every exported lead gets\
+        \ an EXPORT entry in its history. At most 20,000 rows."
+      operationId: exportLeads
+      parameters:
+      - in: path
+        name: campaignId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: city
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: minScore
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: similarTo
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: OK
+      summary: "Exports the leads of a campaign as CSV (UTF-8 with BOM, semicolons),\
+        \ highest score first."
+      tags:
+      - lead-controller
   /api/v1/campaigns/{campaignId}/map:
     get:
       description: Takes the same filters as the leads list. An organization with

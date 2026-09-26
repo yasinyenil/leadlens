@@ -44,7 +44,7 @@ Containers reach it through `host.docker.internal:11434`.
 | `organization` | Organizations, locations, persons, contacts, signals, entity resolution, geocoding | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified`, `OrganizationsMerged` | `RawDocumentStored` |
 | `scoring` | Fit + intent scoring per campaign; reads facts through `organization.OrganizationFacts` and `campaign.CampaignScoring` | `LeadScored` | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified` |
 | `lead` | Lead status, notes, export, search API; nightly rescoring (calls `scoring.LeadScorer`) | — | `LeadScored`, `OrganizationUpserted`, `OrganizationsMerged` |
-| `compliance` | Suppression list, retention jobs, subject requests, audit | — | all "stored" events (suppression check) |
+| `compliance` | Suppression list (read API `compliance.Suppressions`, S3-02), retention jobs, subject requests, audit | — | all "stored" events (suppression check) |
 | `shared` | `PoliteHttpClient`, geo utils, time, IDs, error handling | — | — |
 
 ### Allowed dependency direction (ADR-0012)

@@ -44,6 +44,10 @@
       Map
     </mat-button-toggle>
   </mat-button-toggle-group>
+  <button matButton="tonal" type="button" [disabled]="exporting()" (click)="export()">
+    <mat-icon>download</mat-icon>
+    Export CSV
+  </button>
 </div>
 
 @if (store.loading()) {
@@ -52,6 +56,12 @@
 
 @if (store.error(); as error) {
   <p class="leads-error" role="alert">{{ error }}</p>
+}
+@if (exportError(); as message) {
+  <p class="leads-error" role="alert">{{ message }}</p>
+}
+@if (exportNotice(); as message) {
+  <p role="status">{{ message }}</p>
 }
 
 @if (view() === 'map') {

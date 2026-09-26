@@ -59,6 +59,9 @@ export class Leads implements OnInit {
 
   /** Table or map, as docs/11 describes it. The table stays the default: it is the one that can be read. */
   protected readonly view = signal<'table' | 'map'>('table');
+  protected readonly exporting = signal(false);
+  protected readonly exportNotice = signal<string | null>(null);
+  protected readonly exportError = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
     await this.store.init();
@@ -76,6 +79,28 @@ export class Leads implements OnInit {
     }
     if (this.view() === 'map') {
       await this.store.loadMap();
+    }
+  }
+
+  /** The CSV of docs/10 with the filters as applied (S3-02); every exported lead notes it in its history. */
+  protected async export(): Promise<void> {
+    this.exporting.set(true);
+    this.exportNotice.set(null);
+    this.exportError.set(null);
+    try {
+      const { rows, suppressed } = await this.store.export();
+      this.exportNotice.set(
+        `${rows} ${rows === 1 ? 'lead' : 'leads'} exported.` +
+          (suppressed
+            ? ` ${suppressed} ${suppressed === 1 ? 'company was' : 'companies were'} left out because of the suppression list.`
+            : ''),
+      );
+    } catch {
+      this.exportError.set(
+        'The export failed. With more than 20,000 leads, narrow the filters first.',
+      );
+    } finally {
+      this.exporting.set(false);
     }
   }
 

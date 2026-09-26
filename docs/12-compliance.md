@@ -33,3 +33,16 @@ The product deliberately has **no bulk-send feature**.
 ## Platform ToS
 See the excluded sources in 08. The `PoliteHttpClient` enforces robots.txt for crawled websites (documented APIs follow their own usage policy, ADR-0014), the rate limits and an identifying User-Agent with a contact email, so site owners can reach you.
 Overpass/Nominatim usage policies: fair use, caching, attribution (footer + exports).
+
+## Suppression list and exports (S3-02)
+- `suppression_entry` stores only `SHA-256(kind:normalised value)` (`compliance.SuppressionKeys`), so the list does not
+  itself become a list of the people who objected. Normalised: domain without scheme, path and `www.`; email and
+  names lower-cased; phone digits and `+`; register entry as `court|number`; a person as `full name|organization id`.
+- Every CSV export applies it: a company matching by DOMAIN or ORG_REGISTER is left out, a matching EMAIL, PHONE or
+  PERSON_NAME_ORG is removed from its row. The export says how many companies were left out.
+- Every exported lead gets an `EXPORT` activity with the author: what left the system, and when, stays answerable.
+- The export carries a Sources column per row (e.g. "OpenStreetMap contributors (ODbL); Bundesagentur für Arbeit"),
+  which is the attribution the source licences ask for.
+- CSV injection: a cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`, because company names and
+  addresses come from the web and must not become formulas in someone's spreadsheet.
+- Entries are created by the suppression list UI and the subject requests (S3-03, S3-05).
