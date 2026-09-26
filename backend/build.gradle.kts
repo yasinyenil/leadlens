@@ -138,3 +138,11 @@ spotless {
         formatAnnotations()
     }
 }
+
+// ---- Container image (S3-07) -----------------------------------------------------------
+// `./gradlew bootBuildImage` builds the backend image with Cloud Native Buildpacks (no Dockerfile) ≈ `dotnet publish
+// /t:PublishContainer`. CI passes --imageName=ghcr.io/<owner>/leadlens-backend:<sha>.
+tasks.bootBuildImage {
+    // the Paketo Java buildpack picks the JRE by this; its default would be older than the toolchain
+    environment.put("BP_JVM_VERSION", "25")
+}

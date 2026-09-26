@@ -57,6 +57,13 @@ services:
     restart: unless-stopped
     ports: ["80:80"]
     depends_on: [backend]
+    # healthy once the backend answers through nginx, so `up --wait` waits for the whole app (S3-07)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
 
   prometheus:
     profiles: ["observability"]

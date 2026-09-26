@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: files
-        # the image and e2e jobs need the frontend image, which S3-07 adds
+        # the image and e2e jobs need the frontend image (frontend/Dockerfile, S3-07)
         run: echo "images=$([ -f frontend/Dockerfile ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   backend:
@@ -84,15 +84,46 @@ jobs:
           docker push $IMG:${{ github.sha }} && docker push $IMG:latest
 
   e2e:
-    # the compose 'app' profile needs the images from S3-07
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.detect.outputs.images == 'true'
+    # Every PR, nightly and on demand (S3-07): builds both images here, starts the compose `app` profile with the fake
+    # LLM and a known login (infra/docker-compose.e2e.yml), then runs the Playwright flows against nginx on :80.
+    if: needs.detect.outputs.images == 'true'
     needs: [detect]
     runs-on: ubuntu-latest
+    env:
+      E2E_PASSWORD: e2e-${{ github.run_id }}
+      COMPOSE: docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --profile app
     steps:
       - uses: actions/checkout@v4
-      - run: cp .env.example .env && echo "LEADLENS_LLM_PROFILE=fake" >> .env
-      - run: docker compose -f infra/docker-compose.yml --profile app up -d --wait
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Images (tagged as compose expects them, not pushed)
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "GITHUB_OWNER=$OWNER" >> "$GITHUB_ENV"
+          (cd backend && ./gradlew bootBuildImage --imageName=ghcr.io/$OWNER/leadlens-backend:latest --no-daemon)
+          docker build -t ghcr.io/$OWNER/leadlens-frontend:latest frontend
+      - name: Start the app with the fake LLM
+        run: |
+          cp .env.example .env
+          # the backend only knows the bcrypt hash; Playwright logs in with E2E_PASSWORD
+          E2E_ADMIN_PASSWORD_HASH="$(docker run --rm httpd:2.4-alpine htpasswd -bnBC 10 '' "$E2E_PASSWORD" | tr -d ':\n')"
+          export E2E_ADMIN_PASSWORD_HASH
+          $COMPOSE up -d --wait --wait-timeout 300
       - uses: actions/setup-node@v4
-        with: { node-version: "24" }
-      - working-directory: frontend
+        with: { node-version: "24", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Playwright
+        working-directory: frontend
+        env: { E2E_BASE_URL: "http://localhost" }
         run: npm ci && npx playwright install --with-deps chromium && npm run e2e
+      - name: Container logs
+        if: failure()
+        run: E2E_ADMIN_PASSWORD_HASH=unused $COMPOSE logs --no-color > compose.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+            compose.log
