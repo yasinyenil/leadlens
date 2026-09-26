@@ -21,6 +21,7 @@ import { firstValueFrom } from 'rxjs';
 import { SuppressionControllerService } from '../../api/api/suppression-controller.service';
 import { NewSuppression } from '../../api/model/new-suppression';
 import { Suppression } from '../../api/model/suppression';
+import { SubjectRequests } from './subject-requests';
 
 type Kind = 'DOMAIN' | 'EMAIL' | 'PHONE' | 'ORG_REGISTER';
 
@@ -54,6 +55,7 @@ const LABELS: Record<string, string> = {
     MatInputModule,
     MatSelectModule,
     MatTableModule,
+    SubjectRequests,
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',

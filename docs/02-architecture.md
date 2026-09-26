@@ -44,8 +44,8 @@ Containers reach it through `host.docker.internal:11434`.
 | `organization` | Organizations, locations, persons, contacts, signals, entity resolution, geocoding | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified`, `OrganizationsMerged` | `RawDocumentStored` |
 | `scoring` | Fit + intent scoring per campaign; reads facts through `organization.OrganizationFacts` and `campaign.CampaignScoring` | `LeadScored` | `OrganizationUpserted`, `SignalDetected`, `OrganizationClassified` |
 | `lead` | Lead status, notes, export, search API; nightly rescoring (calls `scoring.LeadScorer`) | — | `LeadScored`, `OrganizationUpserted`, `OrganizationsMerged` |
-| `compliance` | Suppression list (read API `compliance.Suppressions`, S3-02), retention job (runs every module's `shared.retention.RetentionTask`, S3-04), subject requests, audit | — | all "stored" events (suppression check) |
-| `shared` | `PoliteHttpClient`, geo utils, time, IDs, error handling, the `RetentionTask` interface each module implements for its own tables | — | — |
+| `compliance` | Suppression list (read API `compliance.Suppressions`, S3-02), retention job (runs every module's `shared.retention.RetentionTask`, S3-04), subject requests (every module's `shared.subject.PersonalDataHolder`, S3-05), audit | — | all "stored" events (suppression check) |
+| `shared` | `PoliteHttpClient`, geo utils, time, IDs, error handling, the `RetentionTask` and `PersonalDataHolder` interfaces each module implements for its own tables | — | — |
 
 ### Allowed dependency direction (ADR-0012)
 `extraction` is a **leaf**: it depends only on `shared` and never reads campaign, organization or lead data. Everything it

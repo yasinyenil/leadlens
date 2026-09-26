@@ -1,0 +1,95 @@
+<mat-card class="settings-card">
+  <mat-card-header>
+    <mat-card-title>Subject requests</mat-card-title>
+    <mat-card-subtitle>
+      Someone asks what LeadLens stores about them, or asks to have it deleted (GDPR Art. 15, 17,
+      21). Find the data first; the answer can be downloaded as a JSON file.
+    </mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    <form [formGroup]="form" class="settings-form" (ngSubmit)="find()">
+      <mat-form-field>
+        <mat-label>Full name</mat-label>
+        <input matInput formControlName="name" placeholder="Max Muster" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Email address (optional)</mat-label>
+        <input
+          matInput
+          formControlName="email"
+          type="email"
+          placeholder="max.muster@rheinlager.de"
+        />
+      </mat-form-field>
+      <button matButton="filled" type="submit" [disabled]="busy()">
+        <mat-icon>person_search</mat-icon>
+        Find data
+      </button>
+    </form>
+
+    @if (error(); as message) {
+      <p class="settings-error" role="alert">{{ message }}</p>
+    }
+    @if (notice(); as message) {
+      <p class="settings-notice" role="status">{{ message }}</p>
+    }
+
+    @if (result()) {
+      @if (empty()) {
+        <p class="settings-muted">Nothing is stored about this person.</p>
+      } @else {
+        <p>
+          Found: {{ counts().persons }} {{ counts().persons === 1 ? 'person' : 'persons' }},
+          {{ counts().contacts }} company contact{{ counts().contacts === 1 ? '' : 's' }},
+          {{ counts().notes }} {{ counts().notes === 1 ? 'note' : 'notes' }} mentioning them,
+          {{ counts().pages }} stored {{ counts().pages === 1 ? 'page' : 'pages' }}.
+        </p>
+        <ul class="subject-persons">
+          @for (person of persons(); track person.organizationId + person.fullName) {
+            <li>
+              <span>
+                <strong>{{ person.fullName }}</strong>
+                @if (person.role) {
+                  · {{ person.role }}
+                }
+                · {{ person.organizationName }}
+              </span>
+              <button
+                [matButton]="confirming() === person.organizationId ? 'tonal' : 'text'"
+                type="button"
+                [disabled]="busy()"
+                (click)="erase(person.organizationId)"
+              >
+                {{
+                  confirming() === person.organizationId
+                    ? 'Confirm: delete and suppress'
+                    : 'Delete at ' + person.organizationName
+                }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      <div class="subject-actions">
+        <button matButton="tonal" type="button" (click)="download()">
+          <mat-icon>download</mat-icon>
+          Download JSON
+        </button>
+        @if (email() && !empty()) {
+          <button
+            [matButton]="confirming() === 'email' ? 'tonal' : 'text'"
+            type="button"
+            [disabled]="busy()"
+            (click)="erase('email')"
+          >
+            {{
+              confirming() === 'email'
+                ? 'Confirm: delete and suppress'
+                : 'Delete everything linked to ' + email()
+            }}
+          </button>
+        }
+      </div>
+    }
+  </mat-card-content>
+</mat-card>

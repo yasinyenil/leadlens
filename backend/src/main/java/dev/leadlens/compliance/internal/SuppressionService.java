@@ -57,6 +57,26 @@ class SuppressionService {
         return find(id).orElseThrow();
     }
 
+    /**
+     * Like {@link #add}, but a value already on the list is no error: a subject request suppresses what it deleted,
+     * whether or not someone listed it before. Checks first rather than catching the duplicate, which would leave the
+     * caller's transaction marked for rollback.
+     *
+     * @return the new entry, or empty when the value was already listed
+     */
+    java.util.Optional<Entry> addIfAbsent(
+            SuppressionKind kind, String value, @Nullable UUID organizationId, String reason, @Nullable String user) {
+        String hash = SuppressionKeys.hash(kind, keyedValue(kind, value, organizationId));
+        Boolean listed = jdbc.sql("select exists (select 1 from suppression_entry where value_hash = :hash)")
+                .param("hash", hash)
+                .query(Boolean.class)
+                .single();
+        if (Boolean.TRUE.equals(listed)) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(add(kind, value, organizationId, reason, user));
+    }
+
     @Transactional(readOnly = true)
     List<Entry> list() {
         return jdbc.sql(SELECT + " order by created_at desc")

@@ -5,6 +5,7 @@ import { LeadControllerService } from '../../api/api/lead-controller.service';
 import { CampaignView } from '../../api/model/campaign-view';
 import { LeadListItem } from '../../api/model/lead-list-item';
 import { LeadMapFeature } from '../../api/model/lead-map-feature';
+import { saveFile } from '../../shared/save-file';
 
 /**
  * Signal store for the leads page (ADR-0006: a small store per feature instead of NgRx).
@@ -146,14 +147,4 @@ export class LeadsStore {
       suppressed: Number(response.headers.get('X-LeadLens-Suppressed') ?? 0),
     };
   }
-}
-
-/** The browser's download of a blob: a temporary link, clicked and revoked. */
-function saveFile(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
 }

@@ -570,6 +570,32 @@ paths:
       summary: Replaces the categories of a campaign.
       tags:
       - taxonomy-controller
+  /api/v1/compliance/subject-requests:
+    post:
+      description: "EXPORT returns everything stored about the person, per module,\
+        \ with the sources. DELETE removes it (lead notes are redacted, stored pages\
+        \ emptied) and puts the name at each company and the email address on the\
+        \ suppression list. DELETE needs organizationId or email, because the same\
+        \ name at another company is someone else. The audit log records counts, never\
+        \ the name."
+      operationId: handleSubjectRequest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubjectRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubjectRequestResult"
+          description: OK
+      summary: "Answers a data subject's request: EXPORT (access) or DELETE (erasure\
+        \ / objection)."
+      tags:
+      - subject-request-controller
   /api/v1/compliance/suppressions:
     get:
       operationId: listSuppressions
@@ -1826,6 +1852,56 @@ components:
           format: int32
         status:
           type: string
+    SubjectRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          minLength: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        organizationId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - EXPORT
+          - DELETE
+      required:
+      - name
+      - type
+    SubjectRequestResult:
+      type: object
+      properties:
+        deleted:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+        holdings:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              additionalProperties: {}
+        processedAt:
+          type: string
+          format: date-time
+        suppressed:
+          type: array
+          items:
+            type: string
+        type:
+          type: string
+          enum:
+          - EXPORT
+          - DELETE
     Suppression:
       type: object
       properties:

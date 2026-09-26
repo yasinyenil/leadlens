@@ -18,6 +18,8 @@ api/review-controller.service.ts
 api/review-controller.serviceInterface.ts
 api/similar-organizations-controller.service.ts
 api/similar-organizations-controller.serviceInterface.ts
+api/subject-request-controller.service.ts
+api/subject-request-controller.serviceInterface.ts
 api/suppression-controller.service.ts
 api/suppression-controller.serviceInterface.ts
 api/system-llm-controller.service.ts
@@ -73,6 +75,8 @@ model/score-component.ts
 model/similar-organization.ts
 model/source-outcome.ts
 model/status-count.ts
+model/subject-request-result.ts
+model/subject-request.ts
 model/suppression.ts
 model/taxonomy-category.ts
 model/unclassified-organization.ts

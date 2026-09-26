@@ -31,7 +31,7 @@ frontend/src/app/
 | Leads | Material table: name, category, city, score (badge + tooltip breakdown), signals icon, status. Filters in a side panel. Toggle to map (clustered markers coloured by score) |
 | Organization | Header with score and status dropdown. Tabs as listed above. Every field shows a small source icon (hover: source + date + evidence quote). "Similar companies" list |
 | Review | Side-by-side comparison of two orgs with the match reasons, buttons Merge / Keep apart |
-| Settings | Suppression list CRUD, subject request form, LLM health card |
+| Settings | Suppression list CRUD (S3-03), subject requests (S3-05: find by name and optional email, download the answer as JSON, delete per company or by email with a second click), LLM health card |
 
 Footer: OSM/BA attribution. UI language: English (i18n-ready with `$localize`; German translation in Phase 3).
 
