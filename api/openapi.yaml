@@ -135,6 +135,27 @@ paths:
       summary: The 16 Bundesländer a campaign can use as an ADMIN_AREA region.
       tags:
       - campaign-controller
+  /api/v1/campaigns/taxonomy:propose:
+    post:
+      operationId: proposeTaxonomy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProposeTaxonomy"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaxonomyCategory"
+          description: OK
+      summary: Suggests 5 to 10 categories from the local LLM.
+      tags:
+      - taxonomy-controller
   /api/v1/campaigns/{campaignId}/leads:
     get:
       description: "Scores are 0 until the scoring of S2-06 exists. Filters: q (full\
@@ -387,6 +408,55 @@ paths:
       summary: Runs a campaign now.
       tags:
       - campaign-run-controller
+  /api/v1/campaigns/{id}/taxonomy:
+    get:
+      operationId: getTaxonomy
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaxonomyCategory"
+          description: OK
+      summary: The categories of a campaign.
+      tags:
+      - taxonomy-controller
+    put:
+      operationId: saveTaxonomy
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveTaxonomy"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaxonomyCategory"
+          description: OK
+      summary: Replaces the categories of a campaign.
+      tags:
+      - taxonomy-controller
   /api/v1/organizations/{id}:
     get:
       description: "Includes locations, contacts, people, aliases and the provenance\
@@ -409,6 +479,53 @@ paths:
       summary: The full profile of one organization.
       tags:
       - organization-controller
+  /api/v1/organizations/{id}/categories:
+    put:
+      description: "Stored as a manual decision, which later classifications never\
+        \ overwrite."
+      operationId: assignCategories
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignCategories"
+        required: true
+      responses:
+        "200":
+          description: OK
+      summary: Puts an organization into categories of a campaign by hand.
+      tags:
+      - review-controller
+  /api/v1/review/unclassified:
+    get:
+      operationId: listUnclassified
+      parameters:
+      - in: query
+        name: campaignId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UnclassifiedOrganization"
+          description: OK
+      summary: "Organizations of a campaign that fit none of its categories, newest\
+        \ first."
+      tags:
+      - review-controller
   /api/v1/runs/{runId}:
     get:
       operationId: getCampaignRun
@@ -444,6 +561,21 @@ paths:
       - system-llm-controller
 components:
   schemas:
+    AssignCategories:
+      type: object
+      properties:
+        campaignId:
+          type: string
+          format: uuid
+        codes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          minItems: 1
+      required:
+      - campaignId
+      - codes
     CampaignKeyword:
       type: object
       properties:
@@ -760,6 +892,19 @@ components:
       required:
       - password
       - username
+    OrganizationCategory:
+      type: object
+      properties:
+        campaignId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        confidence:
+          type: number
+          format: float
+        label:
+          type: string
     OrganizationContact:
       type: object
       properties:
@@ -808,6 +953,10 @@ components:
           type: array
           items:
             type: string
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganizationCategory"
         contacts:
           type: array
           items:
@@ -851,6 +1000,10 @@ components:
         staffingAgency:
           type: boolean
         vatId:
+          type: string
+        wzCode:
+          type: string
+        wzLabel:
           type: string
     OrganizationSignal:
       type: object
@@ -941,6 +1094,22 @@ components:
           - ACTIVE
           - PAUSED
           - ARCHIVED
+    ProposeTaxonomy:
+      type: object
+      properties:
+        description:
+          type: string
+        name:
+          type: string
+          minLength: 1
+        seeds:
+          type: array
+          items:
+            type: string
+          minItems: 1
+      required:
+      - name
+      - seeds
     RegionView:
       type: object
       properties:
@@ -957,6 +1126,15 @@ components:
             $ref: "#/components/schemas/CampaignKeyword"
       required:
       - keywords
+    SaveTaxonomy:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxonomyCategory"
+      required:
+      - categories
     SourceOutcome:
       type: object
       properties:
@@ -978,3 +1156,37 @@ components:
         stored:
           type: integer
           format: int32
+    TaxonomyCategory:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        description:
+          type: string
+          maxLength: 500
+          minLength: 0
+        label:
+          type: string
+          maxLength: 80
+          minLength: 0
+      required:
+      - code
+      - description
+      - label
+    UnclassifiedOrganization:
+      type: object
+      properties:
+        city:
+          type: string
+        classifiedAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        name:
+          type: string
+        organizationId:
+          type: string
+          format: uuid

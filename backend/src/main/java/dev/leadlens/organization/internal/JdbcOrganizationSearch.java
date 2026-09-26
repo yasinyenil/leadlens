@@ -1,9 +1,12 @@
 package dev.leadlens.organization.internal;
 
+import dev.leadlens.campaign.CampaignTaxonomies;
 import dev.leadlens.organization.OrganizationSearch;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -17,9 +20,21 @@ import org.springframework.stereotype.Repository;
 class JdbcOrganizationSearch implements OrganizationSearch {
 
     private final JdbcClient jdbc;
+    private final ClassificationRepository classifications;
+    private final CampaignTaxonomies taxonomies;
 
-    JdbcOrganizationSearch(JdbcClient jdbc) {
+    JdbcOrganizationSearch(JdbcClient jdbc, ClassificationRepository classifications, CampaignTaxonomies taxonomies) {
         this.jdbc = jdbc;
+        this.classifications = classifications;
+        this.taxonomies = taxonomies;
+    }
+
+    @Override
+    public Map<UUID, String> categoryLabels(UUID campaignId, List<UUID> ids) {
+        Map<UUID, String> labelById = taxonomies.categories(campaignId).stream()
+                .collect(Collectors.toMap(CampaignTaxonomies.Category::id, CampaignTaxonomies.Category::label));
+        return classifications.topCategories(labelById.keySet(), ids).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> labelById.get(entry.getValue())));
     }
 
     @Override

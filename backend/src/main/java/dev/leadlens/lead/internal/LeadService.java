@@ -57,9 +57,13 @@ class LeadService {
                         .collect(
                                 java.util.stream.Collectors.toMap(OrganizationSearch.Summary::id, Function.identity()));
 
+        Map<UUID, String> categories = organizations.categoryLabels(
+                campaignId,
+                page.stream().map(LeadRepository.LeadRow::organizationId).toList());
+
         List<LeadListItem> items = page.stream()
                 .filter(row -> summaries.containsKey(row.organizationId()))
-                .map(row -> toItem(row, summaries.get(row.organizationId())))
+                .map(row -> toItem(row, summaries.get(row.organizationId()), categories.get(row.organizationId())))
                 .toList();
         LeadRepository.LeadRow last = page.isEmpty() ? null : page.getLast();
         return new PageResponse<>(items, hasMore && last != null ? LeadCursor.encode(last.score(), last.id()) : null);
@@ -98,7 +102,8 @@ class LeadService {
                         point.organizationId(), point.name(), point.city(), lead.score(), lead.status()));
     }
 
-    private static LeadListItem toItem(LeadRepository.LeadRow row, OrganizationSearch.Summary organization) {
+    private static LeadListItem toItem(
+            LeadRepository.LeadRow row, OrganizationSearch.Summary organization, @Nullable String category) {
         return new LeadListItem(
                 row.id(),
                 organization.id(),
@@ -107,7 +112,7 @@ class LeadService {
                 organization.city(),
                 organization.postalCode(),
                 organization.website(),
-                null, // the taxonomy arrives with S2-03
+                category,
                 organization.hasRegisterEntry(),
                 row.score(),
                 row.status(),

@@ -33,6 +33,11 @@ const profile = {
     { fullName: 'Anna Bergmann', role: 'Geschäftsführer', lastConfirmedAt: '2026-09-25T08:00:00Z' },
   ],
   aliases: ['Rheinlager Krefeld'],
+  wzCode: '52',
+  wzLabel: 'Lagerei sowie Erbringung von sonstigen Dienstleistungen für den Verkehr',
+  categories: [
+    { campaignId: 'c1', code: 'CONTRACT_LOGISTICS', label: 'Kontraktlogistik', confidence: 0.9 },
+  ],
   signals: [
     {
       type: 'JOB_POSTING',
@@ -98,6 +103,13 @@ describe('Organization profile', () => {
       'https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1000123456-S',
     );
     expect(screen.getByText('Job posting')).toBeTruthy();
+  });
+
+  it('shows the WZ division and the categories', async () => {
+    await renderProfile();
+
+    expect(await screen.findByText(/WZ 52 · Lagerei/)).toBeTruthy();
+    expect(screen.getByText('Kontraktlogistik')).toBeTruthy();
   });
 
   it('says when the company is a staffing agency', async () => {

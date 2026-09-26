@@ -139,6 +139,14 @@ create table organization_category (
   confidence real not null check (confidence between 0 and 1),
   primary key (organization_id, category_id)
 );
+create table organization_classification (             -- S2-03: was it looked at, and with what outcome
+  organization_id uuid references organization on delete cascade,
+  campaign_id uuid references campaign on delete cascade,
+  status text not null check (status in ('CLASSIFIED','UNCLASSIFIED','MANUAL')),
+  input_hash text,                                      -- sha-256 of what the model saw; classify again on change
+  classified_at timestamptz not null default now(),
+  primary key (organization_id, campaign_id)
+);
 create table location (
   id uuid primary key, organization_id uuid not null references organization on delete cascade,
   kind text not null check (kind in ('HQ','BRANCH','WAREHOUSE','UNKNOWN')),

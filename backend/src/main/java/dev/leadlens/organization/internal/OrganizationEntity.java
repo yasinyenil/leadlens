@@ -123,6 +123,10 @@ class OrganizationEntity {
         this.vatId = vatId;
     }
 
+    @Nullable UUID getMergedInto() {
+        return mergedInto;
+    }
+
     @Nullable String getDescription() {
         return description;
     }

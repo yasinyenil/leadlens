@@ -16,6 +16,8 @@ final class OrganizationDtos {
      *
      * @param staffingAgency a Personaldienstleister (S2-02): its job postings are not intent signals; why it was
      *     flagged is the provenance entry of field {@code is_staffing_agency}
+     * @param wzCode WZ 2008 division (docs/09 §4), e.g. 52; {@code wzLabel} is its German title
+     * @param categories the campaign categories the organization is in, best first (S2-03)
      * @param provenance one entry per field that some document proved, which is what the source icons in the UI
      *     hang off (docs/11)
      */
@@ -31,6 +33,9 @@ final class OrganizationDtos {
             @Nullable String description,
             @Nullable String employeeRange,
             boolean staffingAgency,
+            @Nullable String wzCode,
+            @Nullable String wzLabel,
+            List<CategoryView> categories,
             Instant createdAt,
             List<LocationView> locations,
             List<ContactView> contacts,
@@ -84,4 +89,27 @@ final class OrganizationDtos {
             Instant observedAt,
             @Nullable String evidence,
             @Nullable String sourceUrl) {}
+
+    /**
+     * A category the organization is in, within one campaign.
+     *
+     * @param confidence the model's confidence, 1.0 when a person assigned it
+     */
+    @Schema(name = "OrganizationCategory")
+    record CategoryView(UUID campaignId, String code, String label, float confidence) {}
+
+    /** One entry of the review queue (docs/10 {@code GET /review/unclassified}). */
+    @Schema(name = "UnclassifiedOrganization")
+    record UnclassifiedView(
+            UUID organizationId,
+            String name,
+            @Nullable String description,
+            @Nullable String city,
+            Instant classifiedAt) {}
+
+    /** The review queue's answer: the categories a person puts the organization into. */
+    @Schema(name = "AssignCategories")
+    record AssignCategories(
+            @jakarta.validation.constraints.NotNull UUID campaignId,
+            @jakarta.validation.constraints.NotEmpty List<@jakarta.validation.constraints.NotBlank String> codes) {}
 }

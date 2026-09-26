@@ -91,6 +91,7 @@ describe('Campaign wizard', () => {
     await next(user);
     await next(user);
 
+    await next(user); // past the optional categories step
     await user.click(screen.getByRole('button', { name: /^create$/i }));
 
     const create = await vi.waitFor(() =>
@@ -130,6 +131,7 @@ describe('Campaign wizard', () => {
     await next(user);
     await next(user);
 
+    await next(user); // past the optional categories step
     await user.click(screen.getByRole('button', { name: /^create$/i }));
 
     const create = await vi.waitFor(() =>
@@ -152,6 +154,7 @@ describe('Campaign wizard', () => {
     await next(user);
     await next(user);
 
+    await next(user); // past the optional categories step
     await user.click(screen.getByRole('button', { name: /^create$/i }));
     (await vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/v1/campaigns' }))).flush({
       id: CAMPAIGN,
@@ -193,6 +196,7 @@ describe('Campaign wizard', () => {
     await user.click(screen.getByRole('checkbox', { name: /jobsuche/i }));
     await next(user);
 
+    await next(user); // past the optional categories step
     await user.click(screen.getByRole('button', { name: /^create$/i }));
 
     const create = await vi.waitFor(() =>
@@ -240,6 +244,7 @@ describe('Campaign wizard', () => {
     await user.click(await screen.findByRole('option', { name: 'Nordrhein-Westfalen' }));
     await next(user);
     await next(user);
+    await next(user); // past the optional categories step
     await user.click(screen.getByRole('button', { name: /^create$/i }));
 
     (await vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/v1/campaigns' }))).flush({
@@ -269,5 +274,89 @@ describe('Campaign wizard', () => {
     ).flush({ detail: 'down' }, { status: 503, statusText: 'Service Unavailable' });
 
     expect((await screen.findByRole('status')).textContent).toContain('not reachable');
+  });
+
+  it('saves suggested and edited categories after the campaign', async () => {
+    const { http, user } = await renderWizard();
+    await fillKeywords(user);
+    await next(user);
+    await user.click(await screen.findByRole('combobox', { name: /bundesland/i }));
+    await user.click(await screen.findByRole('option', { name: 'Nordrhein-Westfalen' }));
+    await next(user);
+    await next(user);
+
+    await user.click(screen.getByRole('button', { name: /suggest categories/i }));
+    const propose = await vi.waitFor(() =>
+      http.expectOne({ method: 'POST', url: '/api/v1/campaigns/taxonomy:propose' }),
+    );
+    expect(propose.request.body).toEqual({
+      name: 'Warehouse NRW',
+      description: undefined,
+      seeds: ['Lager'],
+    });
+    propose.flush([
+      { code: 'CONTRACT_LOGISTICS', label: 'Kontraktlogistik', description: 'Lagert für Kunden.' },
+      { code: 'COLD_STORAGE', label: 'Kühllager', description: 'Temperaturgeführt.' },
+    ]);
+    const second = await screen.findByLabelText('Category 2');
+    await user.clear(second);
+    await user.type(second, 'Kühl- und Tiefkühllager');
+    await user.click(screen.getByRole('button', { name: /add category/i }));
+    await user.type(screen.getByLabelText('Category 3'), 'Spedition');
+    await user.type(screen.getAllByLabelText('What belongs here')[2], 'Organisiert Transporte.');
+    await next(user);
+
+    await user.click(screen.getByRole('button', { name: /^create$/i }));
+    (await vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/v1/campaigns' }))).flush({
+      id: CAMPAIGN,
+    });
+    (
+      await vi.waitFor(() =>
+        http.expectOne({ method: 'PUT', url: `/api/v1/campaigns/${CAMPAIGN}/keywords` }),
+      )
+    ).flush([]);
+
+    const taxonomy = await vi.waitFor(() =>
+      http.expectOne({ method: 'PUT', url: `/api/v1/campaigns/${CAMPAIGN}/taxonomy` }),
+    );
+    expect(taxonomy.request.body).toEqual({
+      categories: [
+        {
+          code: 'CONTRACT_LOGISTICS',
+          label: 'Kontraktlogistik',
+          description: 'Lagert für Kunden.',
+        },
+        {
+          code: 'COLD_STORAGE',
+          label: 'Kühl- und Tiefkühllager',
+          description: 'Temperaturgeführt.',
+        },
+        { code: 'Spedition', label: 'Spedition', description: 'Organisiert Transporte.' },
+      ],
+    });
+  });
+
+  it('does not save a taxonomy when no category was added', async () => {
+    const { http, navigate, user } = await renderWizard();
+    await fillKeywords(user);
+    await next(user);
+    await user.click(await screen.findByRole('combobox', { name: /bundesland/i }));
+    await user.click(await screen.findByRole('option', { name: 'Nordrhein-Westfalen' }));
+    await next(user);
+    await next(user);
+    await next(user);
+
+    await user.click(screen.getByRole('button', { name: /^create$/i }));
+    (await vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/v1/campaigns' }))).flush({
+      id: CAMPAIGN,
+    });
+    (
+      await vi.waitFor(() =>
+        http.expectOne({ method: 'PUT', url: `/api/v1/campaigns/${CAMPAIGN}/keywords` }),
+      )
+    ).flush([]);
+
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/campaigns']));
+    http.expectNone({ method: 'PUT', url: `/api/v1/campaigns/${CAMPAIGN}/taxonomy` });
   });
 });

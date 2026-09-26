@@ -1,0 +1,22 @@
+.review-campaign {
+  min-width: 20rem;
+}
+
+.review-item {
+  margin-bottom: 1rem;
+}
+
+.review-assign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+
+  mat-form-field {
+    min-width: 20rem;
+  }
+}
+
+.review-error {
+  color: var(--mat-sys-error);
+}
