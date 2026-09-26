@@ -21,6 +21,10 @@ import { CampaignKeyword } from '../model/campaign-keyword';
 // @ts-ignore
 import { CampaignRun } from '../model/campaign-run';
 // @ts-ignore
+import { ExpandKeywords } from '../model/expand-keywords';
+// @ts-ignore
+import { KeywordSuggestions } from '../model/keyword-suggestions';
+// @ts-ignore
 import { SaveCampaignKeywords } from '../model/save-campaign-keywords';
 
 // @ts-ignore
@@ -40,6 +44,73 @@ export class CampaignRunControllerService extends BaseService implements Campaig
 
     constructor(protected httpClient: HttpClient, @Optional() @Inject(BASE_PATH) basePath: string|string[], @Optional() configuration?: Configuration) {
         super(basePath, configuration);
+    }
+
+    /**
+     * Suggests synonyms, OSM tags and negative terms for the given search terms.
+     * Asks the local LLM (docs/09 §3). OSM tags come only from osm-tag-catalog.json. Nothing is stored. 503 when the model is not reachable; the wizard then works without suggestions.
+     * @endpoint post /api/v1/campaigns/keywords:expand
+     * @param expandKeywords 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public expandKeywords(expandKeywords: ExpandKeywords, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<KeywordSuggestions>;
+    public expandKeywords(expandKeywords: ExpandKeywords, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<KeywordSuggestions>>;
+    public expandKeywords(expandKeywords: ExpandKeywords, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<KeywordSuggestions>>;
+    public expandKeywords(expandKeywords: ExpandKeywords, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (expandKeywords === null || expandKeywords === undefined) {
+            throw new Error('Required parameter expandKeywords was null or undefined when calling expandKeywords.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/campaigns/keywords:expand`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<KeywordSuggestions>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: expandKeywords,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
     }
 
     /**

@@ -25,6 +25,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/campaigns/campaigns').then((m) => m.Campaigns),
   },
   {
+    path: 'campaigns/new',
+    title: 'New campaign · LeadLens',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/campaigns/campaign-wizard').then((m) => m.CampaignWizard),
+  },
+  {
     path: 'leads',
     title: 'Leads · LeadLens',
     canActivate: [authGuard],

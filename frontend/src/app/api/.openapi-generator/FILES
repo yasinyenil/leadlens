@@ -22,7 +22,9 @@ model/campaign-run.ts
 model/campaign-view.ts
 model/create-campaign.ts
 model/current-user.ts
+model/expand-keywords.ts
 model/field-provenance.ts
+model/keyword-suggestions.ts
 model/lead-list-item.ts
 model/lead-map-feature.ts
 model/lead-map-geometry.ts
@@ -35,6 +37,7 @@ model/organization-contact.ts
 model/organization-location.ts
 model/organization-person.ts
 model/organization-profile.ts
+model/osm-tag-suggestion.ts
 model/page-response-campaign-view.ts
 model/page-response-lead-list-item.ts
 model/patch-campaign.ts

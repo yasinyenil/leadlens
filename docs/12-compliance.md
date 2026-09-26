@@ -31,5 +31,5 @@ and direct phone numbers. Company data (name, address, register number, generic 
 The product deliberately has **no bulk-send feature**.
 
 ## Platform ToS
-See the excluded sources in 08. The `PoliteHttpClient` enforces robots.txt, the rate limits and an identifying User-Agent with a contact email, so site owners can reach you.
+See the excluded sources in 08. The `PoliteHttpClient` enforces robots.txt for crawled websites (documented APIs follow their own usage policy, ADR-0014), the rate limits and an identifying User-Agent with a contact email, so site owners can reach you.
 Overpass/Nominatim usage policies: fair use, caching, attribution (footer + exports).

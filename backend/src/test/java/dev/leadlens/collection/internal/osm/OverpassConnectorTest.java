@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -40,8 +41,10 @@ class OverpassConnectorTest {
     void startServer() throws IOException {
         server = new WireMockServer(WireMockConfiguration.options().dynamicPort());
         server.start();
+        // What overpass-api.de really serves. The connector gets through because the host is an API host (ADR-0014),
+        // not because the fixture agrees with us.
         server.stubFor(get(urlEqualTo("/robots.txt"))
-                .willReturn(aResponse().withStatus(200).withBody("User-agent: *\nAllow: /\n")));
+                .willReturn(aResponse().withStatus(200).withBody("User-agent: *\nDisallow: /api/\n")));
 
         PoliteHttpProperties properties = new PoliteHttpProperties(
                 "crawler@leadlens.test",
@@ -53,7 +56,8 @@ class OverpassConnectorTest {
                 Duration.ofSeconds(30),
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
-                Duration.ofSeconds(30));
+                Duration.ofSeconds(30),
+                Set.of("localhost"));
         PoliteHttpClient http = new PoliteHttpClient(properties, new SimpleMeterRegistry());
         OsmTagCatalog catalog = new OsmTagCatalog();
         connector = new OverpassConnector(

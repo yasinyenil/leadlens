@@ -97,6 +97,29 @@ paths:
       summary: Creates a campaign and resolves its region polygon.
       tags:
       - campaign-controller
+  /api/v1/campaigns/keywords:expand:
+    post:
+      description: Asks the local LLM (docs/09 §3). OSM tags come only from osm-tag-catalog.json.
+        Nothing is stored. 503 when the model is not reachable; the wizard then works
+        without suggestions.
+      operationId: expandKeywords
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpandKeywords"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeywordSuggestions"
+          description: OK
+      summary: "Suggests synonyms, OSM tags and negative terms for the given search\
+        \ terms."
+      tags:
+      - campaign-run-controller
   /api/v1/campaigns/regions:
     get:
       operationId: regions
@@ -578,6 +601,19 @@ components:
             type: string
         username:
           type: string
+    ExpandKeywords:
+      type: object
+      properties:
+        seeds:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+            minLength: 0
+          maxItems: 20
+          minItems: 0
+      required:
+      - seeds
     FieldProvenance:
       type: object
       properties:
@@ -597,6 +633,21 @@ components:
           type: string
         sourceUrl:
           type: string
+    KeywordSuggestions:
+      type: object
+      properties:
+        negatives:
+          type: array
+          items:
+            type: string
+        osmTags:
+          type: array
+          items:
+            $ref: "#/components/schemas/OsmTagSuggestion"
+        synonyms:
+          type: array
+          items:
+            type: string
     LeadListItem:
       type: object
       properties:
@@ -794,6 +845,13 @@ components:
         registerNumber:
           type: string
         vatId:
+          type: string
+    OsmTagSuggestion:
+      type: object
+      properties:
+        description:
+          type: string
+        tag:
           type: string
     PageResponseCampaignView:
       type: object

@@ -12,6 +12,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -126,7 +127,8 @@ class WebsiteCrawlerTest {
                 Duration.ofSeconds(30),
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
-                Duration.ofSeconds(10));
+                Duration.ofSeconds(10),
+                Set.of()); // company websites are never API hosts: robots.txt applies (ADR-0014)
         PoliteHttpClient client = new PoliteHttpClient(http, new SimpleMeterRegistry());
         return new WebsiteCrawler(client, new WebsiteCrawlProperties(true, maxPages, Duration.ofDays(30), 300));
     }

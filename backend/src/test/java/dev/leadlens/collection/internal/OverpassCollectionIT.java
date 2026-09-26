@@ -52,6 +52,7 @@ class OverpassCollectionIT {
         registry.add("leadlens.http.contact-email", () -> "crawler@leadlens.test");
         registry.add("leadlens.http.default-delay", () -> "0s"); // no need to wait 5 s between fixture calls
         registry.add("leadlens.http.max-retries", () -> "0"); // the failure test should not back off for 14 s
+        registry.add("leadlens.http.api-hosts", () -> "localhost");
     }
 
     private final CollectionService collection;
@@ -66,8 +67,9 @@ class OverpassCollectionIT {
     @BeforeEach
     void stubOverpassAndCreateCampaign() throws IOException {
         OVERPASS.resetAll();
+        // what overpass-api.de really serves; the connector gets through because the host is an API host (ADR-0014)
         OVERPASS.stubFor(get(urlEqualTo("/robots.txt"))
-                .willReturn(aResponse().withStatus(200).withBody("User-agent: *\nAllow: /\n")));
+                .willReturn(aResponse().withStatus(200).withBody("User-agent: *\nDisallow: /api/\n")));
         stubOverpass(fixture());
 
         campaignId = Uuids.v7();

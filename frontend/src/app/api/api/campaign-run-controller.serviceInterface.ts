@@ -13,6 +13,8 @@ import { Observable }                                        from 'rxjs';
 
 import { CampaignKeyword } from '../model/models';
 import { CampaignRun } from '../model/models';
+import { ExpandKeywords } from '../model/models';
+import { KeywordSuggestions } from '../model/models';
 import { SaveCampaignKeywords } from '../model/models';
 
 
@@ -23,6 +25,14 @@ import { Configuration }                                     from '../configurat
 export interface CampaignRunControllerServiceInterface {
     defaultHeaders: HttpHeaders;
     configuration: Configuration;
+
+    /**
+     * Suggests synonyms, OSM tags and negative terms for the given search terms.
+     * Asks the local LLM (docs/09 §3). OSM tags come only from osm-tag-catalog.json. Nothing is stored. 503 when the model is not reachable; the wizard then works without suggestions.
+     * @endpoint post /api/v1/campaigns/keywords:expand
+     * @param expandKeywords 
+     */
+    expandKeywords(expandKeywords: ExpandKeywords, extraHttpRequestParams?: any): Observable<KeywordSuggestions>;
 
     /**
      * One run with what each source produced.

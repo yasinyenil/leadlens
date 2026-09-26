@@ -56,8 +56,9 @@ there except mistakes.
 
 ## 3. Keyword expansion (`campaign`)
 The seed "warehouse" goes to the LLM (prompt `expand-keywords@v1`), which returns ≤ 15 German/English synonyms (Lager, Lagerhalle, Logistikzentrum, Kontraktlogistik, Fulfillment, 3PL, …),
-≤ 8 OSM tags chosen **only from** `osm-tag-catalog.json`, and ≤ 5 negative terms (e.g. "Lagerfeuer"). Everything is stored with `approved=false`.
-The user approves the terms in the UI, and only approved terms are used.
+≤ 8 OSM tags chosen **only from** `osm-tag-catalog.json`, and ≤ 5 negative terms (e.g. "Lagerfeuer"). The wizard shows them as chips;
+when the campaign is saved, the ones the user ticked are stored with `approved=true` and the rest with `approved=false`.
+Only approved terms are used. A tag outside the catalog is dropped and recorded in `llm_call.validation_errors`.
 
 ## 4. Taxonomy & categorization
 - On campaign creation the LLM proposes 5–10 categories with descriptions (prompt `propose-taxonomy@v1`). The user edits and saves them.

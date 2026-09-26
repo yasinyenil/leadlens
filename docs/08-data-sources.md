@@ -9,6 +9,9 @@ public interface SourceConnector {
 ```
 All HTTP goes through `PoliteHttpClient`: identifying UA `LeadLensBot/1.0 (+mailto:${LEADLENS_CRAWLER_CONTACT_EMAIL})`,
 per-host token bucket, retry with exponential backoff on 429/5xx (max 3), honours `Retry-After`, robots.txt for websites.
+Documented APIs (Overpass, Nominatim, Jobsuche) are listed in `leadlens.http.api-hosts` and are not checked against
+robots.txt; the operator's usage policy is honoured instead: Overpass one query at a time, ≥ 10 s apart, ≤ 50/day;
+Nominatim 1 req/s with results cached (OSMF usage policy); Jobsuche 1 req/s with its documented key (ADR-0014).
 
 ## Source matrix
 | # | Source | Phase | What we get | Access | Limits we enforce | Legal status |

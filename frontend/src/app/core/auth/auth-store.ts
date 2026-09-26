@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthControllerService } from '../../api/api/auth-controller.service';
 import { CurrentUser } from '../../api/model/current-user';
@@ -11,6 +11,7 @@ import { CurrentUser } from '../../api/model/current-user';
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly api = inject(AuthControllerService);
+  private readonly document = inject(DOCUMENT);
 
   private readonly currentUser = signal<CurrentUser | null>(null);
   private readonly checked = signal(false);
@@ -21,6 +22,10 @@ export class AuthStore {
   readonly sessionChecked = this.checked.asReadonly();
 
   async login(username: string, password: string): Promise<void> {
+    // only awaited when needed, so an ordinary login is sent without an extra round trip
+    if (!this.hasXsrfCookie()) {
+      await this.refresh();
+    }
     const user = await firstValueFrom(this.api.login({ username, password }));
     this.currentUser.set(user);
     this.checked.set(true);
@@ -45,6 +50,16 @@ export class AuthStore {
     } finally {
       this.checked.set(true);
     }
+  }
+
+  /**
+   * Login is a POST, so Spring Security wants the XSRF token with it (ADR-0009), and the token only exists once the
+   * backend has answered something and set the XSRF-TOKEN cookie. Opening /login directly in a fresh browser skips
+   * the guard's /auth/me probe, so without this the first attempt always failed as "invalid password" and only the
+   * second one worked. One /auth/me probe fixes it; its 401 is expected and sets the cookie.
+   */
+  private hasXsrfCookie(): boolean {
+    return this.document.cookie.split(';').some((c) => c.trim().startsWith('XSRF-TOKEN='));
   }
 
   clear(): void {

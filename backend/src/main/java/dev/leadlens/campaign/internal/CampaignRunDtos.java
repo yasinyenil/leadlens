@@ -3,6 +3,7 @@ package dev.leadlens.campaign.internal;
 import dev.leadlens.campaign.SourceType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -48,6 +49,23 @@ final class CampaignRunDtos {
             @Nullable @Size(max = 8) String language,
             @NotBlank String kind,
             boolean approved) {}
+
+    /** Body of {@code POST /campaigns/keywords:expand}: the terms the operator typed. */
+    @Schema(name = "ExpandKeywords")
+    record ExpandKeywords(@NotEmpty @Size(max = 20) List<@NotBlank @Size(max = 200) String> seeds) {}
+
+    /**
+     * Suggestions for the wizard (docs/09 §3). None of them is used until the operator ticks it.
+     *
+     * @param synonyms saved as EXPANDED keywords
+     * @param osmTags only tags from osm-tag-catalog.json, with their label
+     * @param negatives saved as NEGATIVE keywords
+     */
+    @Schema(name = "KeywordSuggestions")
+    record KeywordSuggestionsView(List<String> synonyms, List<OsmTagSuggestion> osmTags, List<String> negatives) {}
+
+    @Schema(name = "OsmTagSuggestion")
+    record OsmTagSuggestion(String tag, String description) {}
 
     /** PUT body: the complete list, because that is what the wizard shows and edits. */
     @Schema(name = "SaveCampaignKeywords")

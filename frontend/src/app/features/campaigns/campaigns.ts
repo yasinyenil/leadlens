@@ -1,12 +1,104 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { CampaignControllerService } from '../../api/api/campaign-controller.service';
+import { CampaignRunControllerService } from '../../api/api/campaign-run-controller.service';
+import { CampaignView } from '../../api/model/campaign-view';
 
-/** Placeholder page. The real feature arrives with its own story (docs/13). */
+/**
+ * The campaign list (S1-02): what exists, where it searches, and a button to run it now (S1-12).
+ *
+ * The run is started and left alone: it collects in the background, and its leads appear on the leads page.
+ */
 @Component({
   selector: 'app-campaigns',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <h1>Campaigns</h1>
-    <p>Coming with a later story.</p>
-  `,
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatTooltipModule,
+  ],
+  templateUrl: './campaigns.html',
+  styleUrl: './campaigns.scss',
 })
-export class Campaigns {}
+export class Campaigns implements OnInit {
+  private readonly campaignsApi = inject(CampaignControllerService);
+  private readonly runsApi = inject(CampaignRunControllerService);
+
+  protected readonly columns = [
+    'name',
+    'region',
+    'sources',
+    'status',
+    'createdAt',
+    'actions',
+  ] as const;
+  protected readonly campaigns = signal<CampaignView[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
+  private readonly cursor = signal<string | null>(null);
+  protected readonly hasMore = computed(() => this.cursor() !== null);
+
+  async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  protected async loadMore(): Promise<void> {
+    await this.load(this.cursor() ?? undefined);
+  }
+
+  protected region(campaign: CampaignView): string {
+    if (campaign.regionType === 'RADIUS') {
+      return `${campaign.radiusKm} km around ${campaign.centerLatitude}, ${campaign.centerLongitude}`;
+    }
+    return campaign.regionName ?? campaign.regionCode ?? '—';
+  }
+
+  protected async run(campaign: CampaignView): Promise<void> {
+    this.notice.set(null);
+    this.error.set(null);
+    try {
+      await firstValueFrom(this.runsApi.startCampaignRun(campaign.id!));
+      this.notice.set(
+        `${campaign.name} is running. Its leads appear on the leads page as they come in.`,
+      );
+    } catch (e) {
+      // 409 carries the reason: not active, no sources, no approved keyword, already running (S1-12)
+      const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
+      this.error.set(`${campaign.name} could not be started: ${detail ?? 'unknown error'}.`);
+    }
+  }
+
+  private async load(cursor?: string): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      const page = await firstValueFrom(this.campaignsApi.list(cursor));
+      this.campaigns.update((current) => [...current, ...(page.items ?? [])]);
+      this.cursor.set(page.nextCursor ?? null);
+    } catch {
+      this.error.set('The campaigns could not be loaded.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+}

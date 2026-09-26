@@ -9,7 +9,7 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | POST | `/auth/login` · `/auth/logout` · GET `/auth/me` | Session |
 | GET/POST | `/campaigns` | List / create |
 | GET/PATCH/DELETE | `/campaigns/{id}` | Read / update / archive |
-| POST | `/campaigns/{id}/keywords:expand` | LLM keyword + OSM tag suggestions |
+| POST | `/campaigns/keywords:expand` | LLM keyword + OSM tag suggestions for `{seeds}`. Not per campaign and nothing stored: the wizard asks before the campaign exists (S1-11). 503 when the LLM is unreachable |
 | PUT | `/campaigns/{id}/keywords` | Save approved keywords |
 | POST | `/campaigns/{id}/taxonomy:propose` · PUT `/campaigns/{id}/taxonomy` | Taxonomy |
 | POST | `/campaigns/{id}/runs` | Trigger a run now (returns runId) |

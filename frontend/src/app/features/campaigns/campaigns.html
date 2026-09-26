@@ -1,0 +1,68 @@
+<div class="campaigns-header">
+  <h1>Campaigns</h1>
+  <a matButton="filled" routerLink="/campaigns/new">
+    <mat-icon>add</mat-icon>
+    New campaign
+  </a>
+</div>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading campaigns" />
+}
+@if (error(); as message) {
+  <p class="campaigns-error" role="alert">{{ message }}</p>
+}
+@if (notice(); as message) {
+  <p class="campaigns-notice" role="status">{{ message }}</p>
+}
+
+@if (!loading() && campaigns().length === 0 && !error()) {
+  <p class="campaigns-empty">
+    No campaigns yet. A campaign says what to look for and where; create one to get leads.
+  </p>
+} @else if (campaigns().length > 0) {
+  <table mat-table [dataSource]="campaigns()" class="campaigns-table">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Name</th>
+      <td mat-cell *matCellDef="let campaign">{{ campaign.name }}</td>
+    </ng-container>
+    <ng-container matColumnDef="region">
+      <th mat-header-cell *matHeaderCellDef>Region</th>
+      <td mat-cell *matCellDef="let campaign">{{ region(campaign) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="sources">
+      <th mat-header-cell *matHeaderCellDef>Sources</th>
+      <td mat-cell *matCellDef="let campaign">{{ campaign.sources?.join(', ') }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let campaign">{{ campaign.status }}</td>
+    </ng-container>
+    <ng-container matColumnDef="createdAt">
+      <th mat-header-cell *matHeaderCellDef>Created</th>
+      <td mat-cell *matCellDef="let campaign">{{ campaign.createdAt | date: 'mediumDate' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+      <td mat-cell *matCellDef="let campaign">
+        <button
+          matIconButton
+          type="button"
+          [attr.aria-label]="'Run ' + campaign.name"
+          matTooltip="Run now"
+          [disabled]="campaign.status !== 'ACTIVE'"
+          (click)="run(campaign)"
+        >
+          <mat-icon>play_arrow</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+  </table>
+
+  @if (hasMore()) {
+    <button matButton type="button" class="campaigns-more" (click)="loadMore()">Load more</button>
+  }
+}

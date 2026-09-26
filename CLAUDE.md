@@ -59,7 +59,7 @@ classes are not on the classpath. Activate them with `LEADLENS_LLM_PROFILE=fake`
 - Constructor injection only. No field `@Autowired`. No Lombok.
 - `@Transactional` only on application services, never on controllers or repositories.
 - REST: `/api/v1/...`, RFC 9457 `ProblemDetail` for errors, cursor pagination for large lists.
-- Every outbound HTTP call goes through `shared.http.PoliteHttpClient` (rate limit, robots.txt, UA).
+- Every outbound HTTP call goes through `shared.http.PoliteHttpClient` (rate limit, robots.txt for crawled sites, UA).
 - Every LLM call goes through `extraction.llm.LlmGateway` (logging to `llm_call`, timeouts, schema validation).
 - Never log personal data (names, emails, phones) at INFO or above.
 - Tests: JUnit Jupiter + AssertJ. Name tests `method_condition_expectedResult`.
@@ -75,7 +75,9 @@ classes are not on the classpath. Activate them with `LEADLENS_LLM_PROFILE=fake`
 ## Hard "do not" list (legal and product constraints)
 - Do NOT implement scraping of LinkedIn, Xing, Indeed, Google Maps/Search, or any site whose ToS forbids it.
 - Do NOT implement bulk email sending. The product researches; humans contact.
-- Do NOT bypass robots.txt, CAPTCHAs, logins or rate limits.
+- Do NOT bypass robots.txt, CAPTCHAs, logins or rate limits. robots.txt governs *crawling*; the documented APIs
+  listed in `leadlens.http.api-hosts` are governed by their operators' usage policies instead (ADR-0014). Never add a
+  crawled website to that list.
 - Do NOT store Google Places content other than `place_id` (see ADR-0008).
 - Do NOT store private (non-business) data about persons: only name, business role, organization, source.
 - Do NOT add a cloud LLM dependency. LLM = local Ollama only (ADR-0004).
