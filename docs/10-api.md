@@ -21,6 +21,7 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | PATCH | `/leads/{id}` | Status change |
 | POST | `/leads/{id}/activities` | Notes/calls |
 | GET | `/organizations/{id}` | Full profile incl. locations, persons, contacts, signals, provenance, score breakdown |
+| GET | `/organizations/{id}/similar?limit=` | Most similar organizations by embedding, best first, with the similarity (S2-04) |
 | PATCH | `/organizations/{id}` | Manual corrections (source MANUAL) |
 | POST | `/organizations` | Manual create |
 | GET | `/review/merge-candidates` · POST `/review/merge-candidates/{id}:merge|:reject` | ER review queue |

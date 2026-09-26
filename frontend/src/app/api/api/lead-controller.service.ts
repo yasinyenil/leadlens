@@ -49,14 +49,15 @@ export class LeadControllerService extends BaseService implements LeadController
      * @param city 
      * @param status 
      * @param minScore 
+     * @param similarTo 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<LeadMap>;
-    public leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<LeadMap>>;
-    public leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<LeadMap>>;
-    public leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<LeadMap>;
+    public leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<LeadMap>>;
+    public leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<LeadMap>>;
+    public leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (campaignId === null || campaignId === undefined) {
             throw new Error('Required parameter campaignId was null or undefined when calling leadMap.');
         }
@@ -94,6 +95,15 @@ export class LeadControllerService extends BaseService implements LeadController
             localVarQueryParameters,
             'minScore',
             <any>minScore,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'similarTo',
+            <any>similarTo,
             QueryParamStyle.Form,
             true,
         );
@@ -142,7 +152,7 @@ export class LeadControllerService extends BaseService implements LeadController
 
     /**
      * Lists the leads of a campaign, highest score first.
-     * Scores are 0 until the scoring of S2-06 exists. Filters: q (full text over name and description), city, status, minScore. Cursor pagination.
+     * Scores are 0 until the scoring of S2-06 exists. Filters: q (full text over name and description, plus semantically close companies), city, status, minScore, similarTo (only the companies most similar to that organization). Cursor pagination.
      * @endpoint get /api/v1/campaigns/{campaignId}/leads
      * @param campaignId 
      * @param q 
@@ -151,14 +161,15 @@ export class LeadControllerService extends BaseService implements LeadController
      * @param minScore 
      * @param cursor 
      * @param limit 
+     * @param similarTo 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<PageResponseLeadListItem>;
-    public listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PageResponseLeadListItem>>;
-    public listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PageResponseLeadListItem>>;
-    public listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, similarTo?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<PageResponseLeadListItem>;
+    public listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, similarTo?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PageResponseLeadListItem>>;
+    public listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, similarTo?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PageResponseLeadListItem>>;
+    public listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, similarTo?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (campaignId === null || campaignId === undefined) {
             throw new Error('Required parameter campaignId was null or undefined when calling listLeads.');
         }
@@ -214,6 +225,15 @@ export class LeadControllerService extends BaseService implements LeadController
             localVarQueryParameters,
             'limit',
             <any>limit,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'similarTo',
+            <any>similarTo,
             QueryParamStyle.Form,
             true,
         );

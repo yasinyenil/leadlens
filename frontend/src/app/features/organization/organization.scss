@@ -79,3 +79,9 @@ dd {
   background: var(--mat-sys-secondary-container);
   color: var(--mat-sys-on-secondary-container);
 }
+
+.org-similarity {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}

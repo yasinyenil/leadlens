@@ -75,6 +75,10 @@ class ClassificationRepository {
                 .param("status", status)
                 .param("inputHash", inputHash)
                 .update();
+        // the category labels are part of the embedded text (S2-04)
+        jdbc.sql("update organization set embedding_stale = true where id = :id and not embedding_stale")
+                .param("id", organizationId)
+                .update();
     }
 
     /** Sets the WZ division when it is still empty; a known division is never overwritten by a later guess. */

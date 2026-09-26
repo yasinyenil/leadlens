@@ -124,10 +124,11 @@ class LeadService {
             @Nullable String text,
             @Nullable String city,
             @Nullable String status,
-            @Nullable Integer minScore) {
+            @Nullable Integer minScore,
+            @Nullable UUID similarTo) {
 
         OrganizationSearch.Filter organizationFilter() {
-            return new OrganizationSearch.Filter(text, city);
+            return new OrganizationSearch.Filter(text, city, similarTo);
         }
     }
 }

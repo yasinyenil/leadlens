@@ -32,12 +32,13 @@ export interface LeadControllerServiceInterface {
      * @param city 
      * @param status 
      * @param minScore 
+     * @param similarTo 
      */
-    leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, extraHttpRequestParams?: any): Observable<LeadMap>;
+    leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, extraHttpRequestParams?: any): Observable<LeadMap>;
 
     /**
      * Lists the leads of a campaign, highest score first.
-     * Scores are 0 until the scoring of S2-06 exists. Filters: q (full text over name and description), city, status, minScore. Cursor pagination.
+     * Scores are 0 until the scoring of S2-06 exists. Filters: q (full text over name and description, plus semantically close companies), city, status, minScore, similarTo (only the companies most similar to that organization). Cursor pagination.
      * @endpoint get /api/v1/campaigns/{campaignId}/leads
      * @param campaignId 
      * @param q 
@@ -46,7 +47,8 @@ export interface LeadControllerServiceInterface {
      * @param minScore 
      * @param cursor 
      * @param limit 
+     * @param similarTo 
      */
-    listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, extraHttpRequestParams?: any): Observable<PageResponseLeadListItem>;
+    listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, similarTo?: string, extraHttpRequestParams?: any): Observable<PageResponseLeadListItem>;
 
 }

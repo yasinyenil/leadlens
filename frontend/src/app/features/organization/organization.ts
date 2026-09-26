@@ -2,12 +2,14 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
@@ -17,8 +19,10 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { OrganizationControllerService } from '../../api/api/organization-controller.service';
+import { SimilarOrganizationsControllerService } from '../../api/api/similar-organizations-controller.service';
 import { FieldProvenance } from '../../api/model/field-provenance';
 import { OrganizationProfile } from '../../api/model/organization-profile';
+import { SimilarOrganization } from '../../api/model/similar-organization';
 import { ProvenanceIcon } from '../../shared/ui/provenance/provenance-icon';
 
 /**
@@ -32,6 +36,7 @@ import { ProvenanceIcon } from '../../shared/ui/provenance/provenance-icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,
+    RouterLink,
     MatCardModule,
     MatListModule,
     MatChipsModule,
@@ -44,8 +49,9 @@ import { ProvenanceIcon } from '../../shared/ui/provenance/provenance-icon';
   templateUrl: './organization.html',
   styleUrl: './organization.scss',
 })
-export class Organization implements OnInit {
+export class Organization {
   private readonly api = inject(OrganizationControllerService);
+  private readonly similarApi = inject(SimilarOrganizationsControllerService);
 
   /** Bound from the route parameter (`withComponentInputBinding`). */
   readonly id = input.required<string>();
@@ -53,6 +59,8 @@ export class Organization implements OnInit {
   protected readonly profile = signal<OrganizationProfile | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** Loaded separately (S2-04): an organization not embedded yet simply has none, and the profile never waits. */
+  protected readonly similar = signal<SimilarOrganization[]>([]);
 
   /** The newest provenance entry per field, which is the one the icons show. */
   private readonly latestByField = computed(() => {
@@ -72,9 +80,15 @@ export class Organization implements OnInit {
       : null;
   });
 
-  /** Not the constructor: a required input is only bound afterwards, so reading the id there would throw. */
-  async ngOnInit(): Promise<void> {
-    await this.load();
+  /**
+   * Loads whenever the id changes. A "similar company" link goes from one profile to another on the same route, and
+   * the router reuses this component for it, so a one-off ngOnInit would keep showing the first company.
+   */
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => void this.load(id));
+    });
   }
 
   protected source(field: string): FieldProvenance | undefined {
@@ -101,13 +115,27 @@ export class Organization implements OnInit {
     return this.latestByField().get(`person:${fullName}`);
   }
 
-  private async load(): Promise<void> {
+  private async load(id: string): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
+    this.similar.set([]);
     try {
-      this.profile.set(await firstValueFrom(this.api.getOrganization(this.id())));
+      this.profile.set(await firstValueFrom(this.api.getOrganization(id)));
     } catch {
+      this.profile.set(null);
       this.error.set('This organization could not be loaded.');
+      return;
     } finally {
       this.loading.set(false);
     }
+    try {
+      this.similar.set(await firstValueFrom(this.similarApi.similarOrganizations(id, 8)));
+    } catch {
+      // "similar companies" is a hint, not the page: without it the profile is still complete
+    }
+  }
+
+  protected percent(similarity: number | undefined): string {
+    return `${Math.round((similarity ?? 0) * 100)} %`;
   }
 }

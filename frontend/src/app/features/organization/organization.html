@@ -157,6 +157,25 @@
       </mat-card-content>
     </mat-card>
 
+    <mat-card>
+      <mat-card-header><mat-card-title>Similar companies</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @for (other of similar(); track other.organizationId) {
+          <p class="org-similar">
+            <a [routerLink]="['/organizations', other.organizationId]">{{ other.name }}</a>
+            @if (other.city) {
+              <span class="org-role">{{ other.city }}</span>
+            }
+            <span class="org-similarity" [matTooltip]="'Similarity of what we know about both'">
+              {{ percent(other.similarity) }}
+            </span>
+          </p>
+        } @empty {
+          <p>None yet. Companies are compared a few minutes after they are found.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
     @if (organization.aliases?.length) {
       <mat-card>
         <mat-card-header><mat-card-title>Also known as</mat-card-title></mat-card-header>

@@ -159,7 +159,9 @@ paths:
   /api/v1/campaigns/{campaignId}/leads:
     get:
       description: "Scores are 0 until the scoring of S2-06 exists. Filters: q (full\
-        \ text over name and description), city, status, minScore. Cursor pagination."
+        \ text over name and description, plus semantically close companies), city,\
+        \ status, minScore, similarTo (only the companies most similar to that organization).\
+        \ Cursor pagination."
       operationId: listLeads
       parameters:
       - in: path
@@ -200,6 +202,12 @@ paths:
         schema:
           type: integer
           format: int32
+      - in: query
+        name: similarTo
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           content:
@@ -244,6 +252,12 @@ paths:
         schema:
           type: integer
           format: int32
+      - in: query
+        name: similarTo
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           content:
@@ -503,6 +517,37 @@ paths:
       summary: Puts an organization into categories of a campaign by hand.
       tags:
       - review-controller
+  /api/v1/organizations/{id}/similar:
+    get:
+      description: "Empty until the organization has been embedded, which the EmbeddingJob\
+        \ does every few minutes."
+      operationId: similarOrganizations
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SimilarOrganization"
+          description: OK
+      summary: "The organizations most similar to this one, best first."
+      tags:
+      - similar-organizations-controller
   /api/v1/review/unclassified:
     get:
       operationId: listUnclassified
@@ -1135,6 +1180,19 @@ components:
             $ref: "#/components/schemas/TaxonomyCategory"
       required:
       - categories
+    SimilarOrganization:
+      type: object
+      properties:
+        city:
+          type: string
+        name:
+          type: string
+        organizationId:
+          type: string
+          format: uuid
+        similarity:
+          type: number
+          format: float
     SourceOutcome:
       type: object
       properties:

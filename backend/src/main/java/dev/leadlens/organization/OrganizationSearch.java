@@ -32,13 +32,22 @@ public interface OrganizationSearch {
     java.util.Map<UUID, String> categoryLabels(UUID campaignId, List<UUID> ids);
 
     /**
-     * @param text full-text search over name and description (docs/10 {@code q})
+     * @param text search over name and description (docs/10 {@code q}): full text, plus the organizations whose
+     *     embedding is semantically close to it (S2-04)
      * @param city matched against the city of any of the locations
+     * @param similarTo only the organizations most similar to this one (docs/10 {@code similarTo}, S2-04)
      */
-    record Filter(@Nullable String text, @Nullable String city) {
+    record Filter(
+            @Nullable String text,
+            @Nullable String city,
+            @Nullable UUID similarTo) {
+
+        public Filter(@Nullable String text, @Nullable String city) {
+            this(text, city, null);
+        }
 
         public boolean isEmpty() {
-            return isBlank(text) && isBlank(city);
+            return isBlank(text) && isBlank(city) && similarTo == null;
         }
 
         private static boolean isBlank(@Nullable String value) {
