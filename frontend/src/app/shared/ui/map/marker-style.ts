@@ -1,9 +1,8 @@
 /**
- * Marker colour by score (docs/11). A function of its own so it can be tested without a map, and so the day the
- * scoring of S2-06 arrives there is one place to change.
+ * Colour band of a score (docs/11), shared by the map markers and the score badge (S2-06).
  *
- * Every lead scores 0 today, which is why "not scored" is a colour of its own rather than the bottom of the scale:
- * grey says "we do not know", red would say "we looked and it is bad".
+ * 0 gets no band: on the map a lead that was never scored stays grey, because grey says "we do not know" and red
+ * would say "we looked and it is bad".
  */
 export function markerClass(score: number): string {
   if (score >= 70) {

@@ -12,9 +12,9 @@ import org.springframework.stereotype.Component;
 /**
  * Every organization a campaign finds becomes a lead of that campaign (docs/07).
  *
- * <p>The score is 0 until S2-06 implements the model of docs/09 §7. That is on purpose rather than a placeholder to
- * be forgotten: the row has to exist for the leads list to show anything, and an honest 0 is better than a made-up
- * number the UI would present as meaningful.
+ * <p>The row starts at 0, never scored ({@code last_scored_at = -infinity}); the score of docs/09 §7 arrives with
+ * {@code LeadScored} from the same sighting, in whichever order the two listeners run (S2-06). Whichever comes first
+ * creates the row, and a real score always wins over the placeholder.
  */
 @Component
 class LeadCreator {
@@ -38,7 +38,7 @@ class LeadCreator {
         int inserted = jdbc.sql("""
                         insert into lead (id, campaign_id, organization_id, score, score_breakdown,
                                           first_seen_at, last_scored_at)
-                        values (:id, :campaignId, :organizationId, 0, '{}'::jsonb, now(), now())
+                        values (:id, :campaignId, :organizationId, 0, '[]'::jsonb, now(), '-infinity')
                         on conflict (campaign_id, organization_id) do nothing
                         """)
                 .param("id", Uuids.v7())

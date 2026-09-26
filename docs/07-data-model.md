@@ -202,9 +202,11 @@ create index ix_prov_entity on field_provenance (entity_type, entity_id);
 create table lead (
   id uuid primary key, campaign_id uuid not null references campaign on delete cascade,
   organization_id uuid not null references organization on delete cascade,
-  score int not null check (score between 0 and 100), score_breakdown jsonb not null,
+  score int not null check (score between 0 and 100),
+  score_breakdown jsonb not null,           -- S2-06: [{code, label, points, max, reason}, …]; [] or {} = not scored yet
   status text not null default 'NEW' check (status in ('NEW','QUALIFIED','CONTACTED','WON','LOST','DISQUALIFIED')),
-  first_seen_at timestamptz not null, last_scored_at timestamptz not null,
+  first_seen_at timestamptz not null,
+  last_scored_at timestamptz not null,      -- '-infinity' until scored; an older score never overwrites a newer one
   unique (campaign_id, organization_id)
 );
 create table lead_activity (

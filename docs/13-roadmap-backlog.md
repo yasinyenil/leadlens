@@ -360,6 +360,21 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Not in this story:* taking back a staffing-agency flag (S2-02 pointed it here). It is a field correction, not a
   duplicate decision, and belongs with the manual corrections of `PATCH /organizations/{id}` (S3-01).
 **S2-06 — Scoring** · deps: S2-01, S2-03 — per doc 09 §7, breakdown tooltip, nightly rescoring
+- [x] `ScoreModel` per doc 09 §7 (fit 0–60 + intent 0–40, six components), per-campaign weights from
+  `campaign.scoring_weights` as component maxima, capped at 100; `score_breakdown` holds every component with a reason
+- [x] Scored on `OrganizationUpserted`, `SignalDetected` and the new `OrganizationClassified`, and after a merge;
+  `LeadScored` → `lead` stores it (creating the lead if the score is first, never overwriting a newer score)
+- [x] Nightly `RescoringJob` (JobRunr, 02:40) for every lead of every ACTIVE campaign
+- [x] Leads table: `app-score-badge` coloured by band, tooltip with one line per component; "–" for not scored yet;
+  `scoreBreakdown` on the leads API; `minScore` filter is now meaningful
+- [x] Tests: `ScoreModelTest` (23), `ScoringIT` (4: pipeline → explained score, posting adds intent and ages out at
+  night, weights, 25 km buffer), score badge (3) and leads table (2) tests; organization/lead/campaign ITs re-run green
+- *Decisions:* the facts cross module lines through two new read APIs, `organization.OrganizationFacts` and
+  `campaign.CampaignScoring`; the region polygon never leaves `campaign`, which answers "inside / near / outside".
+- *Decisions:* the nightly job lives in `lead`, which owns the list of leads, and asks `scoring.LeadScorer`;
+  `scoring` does not depend on `lead`, so the dependency stays one-way.
+- *Not in this story:* editing weights in the UI (the JSON column is read; an editor fits the campaign settings),
+  a size target per campaign, and a "disqualified category" flag in the taxonomy. None exists in the schema yet.
 **S2-07 — Dashboard** · deps: S2-06 — KPIs and charts per doc 11
 **S2-08 — Scheduling** · deps: S1-01 — per-campaign cron as JobRunr recurring job; run history UI
 **S2-09 — Geocoding** · deps: S1-03 — Nominatim at 1 rps, only for locations without geom

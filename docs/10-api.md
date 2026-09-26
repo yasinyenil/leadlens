@@ -14,7 +14,7 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | POST | `/campaigns/taxonomy:propose` · GET/PUT `/campaigns/{id}/taxonomy` | Taxonomy. The proposal takes `{name, description, seeds}` and is not per campaign: the wizard asks before the campaign exists (S2-03). 503 when the LLM is unreachable |
 | POST | `/campaigns/{id}/runs` | Trigger a run now (returns runId) |
 | GET | `/campaigns/{id}/runs` · `/runs/{runId}` | Run history, stats |
-| GET | `/campaigns/{id}/leads` | Leads: filters `status, minScore, category, q (full text), near=lat,lon&radiusKm, similarTo={orgId}, hasSignal` sort `score|firstSeen` |
+| GET | `/campaigns/{id}/leads` | Leads: filters `status, minScore, category, q (full text), near=lat,lon&radiusKm, similarTo={orgId}, hasSignal` sort `score|firstSeen`. Each item carries `score` and `scoreBreakdown` (`code, label, points, max, reason` per component, S2-06; empty = not scored yet) |
 | GET | `/campaigns/{id}/leads.csv` | Export (applies suppression, logs `EXPORT` activity) |
 | GET | `/campaigns/{id}/map` | GeoJSON FeatureCollection (lightweight) |
 | GET | `/campaigns/{id}/stats` | KPIs for the dashboard |

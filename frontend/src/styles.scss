@@ -37,8 +37,8 @@ body {
 /* You can add global styles to this file, and also import other style files */
 
 /* Map markers (S1-10). Global on purpose: Leaflet builds the marker HTML outside Angular, so a
-   component-scoped style would never reach it. The colour carries the score of docs/11 - every lead is
-   "not scored" until S2-06 exists, and the palette is here so that day needs no new CSS. */
+   component-scoped style would never reach it. The colour carries the score of docs/11 (S2-06): grey is
+   "not scored", red/orange/green are the bands of markerClass. */
 .lead-marker {
   display: block;
   width: 16px;
@@ -59,4 +59,9 @@ body {
   &--high {
     background: #66bb6a;
   }
+}
+
+/* The score breakdown (S2-06): one component per line. Global because the tooltip lives in an overlay. */
+.score-tooltip {
+  white-space: pre-line;
 }

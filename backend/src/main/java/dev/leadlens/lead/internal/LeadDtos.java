@@ -2,6 +2,7 @@ package dev.leadlens.lead.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -13,7 +14,8 @@ final class LeadDtos {
     /**
      * One row of the leads table (docs/11).
      *
-     * @param score 0 until the scoring of S2-06 exists; the UI shows it as "not scored yet"
+     * @param score 0–100 (docs/09 §7); 0 with an empty breakdown means not scored yet
+     * @param scoreBreakdown the components of the score, for the tooltip of docs/11
      * @param category the best of the campaign's categories (S2-03); null when unclassified or not classified yet
      */
     @Schema(name = "LeadListItem")
@@ -28,6 +30,11 @@ final class LeadDtos {
             @Nullable String category,
             boolean hasRegisterEntry,
             int score,
+            List<ScoreComponent> scoreBreakdown,
             String status,
             Instant firstSeenAt) {}
+
+    /** One line of the score tooltip, e.g. "Job postings 15/25 — 2 job postings in the last 30 days". */
+    @Schema(name = "ScoreComponent")
+    record ScoreComponent(String code, String label, int points, int max, String reason) {}
 }
