@@ -3,10 +3,17 @@ package dev.leadlens.lead.internal;
 import dev.leadlens.lead.internal.LeadDtos.LeadListItem;
 import dev.leadlens.shared.api.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,10 +26,51 @@ class LeadController {
 
     private final LeadService leads;
     private final LeadStatsService stats;
+    private final LeadActivityService activities;
 
-    LeadController(LeadService leads, LeadStatsService stats) {
+    LeadController(LeadService leads, LeadStatsService stats, LeadActivityService activities) {
         this.leads = leads;
         this.stats = stats;
+        this.activities = activities;
+    }
+
+    /** docs/10: a status change (S3-01), recorded in the lead's history. */
+    @PatchMapping("/api/v1/leads/{id}")
+    @Operation(
+            operationId = "changeLeadStatus",
+            summary = "Moves a lead in the pipeline: NEW, QUALIFIED, CONTACTED, WON, LOST or DISQUALIFIED.",
+            description =
+                    "Writes a STATUS_CHANGE entry into the lead's history. The same status again changes nothing.")
+    LeadDtos.LeadView changeStatus(
+            @PathVariable UUID id, @Valid @RequestBody LeadDtos.StatusChange change, Principal principal) {
+        return activities.changeStatus(id, change.status(), user(principal));
+    }
+
+    /** docs/10: notes, calls and meetings (S3-01). */
+    @PostMapping("/api/v1/leads/{id}/activities")
+    @Operation(operationId = "addLeadActivity", summary = "Adds a NOTE, CALL or MEETING to a lead's history.")
+    ResponseEntity<LeadDtos.ActivityView> addActivity(
+            @PathVariable UUID id, @Valid @RequestBody LeadDtos.NewActivity activity, Principal principal) {
+        return ResponseEntity.status(201)
+                .body(activities.addActivity(id, activity.type(), activity.body(), user(principal)));
+    }
+
+    @GetMapping("/api/v1/leads/{id}/activities")
+    @Operation(operationId = "listLeadActivities", summary = "A lead's history, newest first.")
+    List<LeadDtos.ActivityView> listActivities(@PathVariable UUID id) {
+        return activities.activities(id);
+    }
+
+    @GetMapping("/api/v1/organizations/{organizationId}/leads")
+    @Operation(
+            operationId = "leadsOfOrganization",
+            summary = "The leads of one organization, one per campaign that found it (S3-01).")
+    List<LeadDtos.LeadView> ofOrganization(@PathVariable UUID organizationId) {
+        return activities.ofOrganization(organizationId);
+    }
+
+    private static @Nullable String user(@Nullable Principal principal) {
+        return principal == null ? null : principal.getName();
     }
 
     /** docs/10: the KPIs of the dashboard (docs/11). */

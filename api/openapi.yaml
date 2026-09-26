@@ -587,6 +587,82 @@ paths:
       summary: One CSV import and what became of its rows.
       tags:
       - csv-import-controller
+  /api/v1/leads/{id}:
+    patch:
+      description: Writes a STATUS_CHANGE entry into the lead's history. The same
+        status again changes nothing.
+      operationId: changeLeadStatus
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadStatusChange"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+          description: OK
+      summary: "Moves a lead in the pipeline: NEW, QUALIFIED, CONTACTED, WON, LOST\
+        \ or DISQUALIFIED."
+      tags:
+      - lead-controller
+  /api/v1/leads/{id}/activities:
+    get:
+      operationId: listLeadActivities
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeadActivity"
+          description: OK
+      summary: "A lead's history, newest first."
+      tags:
+      - lead-controller
+    post:
+      operationId: addLeadActivity
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewLeadActivity"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadActivity"
+          description: OK
+      summary: "Adds a NOTE, CALL or MEETING to a lead's history."
+      tags:
+      - lead-controller
   /api/v1/organizations/{id}:
     get:
       description: "Includes locations, contacts, people, aliases and the provenance\
@@ -664,6 +740,28 @@ paths:
       summary: "The organizations most similar to this one, best first."
       tags:
       - similar-organizations-controller
+  /api/v1/organizations/{organizationId}/leads:
+    get:
+      operationId: leadsOfOrganization
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lead"
+          description: OK
+      summary: "The leads of one organization, one per campaign that found it (S3-01)."
+      tags:
+      - lead-controller
   /api/v1/review/merge-candidates:
     get:
       operationId: listMergeCandidates
@@ -1072,6 +1170,44 @@ components:
           type: array
           items:
             type: string
+    Lead:
+      type: object
+      properties:
+        campaignId:
+          type: string
+          format: uuid
+        campaignName:
+          type: string
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        score:
+          type: integer
+          format: int32
+        scoreBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoreComponent"
+        status:
+          type: string
+    LeadActivity:
+      type: object
+      properties:
+        author:
+          type: string
+        body:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
     LeadListItem:
       type: object
       properties:
@@ -1153,6 +1289,14 @@ components:
           format: int32
         status:
           type: string
+    LeadStatusChange:
+      type: object
+      properties:
+        status:
+          type: string
+          minLength: 1
+      required:
+      - status
     LlmStatus:
       type: object
       properties:
@@ -1235,6 +1379,19 @@ components:
           type: array
           items:
             type: string
+    NewLeadActivity:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 4000
+          minLength: 0
+        type:
+          type: string
+          minLength: 1
+      required:
+      - body
+      - type
     OrganizationCategory:
       type: object
       properties:
