@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import org.jobrunr.jobs.annotations.Job;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -26,7 +27,7 @@ public class WebsiteCrawlJob {
 
     /** The job body. Public and taking plain arguments because JobRunr serialises the call into the database. */
     @Job(name = "Crawl website %2$s")
-    public void crawl(UUID organizationId, UUID campaignId, String domain, String seedUrl) {
+    public void crawl(@Nullable UUID organizationId, UUID campaignId, String domain, String seedUrl) {
         List<CrawledPage> pages;
         try {
             pages = crawler.crawl(URI.create(seedUrl));
@@ -42,6 +43,11 @@ public class WebsiteCrawlJob {
         }
         int stored = writer.store(campaignId, pages);
         domains.finish(domain, "SUCCEEDED", stored, null);
-        log.info("Website {} for organization {}: {} of {} pages new", domain, organizationId, stored, pages.size());
+        log.info(
+                "Website {} for {}: {} of {} pages new",
+                domain,
+                organizationId == null ? "a discovered website" : "organization " + organizationId,
+                stored,
+                pages.size());
     }
 }

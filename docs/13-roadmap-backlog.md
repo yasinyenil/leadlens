@@ -564,7 +564,22 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Decisions:* the query starts from the region's places, not from all businesses, to stay inside 60 s. Only the
   company's own coordinates are used. Wikidata ranks below the Impressum and Places: curated, but the common name.
 
-**S3-10 — Google Places connector (optional, place_id only)** · **S3-11 — German UI translation** ·
+**S3-10 — Google Places connector (optional, place_id only)**
+- [x] `PlacesConnector`: Text Search (New) with the field mask `places.id,places.websiteUri,nextPageToken`, term in the
+  Bundesland or biased around the centre (≤ 50 km), up to 3 pages per term, at most `max-requests` (30) per run; off
+  without `GOOGLE_PLACES_API_KEY` (the source fails with that message, no request is sent)
+- [x] Only the place id is stored (raw document `{"placeId"}`); the website goes straight to our crawler, and the
+  organization comes from the Impressum (ADR-0008). `WebsiteCrawls.enqueue` accepts a crawl without an organization
+  for this. `PoliteHttpClient.post` with headers; `places.googleapis.com` as a documented API host
+- [x] Wizard: Places selectable ("optional: needs an API key, finds company websites")
+- [x] Tests: `PlacesConnectorTest` (7, WireMock: stored content is the id only, website crawled, headers and field mask,
+  paging, budget, radius cap, no key means no request, an API error does not echo the key), 1 wizard test updated
+- *Decisions:* the Bundesland names moved to `collection.internal.GermanStates`, shared with Jobsuche. Places adds
+  nothing for a place without a website: storing its name or address would break ADR-0008.
+- *Found on the way:* `campaigns.spec.ts` "changes the schedule" raced under load: "Manual only" is also the closing
+  dialog's value, so the test now waits for the notice itself.
+
+**S3-11 — German UI translation** ·
 **S3-12 — Portfolio polish** (README screenshots/GIF, architecture diagram, blog-style write-up in `docs/case-study.md`)
 **Release v1.0:** success criteria of doc 01 are met.
 

@@ -95,7 +95,11 @@ export class CampaignWizard implements OnInit {
     },
     { value: 'JOBSUCHE', label: 'Bundesagentur Jobsuche (job postings)', later: null },
     { value: 'WIKIDATA', label: 'Wikidata (larger companies, by industry)', later: null },
-    { value: 'PLACES', label: 'Google Places', later: 'Coming in Phase 3' },
+    {
+      value: 'PLACES',
+      label: 'Google Places (optional: needs an API key, finds company websites)',
+      later: null,
+    },
   ];
 
   protected readonly keywords = this.fb.group({
@@ -128,15 +132,16 @@ export class CampaignWizard implements OnInit {
    * tag (the Overpass connector refuses a run without one), Jobsuche and Wikidata by the search terms alone.
    */
   protected readonly sources = this.fb.group(
-    { OSM: [true], JOBSUCHE: [false], WIKIDATA: [false] },
+    { OSM: [true], JOBSUCHE: [false], WIKIDATA: [false], PLACES: [false] },
     {
       validators: (group: AbstractControl): ValidationErrors | null => {
-        const { OSM, JOBSUCHE, WIKIDATA } = group.getRawValue() as {
+        const { OSM, JOBSUCHE, WIKIDATA, PLACES } = group.getRawValue() as {
           OSM: boolean;
           JOBSUCHE: boolean;
           WIKIDATA: boolean;
+          PLACES: boolean;
         };
-        if (!OSM && !JOBSUCHE && !WIKIDATA) {
+        if (!OSM && !JOBSUCHE && !WIKIDATA && !PLACES) {
           return { required: true };
         }
         return OSM && this.allOsmTags().length === 0 ? { osmTagRequired: true } : null;
@@ -292,11 +297,12 @@ export class CampaignWizard implements OnInit {
   }
 
   protected selectedSources(): Source[] {
-    const { OSM, JOBSUCHE, WIKIDATA } = this.sources.getRawValue();
+    const { OSM, JOBSUCHE, WIKIDATA, PLACES } = this.sources.getRawValue();
     return [
       ...(OSM ? (['OSM'] as const) : []),
       ...(JOBSUCHE ? (['JOBSUCHE'] as const) : []),
       ...(WIKIDATA ? (['WIKIDATA'] as const) : []),
+      ...(PLACES ? (['PLACES'] as const) : []),
     ];
   }
 

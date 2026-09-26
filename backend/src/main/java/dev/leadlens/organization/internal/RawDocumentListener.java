@@ -73,6 +73,9 @@ class RawDocumentListener {
             case JOBSUCHE -> fromJobPosting(event, document);
             case CSV -> fromCsv(event, document);
             case WIKIDATA -> fromWikidata(event, document);
+            // discovery only (ADR-0008): the document holds a place id, the organization comes from the crawled website
+            case PLACES ->
+                log.debug("Place {} recorded; its website, if any, was sent to the crawler", event.externalId());
             default -> log.debug("No extractor for source {} yet", event.source());
         }
     }

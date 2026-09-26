@@ -2,6 +2,7 @@ package dev.leadlens.collection.internal.web;
 
 import java.net.URI;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +21,7 @@ class InlineCrawlDispatcher implements CrawlDispatcher {
     }
 
     @Override
-    public void dispatch(UUID organizationId, UUID campaignId, String domain, URI seed) {
+    public void dispatch(@Nullable UUID organizationId, UUID campaignId, String domain, URI seed) {
         job.crawl(organizationId, campaignId, domain, seed.toString());
     }
 }

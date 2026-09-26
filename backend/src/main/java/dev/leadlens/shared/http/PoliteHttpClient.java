@@ -86,8 +86,13 @@ public class PoliteHttpClient {
      * @throws PoliteHttpException on network failure or exhausted retries
      */
     public FetchResponse post(URI uri, String body, String contentType) {
+        return post(uri, body, contentType, Map.of());
+    }
+
+    /** Like {@link #post(URI, String, String)}, with headers an API needs (a key, a field mask; S3-10). */
+    public FetchResponse post(URI uri, String body, String contentType, Map<String, String> headers) {
         checkRobots(uri);
-        return send(uri, new Body(body, contentType), Map.of());
+        return send(uri, new Body(body, contentType), headers);
     }
 
     /** Whether robots.txt allows this URL for our user agent. Fetches and caches robots.txt on first use. */

@@ -246,7 +246,7 @@ describe('Campaign wizard', () => {
     expect(create.request.body.sources).toEqual(['JOBSUCHE']);
   });
 
-  it('searches Wikidata by the search terms alone, together with Jobsuche', async () => {
+  it('searches Wikidata and Places by the search terms alone, together with Jobsuche', async () => {
     const { http, user } = await renderWizard();
     await user.type(screen.getByLabelText(/^name/i), 'Warehouse NRW');
     await addChip(user, 'Lager, Logistik…', 'Logistik');
@@ -257,6 +257,7 @@ describe('Campaign wizard', () => {
     await user.click(screen.getByRole('checkbox', { name: 'OpenStreetMap' }));
     await user.click(screen.getByRole('checkbox', { name: /jobsuche/i }));
     await user.click(screen.getByRole('checkbox', { name: /wikidata/i }));
+    await user.click(screen.getByRole('checkbox', { name: /google places/i }));
     await next(user);
 
     await next(user); // past the optional categories step
@@ -265,7 +266,7 @@ describe('Campaign wizard', () => {
     const create = await vi.waitFor(() =>
       http.expectOne({ method: 'POST', url: '/api/v1/campaigns' }),
     );
-    expect(create.request.body.sources).toEqual(['JOBSUCHE', 'WIKIDATA']);
+    expect(create.request.body.sources).toEqual(['JOBSUCHE', 'WIKIDATA', 'PLACES']);
   });
 
   it('offers Jobsuche for a radius too, searched around the centre', async () => {

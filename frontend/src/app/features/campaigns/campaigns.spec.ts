@@ -125,8 +125,10 @@ describe('Campaigns page', () => {
     expect(patch.request.body).toEqual({ scheduleCron: '' });
     patch.flush({ ...page.items[0], scheduleCron: null, nextRunAt: null });
 
-    expect(await screen.findByText('Manual only')).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toContain('manual only');
+    // wait for the notice itself: "Manual only" is also the closing dialog's selected value, so finding that text
+    // first raced the save
+    expect((await screen.findByRole('status')).textContent).toContain('manual only');
+    expect(await screen.findAllByText('Manual only')).not.toHaveLength(0);
   });
 
   it('shows the message of a refused schedule', async () => {
