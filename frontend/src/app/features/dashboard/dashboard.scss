@@ -1,0 +1,93 @@
+.dashboard-campaign {
+  min-width: 20rem;
+}
+
+.dashboard-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.dashboard-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+}
+
+.dashboard-tile-label {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+.dashboard-tile-value {
+  font: var(--mat-sys-display-small);
+  font-weight: 600;
+}
+
+.dashboard-tile-note {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.dashboard-panel {
+  margin-bottom: 1rem;
+
+  mat-card-content {
+    padding-top: 1rem;
+  }
+}
+
+.dashboard-funnel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.dashboard-funnel-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dashboard-funnel-label {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.dashboard-funnel-track {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  // leaves room for the value at the tip of the longest bar
+  padding-right: 2.5rem;
+}
+
+.dashboard-funnel-bar {
+  display: block;
+  height: 1.25rem;
+  border-radius: 0 4px 4px 0;
+  background: var(--mat-sys-primary);
+}
+
+.dashboard-funnel-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-runs {
+  width: 100%;
+}
+
+.dashboard-error {
+  color: var(--mat-sys-error);
+}

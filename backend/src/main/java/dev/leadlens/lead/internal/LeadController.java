@@ -18,18 +18,32 @@ class LeadController {
     private static final int MAX_MAP_POINTS = 5_000;
 
     private final LeadService leads;
+    private final LeadStatsService stats;
 
-    LeadController(LeadService leads) {
+    LeadController(LeadService leads, LeadStatsService stats) {
         this.leads = leads;
+        this.stats = stats;
+    }
+
+    /** docs/10: the KPIs of the dashboard (docs/11). */
+    @GetMapping("/api/v1/campaigns/{campaignId}/stats")
+    @Operation(
+            operationId = "campaignStats",
+            summary = "The dashboard KPIs of a campaign.",
+            description = "Leads total, new in 7 days, qualified (QUALIFIED or further), average score of the "
+                    + "scored leads, leads per status, and new leads per day for the last 30 days (German time).")
+    LeadDtos.CampaignStats stats(@PathVariable UUID campaignId) {
+        return stats.of(campaignId);
     }
 
     @GetMapping("/api/v1/campaigns/{campaignId}/leads")
     @Operation(
             operationId = "listLeads",
             summary = "Lists the leads of a campaign, highest score first.",
-            description = "Scores are 0 until the scoring of S2-06 exists. Filters: q (full text over name and "
-                    + "description, plus semantically close companies), city, status, minScore, similarTo (only the "
-                    + "companies most similar to that organization). Cursor pagination.")
+            description =
+                    "Each lead carries its score and the score's breakdown (docs/09 §7). Filters: q (full text over name and "
+                            + "description, plus semantically close companies), city, status, minScore, similarTo (only the "
+                            + "companies most similar to that organization). Cursor pagination.")
     PageResponse<LeadListItem> list(
             @PathVariable UUID campaignId,
             @RequestParam(required = false) @Nullable String q,

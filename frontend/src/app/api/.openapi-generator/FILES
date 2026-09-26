@@ -26,9 +26,11 @@ index.ts
 model/assign-categories.ts
 model/campaign-keyword.ts
 model/campaign-run.ts
+model/campaign-stats.ts
 model/campaign-view.ts
 model/create-campaign.ts
 model/current-user.ts
+model/day-count.ts
 model/expand-keywords.ts
 model/field-provenance.ts
 model/keyword-suggestions.ts
@@ -60,6 +62,7 @@ model/save-taxonomy.ts
 model/score-component.ts
 model/similar-organization.ts
 model/source-outcome.ts
+model/status-count.ts
 model/taxonomy-category.ts
 model/unclassified-organization.ts
 param.ts

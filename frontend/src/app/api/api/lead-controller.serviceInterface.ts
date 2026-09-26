@@ -11,6 +11,7 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { CampaignStats } from '../model/models';
 import { LeadMap } from '../model/models';
 import { PageResponseLeadListItem } from '../model/models';
 
@@ -22,6 +23,14 @@ import { Configuration }                                     from '../configurat
 export interface LeadControllerServiceInterface {
     defaultHeaders: HttpHeaders;
     configuration: Configuration;
+
+    /**
+     * The dashboard KPIs of a campaign.
+     * Leads total, new in 7 days, qualified (QUALIFIED or further), average score of the scored leads, leads per status, and new leads per day for the last 30 days (German time).
+     * @endpoint get /api/v1/campaigns/{campaignId}/stats
+     * @param campaignId 
+     */
+    campaignStats(campaignId: string, extraHttpRequestParams?: any): Observable<CampaignStats>;
 
     /**
      * The leads of a campaign as GeoJSON.
@@ -38,7 +47,7 @@ export interface LeadControllerServiceInterface {
 
     /**
      * Lists the leads of a campaign, highest score first.
-     * Scores are 0 until the scoring of S2-06 exists. Filters: q (full text over name and description, plus semantically close companies), city, status, minScore, similarTo (only the companies most similar to that organization). Cursor pagination.
+     * Each lead carries its score and the score\&#39;s breakdown (docs/09 §7). Filters: q (full text over name and description, plus semantically close companies), city, status, minScore, similarTo (only the companies most similar to that organization). Cursor pagination.
      * @endpoint get /api/v1/campaigns/{campaignId}/leads
      * @param campaignId 
      * @param q 

@@ -1,0 +1,99 @@
+:host {
+  display: block;
+}
+
+.daily-chart {
+  position: relative;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: pan-y;
+  }
+}
+
+.grid {
+  stroke: var(--mat-sys-outline-variant);
+  stroke-width: 1;
+}
+
+.axis,
+.value {
+  fill: var(--mat-sys-on-surface-variant);
+  font-family: var(--mat-sys-label-small-font);
+  // viewBox units: the chart is drawn 640 wide and scaled to its card, so this lands near 11-12px on screen
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.value {
+  fill: var(--mat-sys-on-surface);
+  font-weight: 600;
+}
+
+.line {
+  fill: none;
+  stroke: var(--mat-sys-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.area {
+  fill: var(--mat-sys-primary);
+  opacity: 0.1;
+}
+
+.crosshair {
+  stroke: var(--mat-sys-outline);
+  stroke-width: 1;
+}
+
+.dot {
+  fill: var(--mat-sys-primary);
+  stroke: var(--mat-sys-surface);
+  stroke-width: 2;
+}
+
+.daily-tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+  font: var(--mat-sys-body-small);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.daily-tooltip-date {
+  margin-right: 0.5rem;
+  opacity: 0.8;
+}
+
+.daily-toggle {
+  margin-top: 0.5rem;
+}
+
+.daily-table {
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  th,
+  td {
+    padding: 0.125rem 1rem 0.125rem 0;
+    text-align: left;
+  }
+}

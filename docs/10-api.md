@@ -17,7 +17,7 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | GET | `/campaigns/{id}/leads` | Leads: filters `status, minScore, category, q (full text), near=lat,lon&radiusKm, similarTo={orgId}, hasSignal` sort `score|firstSeen`. Each item carries `score` and `scoreBreakdown` (`code, label, points, max, reason` per component, S2-06; empty = not scored yet) |
 | GET | `/campaigns/{id}/leads.csv` | Export (applies suppression, logs `EXPORT` activity) |
 | GET | `/campaigns/{id}/map` | GeoJSON FeatureCollection (lightweight) |
-| GET | `/campaigns/{id}/stats` | KPIs for the dashboard |
+| GET | `/campaigns/{id}/stats` | KPIs for the dashboard (S2-07): `leadsTotal`, `newLast7Days`, `qualified` (QUALIFIED, CONTACTED or WON), `scoredLeads`, `averageScore` (scored leads only, null if none), `byStatus` (all six statuses in pipeline order, zeros included), `newPerDay` (last 30 days by `first_seen_at` in Europe/Berlin, zeros included) |
 | PATCH | `/leads/{id}` | Status change |
 | POST | `/leads/{id}/activities` | Notes/calls |
 | GET | `/organizations/{id}` | Full profile incl. locations, persons, contacts, signals, provenance, score breakdown |
