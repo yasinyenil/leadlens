@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
+  FormArray,
   FormBuilder,
   ReactiveFormsModule,
   ValidationErrors,
@@ -25,10 +26,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CampaignControllerService } from '../../api/api/campaign-controller.service';
 import { CampaignRunControllerService } from '../../api/api/campaign-run-controller.service';
+import { TaxonomyControllerService } from '../../api/api/taxonomy-controller.service';
 import { CampaignKeyword } from '../../api/model/campaign-keyword';
 import { CreateCampaign } from '../../api/model/create-campaign';
 import { KeywordSuggestions } from '../../api/model/keyword-suggestions';
 import { RegionView } from '../../api/model/region-view';
+import { TaxonomyCategory } from '../../api/model/taxonomy-category';
 
 type Source = CreateCampaign.SourcesEnum;
 
@@ -46,7 +49,8 @@ const atLeastOne: ValidatorFn = (control: AbstractControl): ValidationErrors | n
   (control.value as unknown[]).length > 0 ? null : { required: true };
 
 /**
- * The campaign wizard of docs/11 (S1-02, S1-11, S2-01): keywords with LLM suggestions, region, sources, review.
+ * The campaign wizard of docs/11 (S1-02, S1-11, S2-01, S2-03): keywords with LLM suggestions, region, sources,
+ * categories, review.
  *
  * Taxonomy and schedule arrive with S2-03 and S2-08. What the operator types is saved as approved, because they typed
  * it themselves; a suggestion is approved only when its chip is ticked, and the unticked ones are kept as not
@@ -77,6 +81,7 @@ const atLeastOne: ValidatorFn = (control: AbstractControl): ValidationErrors | n
 export class CampaignWizard implements OnInit {
   private readonly campaignsApi = inject(CampaignControllerService);
   private readonly runsApi = inject(CampaignRunControllerService);
+  private readonly taxonomyApi = inject(TaxonomyControllerService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
 
@@ -125,6 +130,14 @@ export class CampaignWizard implements OnInit {
       },
     },
   );
+
+  /**
+   * The campaign's categories (S2-03). Optional: without them nothing is classified, and the leads table simply has
+   * no category. The code is derived by the backend from what is typed, so only label and description are asked for.
+   */
+  protected readonly categories = new FormArray<ReturnType<CampaignWizard['categoryRow']>>([]);
+  protected readonly proposing = signal(false);
+  protected readonly proposeError = signal<string | null>(null);
 
   protected readonly regions = signal<RegionView[]>([]);
   protected readonly regionType = toSignal(this.region.controls.type.valueChanges, {
@@ -206,6 +219,51 @@ export class CampaignWizard implements OnInit {
     }
   }
 
+  /** Asks the local LLM for 5 to 10 categories (docs/09 §4); they replace the list, and every row stays editable. */
+  protected async proposeCategories(): Promise<void> {
+    const { name, description, seeds } = this.keywords.getRawValue();
+    this.proposing.set(true);
+    this.proposeError.set(null);
+    try {
+      const proposed = await firstValueFrom(
+        this.taxonomyApi.proposeTaxonomy({
+          name: name.trim() || 'Campaign',
+          description: description.trim() || undefined,
+          seeds: [...seeds, ...this.keywords.controls.approvedSynonyms.value],
+        }),
+      );
+      this.categories.clear();
+      proposed.forEach((category) => this.categories.push(this.categoryRow(category)));
+      if (proposed.length === 0) {
+        this.proposeError.set('The model had no categories to suggest. You can add them yourself.');
+      }
+    } catch (e) {
+      this.proposeError.set(
+        e instanceof HttpErrorResponse && e.status === 503
+          ? 'Suggestions need the local language model, which is not reachable. You can add categories yourself.'
+          : 'No categories could be suggested. You can add them yourself.',
+      );
+    } finally {
+      this.proposing.set(false);
+    }
+  }
+
+  protected addCategory(): void {
+    this.categories.push(this.categoryRow());
+  }
+
+  protected removeCategory(index: number): void {
+    this.categories.removeAt(index);
+  }
+
+  protected categoryRow(category?: TaxonomyCategory) {
+    return this.fb.group({
+      code: [category?.code ?? ''],
+      label: [category?.label ?? '', [Validators.required, Validators.maxLength(80)]],
+      description: [category?.description ?? '', [Validators.required, Validators.maxLength(500)]],
+    });
+  }
+
   protected remove(control: 'seeds' | 'osmTags', term: string): void {
     const list = this.keywords.controls[control];
     list.setValue(list.value.filter((t) => t !== term));
@@ -231,7 +289,12 @@ export class CampaignWizard implements OnInit {
    * happened.
    */
   protected async save(startRun: boolean): Promise<void> {
-    if (this.keywords.invalid || this.region.invalid || this.sources.invalid) {
+    if (
+      this.keywords.invalid ||
+      this.region.invalid ||
+      this.sources.invalid ||
+      this.categories.invalid
+    ) {
       return;
     }
     this.saving.set(true);
@@ -243,6 +306,11 @@ export class CampaignWizard implements OnInit {
       await firstValueFrom(
         this.runsApi.saveCampaignKeywords(campaignId, { keywords: this.toKeywords() }),
       );
+      if (this.categories.length > 0) {
+        await firstValueFrom(
+          this.taxonomyApi.saveTaxonomy(campaignId, { categories: this.toCategories() }),
+        );
+      }
       if (startRun) {
         await firstValueFrom(this.runsApi.startCampaignRun(campaignId));
       }
@@ -251,12 +319,21 @@ export class CampaignWizard implements OnInit {
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
       this.error.set(
         campaignId
-          ? `The campaign was created, but ${startRun ? 'its keywords or the run' : 'its keywords'} failed: ${detail ?? 'unknown error'}.`
+          ? `The campaign was created, but saving its details${startRun ? ' or starting the run' : ''} failed: ${detail ?? 'unknown error'}.`
           : `The campaign could not be created: ${detail ?? 'unknown error'}.`,
       );
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** A row without a code gets its label as code; the backend turns either into UPPER_SNAKE_CASE. */
+  private toCategories(): TaxonomyCategory[] {
+    return this.categories.getRawValue().map(({ code, label, description }) => ({
+      code: code.trim() || label.trim(),
+      label: label.trim(),
+      description: description.trim(),
+    }));
   }
 
   private toCreateCampaign(): CreateCampaign {

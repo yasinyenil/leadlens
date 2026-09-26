@@ -64,6 +64,11 @@ Only approved terms are used. A tag outside the catalog is dropped and recorded 
 - On campaign creation the LLM proposes 5–10 categories with descriptions (prompt `propose-taxonomy@v1`). The user edits and saves them.
 - Classification prompt `classify@v1`: input = org name, description, OSM tags, job titles, plus the category list. Output = `[{code, confidence}]` (max 2), chosen from the list only, plus a WZ 2008 division (2-digit, chosen from `wz2008-divisions.json`).
 - Confidence < 0.5 → category `UNCLASSIFIED`. These organizations appear in a review queue in the UI.
+- Implemented (S2-03): classification runs after every `OrganizationUpserted`, but only for a campaign that has a
+  taxonomy, and only when the model's input changed (name, description, the 5 newest job titles, the categories;
+  `organization_classification.input_hash`). A manual assignment (status MANUAL) is never overwritten. The WZ division
+  fills `organization.wz_code` once and is proved as field `wz_code` (method LLM). A code outside the category list or
+  an unknown division is dropped and recorded in `llm_call.validation_errors`.
 
 ## 5. Entity resolution (`organization.internal.matching`)
 Normalisation: lowercase, `unaccent`, strip legal forms and punctuation, `&`→`und`, collapse whitespace.

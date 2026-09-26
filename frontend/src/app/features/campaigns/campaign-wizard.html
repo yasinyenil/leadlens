@@ -214,6 +214,67 @@
     </form>
   </mat-step>
 
+  <mat-step [stepControl]="categories" label="Categories" [optional]="true">
+    <div class="wizard-step">
+      <p class="wizard-hint">
+        Optional. Companies are sorted into these categories as they are found; the ones that fit
+        none end up in Review. The description is what they are judged against, so say what belongs
+        in and what does not.
+      </p>
+      <div class="wizard-actions">
+        <button
+          matButton="tonal"
+          type="button"
+          [disabled]="proposing()"
+          (click)="proposeCategories()"
+        >
+          <mat-icon>auto_awesome</mat-icon>
+          Suggest categories
+        </button>
+        <button matButton type="button" (click)="addCategory()">
+          <mat-icon>add</mat-icon>
+          Add category
+        </button>
+      </div>
+      @if (proposing()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Asking the language model" />
+      }
+      @if (proposeError(); as message) {
+        <p class="wizard-hint" role="status">{{ message }}</p>
+      }
+
+      @for (row of categories.controls; track row; let i = $index) {
+        <fieldset class="wizard-category" [formGroup]="row">
+          <legend class="cdk-visually-hidden">Category {{ i + 1 }}</legend>
+          <mat-form-field>
+            <mat-label>Category {{ i + 1 }}</mat-label>
+            <input matInput formControlName="label" />
+            @if (row.controls.code.value) {
+              <mat-hint>{{ row.controls.code.value }}</mat-hint>
+            }
+          </mat-form-field>
+          <mat-form-field class="wizard-category-description">
+            <mat-label>What belongs here</mat-label>
+            <textarea matInput formControlName="description" rows="2"></textarea>
+          </mat-form-field>
+          <button
+            matIconButton
+            type="button"
+            [attr.aria-label]="'Remove category ' + (i + 1)"
+            (click)="removeCategory(i)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </fieldset>
+      }
+
+      <div class="wizard-actions">
+        <button matButton matStepperPrevious type="button">Back</button>
+        <button matButton="filled" matStepperNext type="button">Next</button>
+      </div>
+    </div>
+  </mat-step>
+
   <mat-step label="Review">
     <dl class="wizard-summary">
       <dt>Name</dt>
@@ -234,6 +295,14 @@
       <dd>{{ regionLabel() }}</dd>
       <dt>Sources</dt>
       <dd>{{ selectedSources().join(', ') }}</dd>
+      <dt>Categories</dt>
+      <dd>
+        @for (row of categories.controls; track row; let last = $last) {
+          {{ row.controls.label.value }}{{ last ? '' : ', ' }}
+        } @empty {
+          none
+        }
+      </dd>
     </dl>
 
     @if (saving()) {

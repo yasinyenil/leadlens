@@ -307,6 +307,24 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
 - *Decisions:* no separate LLM call per posting. The search results carry only name and title, which the keyword list
   covers; the model's view comes from the Impressum it already reads.
 **S2-03 — Taxonomy + categorization + WZ** · deps: S0-07, S1-02 — propose/edit taxonomy in the wizard, classify job, review queue for unclassified. Ships `wz2008-divisions.json` (88 divisions, code + German + English label, from the Destatis WZ 2008 classification)
+- [x] `wz2008-divisions.json`: 88 divisions (01–99), official German short titles and the NACE Rev. 2 English labels
+- [x] Taxonomy: `POST /campaigns/taxonomy:propose` (`propose-taxonomy@v1`, 5–10 categories, codes normalized to
+  UPPER_SNAKE_CASE, UNCLASSIFIED reserved) and `GET/PUT /campaigns/{id}/taxonomy`. Saving keeps the id of a code that
+  stays, so organizations already sorted into it stay sorted
+- [x] Wizard: an optional **Categories** step — suggest, edit label and description, add, remove
+- [x] Classification (`classify@v1`): codes only from the campaign's list, at most 2, confidence clamped, < 0.5 →
+  UNCLASSIFIED; WZ only from the 88 divisions. Orchestrated in `organization` after `OrganizationUpserted`; the
+  categories come through the new `campaign.CampaignTaxonomies` API (ADR-0012)
+- [x] Review: `GET /review/unclassified` and `PUT /organizations/{id}/categories` (MANUAL); Review page with a
+  campaign selector and category picker. Leads table shows the best category; profile shows WZ and categories
+- [x] Tests: `WzDivisionsTest`, `TaxonomyProposerTest`, `OrganizationClassifierTest` (unit); `ClassificationIT` (8),
+  `TaxonomyApiIT` (6); 2 wizard, 4 review and 1 profile frontend tests
+- *Decisions:* only campaigns with a taxonomy are classified, so a campaign without one costs no LLM call per company.
+  The WZ division comes with the first classification.
+- *Decisions:* a company is classified again only when what the model sees changes (hash of name, description, newest
+  job titles and the categories). The Impressum's description therefore improves a guess made from a bare OSM name,
+  but an unchanged re-sighting costs nothing.
+- *Decisions:* the proposal endpoint is not per campaign, like keyword expansion (S1-11).
 **S2-04 — Embeddings + semantic search** · deps: S0-07 — EmbeddingJob, HNSW index, `similarTo` and semantic `q` in the leads API, "similar companies" in the profile
 **S2-05 — Entity resolution complete** · deps: S1-05, S2-04 — rules 3–5, merge operation, review UI; duplicate-rate test on a fixture set
 **S2-06 — Scoring** · deps: S2-01, S2-03 — per doc 09 §7, breakdown tooltip, nightly rescoring

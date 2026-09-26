@@ -12,10 +12,12 @@ import { OrganizationLocation } from './organization-location';
 import { OrganizationPerson } from './organization-person';
 import { FieldProvenance } from './field-provenance';
 import { OrganizationContact } from './organization-contact';
+import { OrganizationCategory } from './organization-category';
 
 
 export interface OrganizationProfile { 
     aliases?: Array<string>;
+    categories?: Array<OrganizationCategory>;
     contacts?: Array<OrganizationContact>;
     createdAt?: string;
     description?: string;
@@ -32,5 +34,7 @@ export interface OrganizationProfile {
     signals?: Array<OrganizationSignal>;
     staffingAgency?: boolean;
     vatId?: string;
+    wzCode?: string;
+    wzLabel?: string;
 }
 

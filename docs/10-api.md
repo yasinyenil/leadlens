@@ -11,7 +11,7 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | GET/PATCH/DELETE | `/campaigns/{id}` | Read / update / archive |
 | POST | `/campaigns/keywords:expand` | LLM keyword + OSM tag suggestions for `{seeds}`. Not per campaign and nothing stored: the wizard asks before the campaign exists (S1-11). 503 when the LLM is unreachable |
 | PUT | `/campaigns/{id}/keywords` | Save approved keywords |
-| POST | `/campaigns/{id}/taxonomy:propose` · PUT `/campaigns/{id}/taxonomy` | Taxonomy |
+| POST | `/campaigns/taxonomy:propose` · GET/PUT `/campaigns/{id}/taxonomy` | Taxonomy. The proposal takes `{name, description, seeds}` and is not per campaign: the wizard asks before the campaign exists (S2-03). 503 when the LLM is unreachable |
 | POST | `/campaigns/{id}/runs` | Trigger a run now (returns runId) |
 | GET | `/campaigns/{id}/runs` · `/runs/{runId}` | Run history, stats |
 | GET | `/campaigns/{id}/leads` | Leads: filters `status, minScore, category, q (full text), near=lat,lon&radiusKm, similarTo={orgId}, hasSignal` sort `score|firstSeen` |
@@ -24,7 +24,7 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | PATCH | `/organizations/{id}` | Manual corrections (source MANUAL) |
 | POST | `/organizations` | Manual create |
 | GET | `/review/merge-candidates` · POST `/review/merge-candidates/{id}:merge|:reject` | ER review queue |
-| GET | `/review/unclassified` | Categorization review |
+| GET | `/review/unclassified?campaignId=` · PUT `/organizations/{id}/categories` | Categorization review; the PUT (`{campaignId, codes}`) is a manual decision the model never overwrites |
 | POST | `/imports/csv` (multipart) · GET `/imports/{id}` | CSV import with column mapping |
 | GET/POST/DELETE | `/compliance/suppressions` | Suppression list |
 | POST | `/compliance/subject-requests` | `{type: EXPORT|DELETE, name, organizationId?, email?}` → export JSON or delete |

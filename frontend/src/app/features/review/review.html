@@ -1,0 +1,69 @@
+<h1>Review</h1>
+
+<mat-form-field class="review-campaign">
+  <mat-label>Campaign</mat-label>
+  <mat-select [value]="campaignId()" (valueChange)="selectCampaign($event)">
+    @for (campaign of campaigns(); track campaign.id) {
+      <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
+    }
+  </mat-select>
+</mat-form-field>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the review queue" />
+}
+@if (error(); as message) {
+  <p class="review-error" role="alert">{{ message }}</p>
+}
+@if (notice(); as message) {
+  <p role="status">{{ message }}</p>
+}
+
+<h2>Not categorized</h2>
+@if (!loading() && categories().length === 0) {
+  <p>This campaign has no categories, so nothing is sorted. Add them when you create a campaign.</p>
+} @else if (!loading() && queue().length === 0) {
+  <p>Nothing to review: every company of this campaign fits a category.</p>
+}
+
+@for (organization of queue(); track organization.organizationId) {
+  <mat-card class="review-item">
+    <mat-card-header>
+      <mat-card-title>
+        <a [routerLink]="['/organizations', organization.organizationId]">{{
+          organization.name
+        }}</a>
+      </mat-card-title>
+      @if (organization.city) {
+        <mat-card-subtitle>{{ organization.city }}</mat-card-subtitle>
+      }
+    </mat-card-header>
+    <mat-card-content>
+      @if (organization.description) {
+        <p>{{ organization.description }}</p>
+      }
+      <div class="review-assign">
+        <mat-form-field>
+          <mat-label>Categories for {{ organization.name }}</mat-label>
+          <mat-select
+            multiple
+            [value]="picked()[organization.organizationId!] ?? []"
+            (valueChange)="pick(organization.organizationId!, $event)"
+          >
+            @for (category of categories(); track category.code) {
+              <mat-option [value]="category.code">{{ category.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button
+          matButton="filled"
+          type="button"
+          [disabled]="!(picked()[organization.organizationId!] ?? []).length"
+          (click)="assign(organization)"
+        >
+          Assign
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+}

@@ -14,7 +14,7 @@ final class LeadDtos {
      * One row of the leads table (docs/11).
      *
      * @param score 0 until the scoring of S2-06 exists; the UI shows it as "not scored yet"
-     * @param category null until the taxonomy of S2-03 exists
+     * @param category the best of the campaign's categories (S2-03); null when unclassified or not classified yet
      */
     @Schema(name = "LeadListItem")
     record LeadListItem(

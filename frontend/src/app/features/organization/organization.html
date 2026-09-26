@@ -116,6 +116,27 @@
     </mat-card>
 
     <mat-card>
+      <mat-card-header><mat-card-title>Categories</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @if (organization.wzCode) {
+          <p>
+            WZ {{ organization.wzCode }} · {{ organization.wzLabel }}
+            <app-provenance-icon [entry]="source('wz_code')" />
+          </p>
+        }
+        @if (organization.categories?.length) {
+          <mat-chip-set aria-label="Categories">
+            @for (category of organization.categories; track $index) {
+              <mat-chip>{{ category.label }}</mat-chip>
+            }
+          </mat-chip-set>
+        } @else if (!organization.wzCode) {
+          <p>Not categorized yet.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
       <mat-card-header><mat-card-title>Signals</mat-card-title></mat-card-header>
       <mat-card-content>
         @for (signal of organization.signals; track $index) {

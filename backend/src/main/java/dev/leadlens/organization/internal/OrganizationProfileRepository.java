@@ -1,5 +1,8 @@
 package dev.leadlens.organization.internal;
 
+import dev.leadlens.campaign.CampaignTaxonomies;
+import dev.leadlens.extraction.WzDivisions;
+import dev.leadlens.organization.internal.OrganizationDtos.CategoryView;
 import dev.leadlens.organization.internal.OrganizationDtos.ContactView;
 import dev.leadlens.organization.internal.OrganizationDtos.LocationView;
 import dev.leadlens.organization.internal.OrganizationDtos.OrganizationProfile;
@@ -23,15 +26,22 @@ import org.springframework.stereotype.Repository;
 class OrganizationProfileRepository {
 
     private final JdbcClient jdbc;
+    private final ClassificationRepository classifications;
+    private final CampaignTaxonomies taxonomies;
+    private final WzDivisions wz;
 
-    OrganizationProfileRepository(JdbcClient jdbc) {
+    OrganizationProfileRepository(
+            JdbcClient jdbc, ClassificationRepository classifications, CampaignTaxonomies taxonomies, WzDivisions wz) {
         this.jdbc = jdbc;
+        this.classifications = classifications;
+        this.taxonomies = taxonomies;
+        this.wz = wz;
     }
 
     Optional<OrganizationProfile> find(UUID id) {
         return jdbc.sql("""
                         select id, name, legal_form, register_court, register_number, vat_id, domain,
-                               description, employee_range, is_staffing_agency, created_at
+                               description, employee_range, is_staffing_agency, wz_code, created_at
                           from organization
                          where id = :id and merged_into is null
                         """)
@@ -47,6 +57,11 @@ class OrganizationProfileRepository {
                         rs.getString("description"),
                         rs.getString("employee_range"),
                         rs.getBoolean("is_staffing_agency"),
+                        rs.getString("wz_code"),
+                        wz.find(rs.getString("wz_code"))
+                                .map(WzDivisions.Division::german)
+                                .orElse(null),
+                        categories(id),
                         rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                         locations(id),
                         contacts(id),
@@ -55,6 +70,26 @@ class OrganizationProfileRepository {
                         signals(id),
                         provenance(id)))
                 .optional();
+    }
+
+    /** Labels come from the campaigns that own the categories; this module only knows the assignment. */
+    private List<CategoryView> categories(UUID id) {
+        List<ClassificationRepository.Assignment> assignments = classifications.assignmentsOf(id);
+        java.util.Map<UUID, CampaignTaxonomies.Category> byId =
+                taxonomies
+                        .byIds(assignments.stream()
+                                .map(ClassificationRepository.Assignment::categoryId)
+                                .toList())
+                        .stream()
+                        .collect(java.util.stream.Collectors.toMap(CampaignTaxonomies.Category::id, c -> c));
+        return assignments.stream()
+                .filter(assignment -> byId.containsKey(assignment.categoryId()))
+                .map(assignment -> {
+                    CampaignTaxonomies.Category category = byId.get(assignment.categoryId());
+                    return new CategoryView(
+                            category.campaignId(), category.code(), category.label(), assignment.confidence());
+                })
+                .toList();
     }
 
     /** Newest first. A busy employer can have hundreds of postings; the profile shows the recent ones. */

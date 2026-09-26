@@ -1,0 +1,446 @@
+{
+  "version": "WZ 2008",
+  "source": "Destatis, Klassifikation der Wirtschaftszweige, Ausgabe 2008 (WZ 2008), Abteilungen (2-digit divisions); English labels from NACE Rev. 2, which WZ 2008 follows at this level. Used to categorise organisations (docs/09 §4).",
+  "divisions": [
+    {
+      "code": "01",
+      "de": "Landwirtschaft, Jagd und damit verbundene Tätigkeiten",
+      "en": "Crop and animal production, hunting and related service activities"
+    },
+    {
+      "code": "02",
+      "de": "Forstwirtschaft und Holzeinschlag",
+      "en": "Forestry and logging"
+    },
+    {
+      "code": "03",
+      "de": "Fischerei und Aquakultur",
+      "en": "Fishing and aquaculture"
+    },
+    {
+      "code": "05",
+      "de": "Kohlenbergbau",
+      "en": "Mining of coal and lignite"
+    },
+    {
+      "code": "06",
+      "de": "Gewinnung von Erdöl und Erdgas",
+      "en": "Extraction of crude petroleum and natural gas"
+    },
+    {
+      "code": "07",
+      "de": "Erzbergbau",
+      "en": "Mining of metal ores"
+    },
+    {
+      "code": "08",
+      "de": "Gewinnung von Steinen und Erden, sonstiger Bergbau",
+      "en": "Other mining and quarrying"
+    },
+    {
+      "code": "09",
+      "de": "Erbringung von Dienstleistungen für den Bergbau und für die Gewinnung von Steinen und Erden",
+      "en": "Mining support service activities"
+    },
+    {
+      "code": "10",
+      "de": "Herstellung von Nahrungs- und Futtermitteln",
+      "en": "Manufacture of food products"
+    },
+    {
+      "code": "11",
+      "de": "Getränkeherstellung",
+      "en": "Manufacture of beverages"
+    },
+    {
+      "code": "12",
+      "de": "Tabakverarbeitung",
+      "en": "Manufacture of tobacco products"
+    },
+    {
+      "code": "13",
+      "de": "Herstellung von Textilien",
+      "en": "Manufacture of textiles"
+    },
+    {
+      "code": "14",
+      "de": "Herstellung von Bekleidung",
+      "en": "Manufacture of wearing apparel"
+    },
+    {
+      "code": "15",
+      "de": "Herstellung von Leder, Lederwaren und Schuhen",
+      "en": "Manufacture of leather and related products"
+    },
+    {
+      "code": "16",
+      "de": "Herstellung von Holz-, Flecht-, Korb- und Korkwaren (ohne Möbel)",
+      "en": "Manufacture of wood and of products of wood and cork, except furniture"
+    },
+    {
+      "code": "17",
+      "de": "Herstellung von Papier, Pappe und Waren daraus",
+      "en": "Manufacture of paper and paper products"
+    },
+    {
+      "code": "18",
+      "de": "Herstellung von Druckerzeugnissen; Vervielfältigung von bespielten Ton-, Bild- und Datenträgern",
+      "en": "Printing and reproduction of recorded media"
+    },
+    {
+      "code": "19",
+      "de": "Kokerei und Mineralölverarbeitung",
+      "en": "Manufacture of coke and refined petroleum products"
+    },
+    {
+      "code": "20",
+      "de": "Herstellung von chemischen Erzeugnissen",
+      "en": "Manufacture of chemicals and chemical products"
+    },
+    {
+      "code": "21",
+      "de": "Herstellung von pharmazeutischen Erzeugnissen",
+      "en": "Manufacture of basic pharmaceutical products and pharmaceutical preparations"
+    },
+    {
+      "code": "22",
+      "de": "Herstellung von Gummi- und Kunststoffwaren",
+      "en": "Manufacture of rubber and plastic products"
+    },
+    {
+      "code": "23",
+      "de": "Herstellung von Glas und Glaswaren, Keramik, Verarbeitung von Steinen und Erden",
+      "en": "Manufacture of other non-metallic mineral products"
+    },
+    {
+      "code": "24",
+      "de": "Metallerzeugung und -bearbeitung",
+      "en": "Manufacture of basic metals"
+    },
+    {
+      "code": "25",
+      "de": "Herstellung von Metallerzeugnissen",
+      "en": "Manufacture of fabricated metal products, except machinery and equipment"
+    },
+    {
+      "code": "26",
+      "de": "Herstellung von Datenverarbeitungsgeräten, elektronischen und optischen Erzeugnissen",
+      "en": "Manufacture of computer, electronic and optical products"
+    },
+    {
+      "code": "27",
+      "de": "Herstellung von elektrischen Ausrüstungen",
+      "en": "Manufacture of electrical equipment"
+    },
+    {
+      "code": "28",
+      "de": "Maschinenbau",
+      "en": "Manufacture of machinery and equipment n.e.c."
+    },
+    {
+      "code": "29",
+      "de": "Herstellung von Kraftwagen und Kraftwagenteilen",
+      "en": "Manufacture of motor vehicles, trailers and semi-trailers"
+    },
+    {
+      "code": "30",
+      "de": "Sonstiger Fahrzeugbau",
+      "en": "Manufacture of other transport equipment"
+    },
+    {
+      "code": "31",
+      "de": "Herstellung von Möbeln",
+      "en": "Manufacture of furniture"
+    },
+    {
+      "code": "32",
+      "de": "Herstellung von sonstigen Waren",
+      "en": "Other manufacturing"
+    },
+    {
+      "code": "33",
+      "de": "Reparatur und Installation von Maschinen und Ausrüstungen",
+      "en": "Repair and installation of machinery and equipment"
+    },
+    {
+      "code": "35",
+      "de": "Energieversorgung",
+      "en": "Electricity, gas, steam and air conditioning supply"
+    },
+    {
+      "code": "36",
+      "de": "Wasserversorgung",
+      "en": "Water collection, treatment and supply"
+    },
+    {
+      "code": "37",
+      "de": "Abwasserentsorgung",
+      "en": "Sewerage"
+    },
+    {
+      "code": "38",
+      "de": "Sammlung, Behandlung und Beseitigung von Abfällen; Rückgewinnung",
+      "en": "Waste collection, treatment and disposal activities; materials recovery"
+    },
+    {
+      "code": "39",
+      "de": "Beseitigung von Umweltverschmutzungen und sonstige Entsorgung",
+      "en": "Remediation activities and other waste management services"
+    },
+    {
+      "code": "41",
+      "de": "Hochbau",
+      "en": "Construction of buildings"
+    },
+    {
+      "code": "42",
+      "de": "Tiefbau",
+      "en": "Civil engineering"
+    },
+    {
+      "code": "43",
+      "de": "Vorbereitende Baustellenarbeiten, Bauinstallation und sonstiges Ausbaugewerbe",
+      "en": "Specialised construction activities"
+    },
+    {
+      "code": "45",
+      "de": "Handel mit Kraftfahrzeugen; Instandhaltung und Reparatur von Kraftfahrzeugen",
+      "en": "Wholesale and retail trade and repair of motor vehicles and motorcycles"
+    },
+    {
+      "code": "46",
+      "de": "Großhandel (ohne Handel mit Kraftfahrzeugen)",
+      "en": "Wholesale trade, except of motor vehicles and motorcycles"
+    },
+    {
+      "code": "47",
+      "de": "Einzelhandel (ohne Handel mit Kraftfahrzeugen)",
+      "en": "Retail trade, except of motor vehicles and motorcycles"
+    },
+    {
+      "code": "49",
+      "de": "Landverkehr und Transport in Rohrfernleitungen",
+      "en": "Land transport and transport via pipelines"
+    },
+    {
+      "code": "50",
+      "de": "Schifffahrt",
+      "en": "Water transport"
+    },
+    {
+      "code": "51",
+      "de": "Luftfahrt",
+      "en": "Air transport"
+    },
+    {
+      "code": "52",
+      "de": "Lagerei sowie Erbringung von sonstigen Dienstleistungen für den Verkehr",
+      "en": "Warehousing and support activities for transportation"
+    },
+    {
+      "code": "53",
+      "de": "Post-, Kurier- und Expressdienste",
+      "en": "Postal and courier activities"
+    },
+    {
+      "code": "55",
+      "de": "Beherbergung",
+      "en": "Accommodation"
+    },
+    {
+      "code": "56",
+      "de": "Gastronomie",
+      "en": "Food and beverage service activities"
+    },
+    {
+      "code": "58",
+      "de": "Verlagswesen",
+      "en": "Publishing activities"
+    },
+    {
+      "code": "59",
+      "de": "Herstellung, Verleih und Vertrieb von Filmen und Fernsehprogrammen; Kinos; Tonstudios und Verlegen von Musik",
+      "en": "Motion picture, video and television programme production, sound recording and music publishing activities"
+    },
+    {
+      "code": "60",
+      "de": "Rundfunkveranstalter",
+      "en": "Programming and broadcasting activities"
+    },
+    {
+      "code": "61",
+      "de": "Telekommunikation",
+      "en": "Telecommunications"
+    },
+    {
+      "code": "62",
+      "de": "Erbringung von Dienstleistungen der Informationstechnologie",
+      "en": "Computer programming, consultancy and related activities"
+    },
+    {
+      "code": "63",
+      "de": "Informationsdienstleistungen",
+      "en": "Information service activities"
+    },
+    {
+      "code": "64",
+      "de": "Erbringung von Finanzdienstleistungen",
+      "en": "Financial service activities, except insurance and pension funding"
+    },
+    {
+      "code": "65",
+      "de": "Versicherungen, Rückversicherungen und Pensionskassen (ohne Sozialversicherung)",
+      "en": "Insurance, reinsurance and pension funding, except compulsory social security"
+    },
+    {
+      "code": "66",
+      "de": "Mit Finanz- und Versicherungsdienstleistungen verbundene Tätigkeiten",
+      "en": "Activities auxiliary to financial services and insurance activities"
+    },
+    {
+      "code": "68",
+      "de": "Grundstücks- und Wohnungswesen",
+      "en": "Real estate activities"
+    },
+    {
+      "code": "69",
+      "de": "Rechts- und Steuerberatung, Wirtschaftsprüfung",
+      "en": "Legal and accounting activities"
+    },
+    {
+      "code": "70",
+      "de": "Verwaltung und Führung von Unternehmen und Betrieben; Unternehmensberatung",
+      "en": "Activities of head offices; management consultancy activities"
+    },
+    {
+      "code": "71",
+      "de": "Architektur- und Ingenieurbüros; technische, physikalische und chemische Untersuchung",
+      "en": "Architectural and engineering activities; technical testing and analysis"
+    },
+    {
+      "code": "72",
+      "de": "Forschung und Entwicklung",
+      "en": "Scientific research and development"
+    },
+    {
+      "code": "73",
+      "de": "Werbung und Marktforschung",
+      "en": "Advertising and market research"
+    },
+    {
+      "code": "74",
+      "de": "Sonstige freiberufliche, wissenschaftliche und technische Tätigkeiten",
+      "en": "Other professional, scientific and technical activities"
+    },
+    {
+      "code": "75",
+      "de": "Veterinärwesen",
+      "en": "Veterinary activities"
+    },
+    {
+      "code": "77",
+      "de": "Vermietung von beweglichen Sachen",
+      "en": "Rental and leasing activities"
+    },
+    {
+      "code": "78",
+      "de": "Vermittlung und Überlassung von Arbeitskräften",
+      "en": "Employment activities"
+    },
+    {
+      "code": "79",
+      "de": "Reisebüros, Reiseveranstalter und Erbringung sonstiger Reservierungsdienstleistungen",
+      "en": "Travel agency, tour operator reservation service and related activities"
+    },
+    {
+      "code": "80",
+      "de": "Wach- und Sicherheitsdienste sowie Detekteien",
+      "en": "Security and investigation activities"
+    },
+    {
+      "code": "81",
+      "de": "Gebäudebetreuung; Garten- und Landschaftsbau",
+      "en": "Services to buildings and landscape activities"
+    },
+    {
+      "code": "82",
+      "de": "Erbringung von wirtschaftlichen Dienstleistungen für Unternehmen und Privatpersonen a. n. g.",
+      "en": "Office administrative, office support and other business support activities"
+    },
+    {
+      "code": "84",
+      "de": "Öffentliche Verwaltung, Verteidigung; Sozialversicherung",
+      "en": "Public administration and defence; compulsory social security"
+    },
+    {
+      "code": "85",
+      "de": "Erziehung und Unterricht",
+      "en": "Education"
+    },
+    {
+      "code": "86",
+      "de": "Gesundheitswesen",
+      "en": "Human health activities"
+    },
+    {
+      "code": "87",
+      "de": "Heime (ohne Erholungs- und Ferienheime)",
+      "en": "Residential care activities"
+    },
+    {
+      "code": "88",
+      "de": "Sozialwesen (ohne Heime)",
+      "en": "Social work activities without accommodation"
+    },
+    {
+      "code": "90",
+      "de": "Kreative, künstlerische und unterhaltende Tätigkeiten",
+      "en": "Creative, arts and entertainment activities"
+    },
+    {
+      "code": "91",
+      "de": "Bibliotheken, Archive, Museen, botanische und zoologische Gärten",
+      "en": "Libraries, archives, museums and other cultural activities"
+    },
+    {
+      "code": "92",
+      "de": "Spiel-, Wett- und Lotteriewesen",
+      "en": "Gambling and betting activities"
+    },
+    {
+      "code": "93",
+      "de": "Erbringung von Dienstleistungen des Sports, der Unterhaltung und der Erholung",
+      "en": "Sports activities and amusement and recreation activities"
+    },
+    {
+      "code": "94",
+      "de": "Interessenvertretungen sowie kirchliche und sonstige religiöse Vereinigungen (ohne Sozialwesen und Sport)",
+      "en": "Activities of membership organisations"
+    },
+    {
+      "code": "95",
+      "de": "Reparatur von Datenverarbeitungsgeräten und Gebrauchsgütern",
+      "en": "Repair of computers and personal and household goods"
+    },
+    {
+      "code": "96",
+      "de": "Erbringung von sonstigen überwiegend persönlichen Dienstleistungen",
+      "en": "Other personal service activities"
+    },
+    {
+      "code": "97",
+      "de": "Private Haushalte mit Hauspersonal",
+      "en": "Activities of households as employers of domestic personnel"
+    },
+    {
+      "code": "98",
+      "de": "Herstellung von Waren und Erbringung von Dienstleistungen durch private Haushalte für den Eigenbedarf ohne ausgeprägten Schwerpunkt",
+      "en": "Undifferentiated goods- and services-producing activities of private households for own use"
+    },
+    {
+      "code": "99",
+      "de": "Exterritoriale Organisationen und Körperschaften",
+      "en": "Activities of extraterritorial organisations and bodies"
+    }
+  ]
+}

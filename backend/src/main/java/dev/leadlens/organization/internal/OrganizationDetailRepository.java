@@ -143,7 +143,7 @@ class OrganizationDetailRepository {
     void recordProvenance(
             UUID organizationId,
             String field,
-            UUID rawDocumentId,
+            @Nullable UUID rawDocumentId,
             String method,
             double confidence,
             @Nullable String evidence) {

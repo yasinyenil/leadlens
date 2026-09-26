@@ -26,6 +26,12 @@ public interface OrganizationSearch {
     List<MapPoint> points(List<UUID> ids);
 
     /**
+     * The best category label per organization within one campaign (S2-03), for the category column of the leads
+     * table. Organizations without a category are left out.
+     */
+    java.util.Map<UUID, String> categoryLabels(UUID campaignId, List<UUID> ids);
+
+    /**
      * @param text full-text search over name and description (docs/10 {@code q})
      * @param city matched against the city of any of the locations
      */
