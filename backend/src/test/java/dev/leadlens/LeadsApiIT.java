@@ -110,7 +110,11 @@ class LeadsApiIT {
         MvcTestResult result = leads("");
 
         assertThat(result).bodyJson().extractingPath("$.items[0].score").isEqualTo(0);
-        assertThat(result).bodyJson().extractingPath("$.items[0].scoreBreakdown").asArray().isEmpty();
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].scoreBreakdown")
+                .asArray()
+                .isEmpty();
         assertThat(result).bodyJson().extractingPath("$.items[0].status").isEqualTo("NEW");
     }
 
