@@ -23,6 +23,7 @@ export namespace SourceOutcome {
         Website: 'WEBSITE',
         Csv: 'CSV',
         Places: 'PLACES',
+        Wikidata: 'WIKIDATA',
     } as const;
     export type SourceEnum = typeof SourceEnum[keyof typeof SourceEnum];
 }

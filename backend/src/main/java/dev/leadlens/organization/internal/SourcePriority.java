@@ -5,8 +5,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The conflict rule of docs/09 §5, for the sources that exist today: WEBSITE (Impressum) &gt; PLACES &gt; OSM &gt;
- * JOBSUCHE &gt; CSV. MANUAL sits above all of them and joins the list with S3-01, which is what creates it.
+ * The conflict rule of docs/09 §5, for the sources that exist today: WEBSITE (Impressum) &gt; PLACES &gt; WIKIDATA &gt;
+ * OSM &gt; JOBSUCHE &gt; CSV. Wikidata's name is curated, but it is the common name, not the registered one (S3-09). MANUAL sits above all of them and joins the list with S3-01, which is what creates it.
  *
  * <p>The rule earns its keep on the company name: OSM carries the name on the sign at the gate, the Impressum
  * carries the registered name. For a B2B lead list the registered one is the useful one, and the other becomes an
@@ -14,8 +14,13 @@ import org.jspecify.annotations.Nullable;
  */
 final class SourcePriority {
 
-    private static final List<SourceType> HIGHEST_FIRST =
-            List.of(SourceType.WEBSITE, SourceType.PLACES, SourceType.OSM, SourceType.JOBSUCHE, SourceType.CSV);
+    private static final List<SourceType> HIGHEST_FIRST = List.of(
+            SourceType.WEBSITE,
+            SourceType.PLACES,
+            SourceType.WIKIDATA,
+            SourceType.OSM,
+            SourceType.JOBSUCHE,
+            SourceType.CSV);
 
     private SourcePriority() {}
 

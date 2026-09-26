@@ -10,6 +10,7 @@ import dev.leadlens.extraction.JobPosting;
 import dev.leadlens.extraction.JobPostingMapper;
 import dev.leadlens.extraction.OrganizationCandidate;
 import dev.leadlens.extraction.OsmElementMapper;
+import dev.leadlens.extraction.WikidataEntityMapper;
 import java.time.Clock;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -36,6 +37,7 @@ class RawDocumentListener {
     private final ImpressumExtractor impressum;
     private final JobPostingMapper jobPostings;
     private final CsvRowMapper csvRows;
+    private final WikidataEntityMapper wikidata;
     private final OrganizationService organizations;
     private final Clock clock = Clock.systemUTC();
 
@@ -45,12 +47,14 @@ class RawDocumentListener {
             ImpressumExtractor impressum,
             JobPostingMapper jobPostings,
             CsvRowMapper csvRows,
+            WikidataEntityMapper wikidata,
             OrganizationService organizations) {
         this.documents = documents;
         this.osm = osm;
         this.impressum = impressum;
         this.jobPostings = jobPostings;
         this.csvRows = csvRows;
+        this.wikidata = wikidata;
         this.organizations = organizations;
     }
 
@@ -68,6 +72,7 @@ class RawDocumentListener {
             case WEBSITE -> fromWebsite(event, document);
             case JOBSUCHE -> fromJobPosting(event, document);
             case CSV -> fromCsv(event, document);
+            case WIKIDATA -> fromWikidata(event, document);
             default -> log.debug("No extractor for source {} yet", event.source());
         }
     }
@@ -85,6 +90,12 @@ class RawDocumentListener {
     private void fromCsv(RawDocumentStored event, RawDocuments.StoredDocument document) {
         csvRows.map(event.documentId(), document.content())
                 .ifPresent(candidate -> organizations.upsert(candidate, event.campaignId(), SourceType.CSV));
+    }
+
+    /** A company item (S3-09): structured like OSM, so mapped without the LLM; its website is then crawled as usual. */
+    private void fromWikidata(RawDocumentStored event, RawDocuments.StoredDocument document) {
+        wikidata.map(event.documentId(), document.content())
+                .ifPresent(candidate -> organizations.upsert(candidate, event.campaignId(), SourceType.WIKIDATA));
     }
 
     private void fromJobPosting(RawDocumentStored event, RawDocuments.StoredDocument document) {

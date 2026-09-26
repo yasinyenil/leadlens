@@ -54,6 +54,7 @@ leadlens:
       "[rest.arbeitsagentur.de]": 1s
       "[nominatim.openstreetmap.org]": 1s
       "[overpass-api.de]": 10s
+      "[query.wikidata.org]": 2s    # Wikidata Query Service: one query at a time (S3-09)
     max-retries: 3
     max-retry-after: 60s
     max-crawl-delay: 30s          # a robots.txt Crawl-delay is honoured up to here, then capped
@@ -64,6 +65,7 @@ leadlens:
       - overpass-api.de             # OSMF Overpass: 1 query at a time, ≥ 10 s apart, ≤ 50 queries/day
       - nominatim.openstreetmap.org # OSMF Nominatim usage policy: 1 req/s, cache results
       - rest.arbeitsagentur.de      # Bundesagentur für Arbeit Jobsuche API: documented key, 1 req/s
+      - query.wikidata.org          # Wikimedia Query Service: User-Agent policy, one query at a time, 60 s limit
   geocoding:
     # Nominatim (S2-09, docs/08 row 6). 1 request/s via leadlens.http.host-delay, every answer cached in geocode_cache.
     endpoint: https://nominatim.openstreetmap.org

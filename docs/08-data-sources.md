@@ -76,6 +76,27 @@ Header `X-API-Key: jobboerse-jobsuche`. Relevant fields: `refnr`, `titel`, `arbe
   removed automatically; the posting stays in `raw_document`.
 - The API is unofficial but publicly documented. If it changes, the connector fails gracefully (`source_run.status=FAILED`) and the other sources continue.
 
+## 7. Wikidata details (S3-09)
+- Endpoint `https://query.wikidata.org/sparql`, one GET per run with `Accept: application/sparql-results+json`. The
+  Query Service is a documented API (`leadlens.http.api-hosts`, ADR-0014): the Wikimedia User-Agent policy (the
+  identifying `LeadLensBot` UA with contact address), one query at a time (`host-delay` 2 s) and its 60 s query limit
+  apply instead of robots.txt. Data is CC0; exports still name it ("Wikidata (CC0)").
+- The query (`WikidataQueryBuilder`) starts from the region, because every business in Wikidata is too many for 60 s:
+  places inside the Bundesland (`?state wdt:P300 "DE-NW"`, `?hq wdt:P131+ ?state`) or around the centre
+  (`wikibase:around` on the places' P625), then companies with that headquarters (P159) and an industry (P452), not
+  dissolved (P576). A company matches when the German or English label of an industry, or its own name, contains a
+  search term (case-insensitive; at most `leadlens.wikidata.max-terms` terms, default 10). At most
+  `max-results` (500) companies.
+- Per company: German name (English as fallback), official website (P856), employees (P1128, the largest value), the
+  headquarters' name as city, postal code (P281), street address (P6375), coordinates (P625, only the company's own:
+  a headquarters city's centre would put the pin in the wrong place), legal form (P1454, abbreviated to GmbH, AG, KG,
+  …), industries. One raw document per item, `external_id` = the Q-id, `url` = its Wikidata page.
+- `WikidataEntityMapper` turns a row into a candidate without the LLM: employees become the schema's size bands,
+  industries the description ("Industry: Logistik, Lagerhaltung"), and the item id the evidence of every field. A
+  website then goes to the crawler like any other, so the Impressum adds the registered name and the register entry.
+- Source priority (docs/09 §5): WEBSITE > PLACES > WIKIDATA > OSM > JOBSUCHE > CSV. Wikidata's name is curated but is
+  the common name ("Rheinlager Logistik"), so the Impressum's registered name still wins.
+
 ## Attribution in the UI
 The footer and exports show: "Contains data © OpenStreetMap contributors (ODbL) · Job data: Bundesagentur für Arbeit".
 

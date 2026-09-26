@@ -97,7 +97,7 @@ A merge keeps the older ID, points `merged_into` of the other record to it, move
 people, aliases, signals, provenance, categories, classifications) over, and adds the losing name as an alias
 (source `MERGE`). Leads follow in `lead` (`OrganizationsMerged`): one lead per campaign stays, with both histories and
 the earlier first sighting. Old links to the merged ID resolve to the survivor.
-Field conflicts are resolved by source priority: MANUAL > WEBSITE(Impressum) > PLACES > OSM > JOBSUCHE > CSV. Within the same source the newer observation wins.
+Field conflicts are resolved by source priority: MANUAL > WEBSITE(Impressum) > PLACES > WIKIDATA > OSM > JOBSUCHE > CSV. Within the same source the newer observation wins.
 Today that applies to the name, on a sighting and on a merge alike; every other field is only filled while empty,
 because overwriting a legal field is a correction for a person (manual corrections, S3-01).
 

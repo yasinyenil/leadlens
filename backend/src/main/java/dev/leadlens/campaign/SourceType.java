@@ -6,5 +6,7 @@ public enum SourceType {
     JOBSUCHE,
     WEBSITE,
     CSV,
-    PLACES
+    PLACES,
+    /** Wikidata SPARQL (S3-09): larger companies with industry, website, headquarters; CC0. */
+    WIKIDATA
 }

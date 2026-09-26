@@ -66,7 +66,8 @@ class LeadExportService {
             "JOBSUCHE", "Bundesagentur für Arbeit",
             "WEBSITE", "Company website",
             "CSV", "CSV import",
-            "PLACES", "Google Places");
+            "PLACES", "Google Places",
+            "WIKIDATA", "Wikidata (CC0)");
 
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(ZoneId.of("Europe/Berlin"));
