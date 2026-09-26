@@ -388,6 +388,21 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   tile that dropped it at the next status change would shrink as the sales work succeeds. Days are counted in
   Europe/Berlin; the average score ignores leads not scored yet rather than counting them as 0.
 **S2-08 — Scheduling** · deps: S1-01 — per-campaign cron as JobRunr recurring job; run history UI
+- [x] `CampaignScheduler`: one JobRunr recurring job `campaign-run-<id>` per scheduled ACTIVE campaign, in Europe/Berlin;
+  updated after the campaign's transaction commits (create, PATCH, archive), removed when paused/archived/cleared,
+  and re-synchronised from the table at every start
+- [x] `ScheduledCampaignRunJob` starts the same run as "Run now" with `triggered_by = schedule`; a run that cannot
+  start (still running, no approved keyword, not ACTIVE) is logged and skipped, never retried
+- [x] Cron validated with JobRunr's own parser (5 fields, or 6 with seconds), at most hourly; `nextRunAt` on the
+  campaign view
+- [x] UI: schedule choice in the wizard's review step (presets + custom cron), a "Schedule" column with the next run,
+  a schedule dialog and a run history dialog (started by, duration, status, stored/fetched and error per source)
+- [x] Tests: `CampaignSchedulesTest` (13, incl. the October clock change), `CampaignScheduleIT` (7), campaigns page (4),
+  wizard (2) and preset (2) tests; `CampaignApiIT`, `CampaignRunApiIT` re-run green
+- *Decisions:* at most one run an hour per campaign. A run queries a whole region at Overpass and the Jobsuche API;
+  more often buys nothing (a region does not change by the minute) and spends their fair-use budget (docs/08).
+- *Decisions:* German time rather than UTC, so "02:00" stays 02:00 across summer time. The old Spring-cron check
+  (six fields only) was replaced by JobRunr's parser, because JobRunr is what runs it; six-field values stay valid.
 **S2-09 — Geocoding** · deps: S1-03 — Nominatim at 1 rps, only for locations without geom
 **S2-10 — CSV import** · deps: S1-05 — upload, column mapping UI, source label, runs through the same pipeline
 **Release v0.2**

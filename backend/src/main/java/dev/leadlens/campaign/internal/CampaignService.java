@@ -9,12 +9,13 @@ import dev.leadlens.campaign.internal.CampaignDtos.PatchCampaign;
 import dev.leadlens.campaign.internal.CampaignDtos.RegionView;
 import dev.leadlens.shared.Uuids;
 import dev.leadlens.shared.api.PageResponse;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
-import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,11 +30,17 @@ class CampaignService {
     private final CampaignRepository campaigns;
     private final CampaignGeometryRepository geometry;
     private final RegionCatalog regions;
+    private final ApplicationEventPublisher events;
 
-    CampaignService(CampaignRepository campaigns, CampaignGeometryRepository geometry, RegionCatalog regions) {
+    CampaignService(
+            CampaignRepository campaigns,
+            CampaignGeometryRepository geometry,
+            RegionCatalog regions,
+            ApplicationEventPublisher events) {
         this.campaigns = campaigns;
         this.geometry = geometry;
         this.regions = regions;
+        this.events = events;
     }
 
     CampaignView create(CreateCampaign request) {
@@ -60,6 +67,7 @@ class CampaignService {
                 request.centerLatitude(),
                 request.centerLongitude(),
                 request.radiusKm());
+        scheduleChanged(entity);
         return toView(entity);
     }
 
@@ -134,12 +142,23 @@ class CampaignService {
                     request.centerLongitude(),
                     request.radiusKm());
         }
+        if (request.scheduleCron() != null || request.status() != null) {
+            scheduleChanged(entity);
+        }
         return toView(entity);
     }
 
     /** {@code DELETE} archives: a campaign's leads and provenance must survive it (docs/10, docs/12). */
     void archive(UUID id) {
-        require(id).setStatus(CampaignStatus.ARCHIVED);
+        CampaignEntity entity = require(id);
+        entity.setStatus(CampaignStatus.ARCHIVED);
+        scheduleChanged(entity);
+    }
+
+    /** The recurring job follows after the commit (S2-08); a paused or archived campaign loses it. */
+    private void scheduleChanged(CampaignEntity entity) {
+        events.publishEvent(
+                new CampaignScheduler.ScheduleChanged(entity.getId(), entity.getScheduleCron(), entity.getStatus()));
     }
 
     @Transactional(readOnly = true)
@@ -185,12 +204,7 @@ class CampaignService {
     }
 
     private void validateCron(@Nullable String cron) {
-        if (cron == null || cron.isBlank()) {
-            return;
-        }
-        if (!CronExpression.isValidExpression(cron)) {
-            throw new IllegalArgumentException("scheduleCron is not a valid Spring cron expression: " + cron);
-        }
+        CampaignSchedules.validate(cron);
     }
 
     private void applyRegionFields(
@@ -236,6 +250,9 @@ class CampaignService {
                 entity.getRegionRadiusKm(),
                 entity.getSources(),
                 entity.getScheduleCron(),
+                entity.getStatus() == CampaignStatus.ACTIVE
+                        ? CampaignSchedules.nextRun(entity.getScheduleCron(), Instant.now())
+                        : null,
                 entity.getStatus(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt());

@@ -32,6 +32,7 @@ import { CreateCampaign } from '../../api/model/create-campaign';
 import { KeywordSuggestions } from '../../api/model/keyword-suggestions';
 import { RegionView } from '../../api/model/region-view';
 import { TaxonomyCategory } from '../../api/model/taxonomy-category';
+import { CUSTOM, SCHEDULE_PRESETS } from './schedule';
 
 type Source = CreateCampaign.SourcesEnum;
 
@@ -49,10 +50,10 @@ const atLeastOne: ValidatorFn = (control: AbstractControl): ValidationErrors | n
   (control.value as unknown[]).length > 0 ? null : { required: true };
 
 /**
- * The campaign wizard of docs/11 (S1-02, S1-11, S2-01, S2-03): keywords with LLM suggestions, region, sources,
- * categories, review.
+ * The campaign wizard of docs/11 (S1-02, S1-11, S2-01, S2-03, S2-08): keywords with LLM suggestions, region, sources,
+ * categories, and a review step that also sets the schedule.
  *
- * Taxonomy and schedule arrive with S2-03 and S2-08. What the operator types is saved as approved, because they typed
+ * What the operator types is saved as approved, because they typed
  * it themselves; a suggestion is approved only when its chip is ticked, and the unticked ones are kept as not
  * approved (docs/09 §3: nothing reaches a source without a human having ticked it).
  */
@@ -104,6 +105,13 @@ export class CampaignWizard implements OnInit {
     approvedSynonyms: this.fb.control<string[]>([]),
     approvedTags: this.fb.control<string[]>([]),
     approvedNegatives: this.fb.control<string[]>([]),
+  });
+
+  protected readonly schedulePresets = SCHEDULE_PRESETS;
+  protected readonly customSchedule = CUSTOM;
+  protected readonly schedule = this.fb.group({ preset: '', cron: '' });
+  protected readonly schedulePreset = toSignal(this.schedule.controls.preset.valueChanges, {
+    initialValue: '',
   });
 
   protected readonly region = this.fb.group({
@@ -339,10 +347,13 @@ export class CampaignWizard implements OnInit {
   private toCreateCampaign(): CreateCampaign {
     const { name, description } = this.keywords.getRawValue();
     const { type, regionCode, latitude, longitude, radiusKm } = this.region.getRawValue();
+    const { preset, cron } = this.schedule.getRawValue();
+    const scheduleCron = (preset === CUSTOM ? cron : preset).trim();
     const base = {
       name: name.trim(),
       description: description.trim() || undefined,
       sources: this.selectedSources(),
+      scheduleCron: scheduleCron || undefined,
     };
     return type === 'RADIUS'
       ? {

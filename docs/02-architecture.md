@@ -86,7 +86,7 @@ The crawl stores `raw_document`s (source `WEBSITE`), and those documents run thr
 ## Job execution (JobRunr)
 | Queue / job | Concurrency | Notes |
 |---|---|---|
-| `CampaignRunJob` (recurring, cron per campaign) | 1 per campaign | Fans out connector jobs |
+| `ScheduledCampaignRunJob` (recurring `campaign-run-<id>`, cron per campaign, Europe/Berlin) | 1 per campaign | Starts the same run as "Run now" (`triggered_by = schedule`); skipped, not retried, while the last run is still going (S2-08) |
 | `OverpassQueryJob` | 1 | Overpass fair use |
 | `JobsucheFetchJob` | 1 | 1 request/s |
 | `WebsiteCrawlJob` | 4 | per-host limit 1 request/5 s enforced by `PoliteHttpClient` |
