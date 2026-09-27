@@ -605,6 +605,19 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   addresses to Google (a GDPR issue in Germany, LG München I 2022). Roboto and Material Symbols are now self-hosted
   (`@fontsource/roboto`, `material-symbols`) and the icon font class is set at startup. docs/02 named the run event
   `CampaignRunRequested`; it is `CampaignRunStarted`.
+**S3-13 — Exclusion terms and renewable power plants** · added after v1.0 while setting up the first real campaigns: a renewable-energy search found tanning studios and could not see a single wind farm
+- [x] Approved NEGATIVE keywords are applied: Overpass adds `["name"!~"…",i]` to every statement, Jobsuche drops
+  postings whose title, occupation or employer contains one (its API has no "not"). They were stored since S1-11 and
+  used nowhere
+- [x] `plant:source=solar|wind|biogas|biomass|hydro` in the catalog, with `plant:source` as a primary key. A park is
+  found for its `operator`, which becomes the organization; the park becomes one of its locations, and unnamed parks
+  with an operator are kept
+- [x] An operator that is not recognisably an organization is skipped (docs/12): small parks are often run by a
+  farmer under their own name
+- [x] Entity resolution rule 4b: a site operator merges by exact normalised name when exactly one organization has
+  it, so one operator's parks become one company; two firms of the same name (§ 30 HGB) are not guessed between
+- [x] 21 new unit tests: query builder (3), catalog (1), power plant mapping (11), run context (4), Jobsuche (2), plus two
+  integration tests for rule 4b
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

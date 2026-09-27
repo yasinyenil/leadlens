@@ -27,7 +27,16 @@ class OsmTagCatalogTest {
     @Test
     void primaryKeys_shippedCatalog_matchTheDocumentedSet() {
         assertThat(catalog.primaryKeys())
-                .containsExactlyInAnyOrder("office", "shop", "craft", "industrial", "building", "amenity");
+                .containsExactlyInAnyOrder(
+                        "office", "shop", "craft", "industrial", "building", "amenity", "plant:source");
+    }
+
+    @Test
+    void find_renewablePowerPlants_areInTheCatalog() {
+        assertThat(catalog.contains("plant:source=solar")).isTrue();
+        assertThat(catalog.contains("plant:source=wind")).isTrue();
+        // power=generator is deliberately absent: it tags every rooftop panel, millions of them, and no operator
+        assertThat(catalog.contains("power=generator")).isFalse();
     }
 
     @Test

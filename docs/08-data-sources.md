@@ -49,7 +49,14 @@ area["ISO3166-2"="DE-NW"]["admin_level"="4"]->.r;
 );
 out center tags;
 ```
-Rules: a name regex is always combined with a primary tag (`office`, `shop`, `craft`, `industrial`, `building`) because a bare name regex over a whole Bundesland times out.
+Rules: a name regex is always combined with a primary tag (`office`, `shop`, `craft`, `industrial`, `building`, `amenity`, `plant:source`) because a bare name regex over a whole Bundesland times out.
+
+**Renewable power plants.** `plant:source=solar|wind|biogas|biomass|hydro` selects wind farms and solar parks (only
+power plants carry that key; `power=generator`, which tags every rooftop panel, is deliberately not in the catalog).
+A park is a place, not a company, so it is found for its `operator`: the statement requires `["operator"]`, the
+operator becomes the organization and the park one of its locations. An operator that is not recognisably an
+organization (no legal form, no word such as Stadtwerke, Energie, Wind, Bürger…) is skipped, because small parks are
+often run by a farmer under their own name and docs/12 does not allow a private person to become a lead.
 `external_id` = `node/123` / `way/456`. One raw document is created per element. Unchanged elements are skipped by `content_hash`.
 
 ## 2. Website crawler details

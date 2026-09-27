@@ -19,6 +19,12 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class OsmTagCatalog {
 
+    /**
+     * The key of the renewable power plant entries ({@code plant:source=wind}). Only power plants carry it, so it
+     * selects parks without also matching every rooftop generator, and their operator is the company we want.
+     */
+    public static final String PLANT_SOURCE_KEY = "plant:source";
+
     private final Map<String, Entry> byTag;
     private final Set<String> primaryKeys;
 

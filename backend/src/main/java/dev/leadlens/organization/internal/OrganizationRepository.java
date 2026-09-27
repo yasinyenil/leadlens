@@ -1,5 +1,6 @@
 package dev.leadlens.organization.internal;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -11,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 interface OrganizationRepository extends JpaRepository<OrganizationEntity, UUID> {
 
     Optional<OrganizationEntity> findByDomainAndMergedIntoIsNull(String domain);
+
+    /** Exact normalised name, for the site operator rule 4b of {@link OrganizationResolver}. */
+    List<OrganizationEntity> findByNameNormalizedAndMergedIntoIsNull(String nameNormalized);
 
     Optional<OrganizationEntity> findByRegisterCourtAndRegisterNumberAndMergedIntoIsNull(
             String registerCourt, String registerNumber);

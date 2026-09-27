@@ -59,6 +59,9 @@ The seed "warehouse" goes to the LLM (prompt `expand-keywords@v1`), which return
 ≤ 8 OSM tags chosen **only from** `osm-tag-catalog.json`, and ≤ 5 negative terms (e.g. "Lagerfeuer"). The wizard shows them as chips;
 when the campaign is saved, the ones the user ticked are stored with `approved=true` and the rest with `approved=false`.
 Only approved terms are used. A tag outside the catalog is dropped and recorded in `llm_call.validation_errors`.
+Approved NEGATIVE terms are applied by every connector that searches by term: Overpass adds `["name"!~"…",i]` to each
+statement of the query, and Jobsuche, whose API has no "not" parameter, drops postings whose title, occupation or
+employer contains one. A seed such as "Solar" otherwise also finds every tanning studio called "Solarium".
 
 ## 4. Taxonomy & categorization
 - On campaign creation the LLM proposes 5–10 categories with descriptions (prompt `propose-taxonomy@v1`). The user edits and saves them.
@@ -80,6 +83,7 @@ Matching in order. The first rule that hits wins:
 | 2 | Same registrable domain (via `InternetDomainName.topPrivateDomain`, excluding free-mail/hosting domains) | merge |
 | 3 | Same E.164 phone (non-generic hotline list excluded) **and** name trigram similarity ≥ 0.5 | merge |
 | 4 | Name similarity ≥ 0.85 **and** any location within 200 m | merge |
+| 4b | The candidate is a **site operator** (the company behind a wind farm or solar park) **and** exactly one organization has the same normalised name | merge. One operator runs parks that share no domain, register entry or location; with two firms of that name it is a new record instead |
 | 5 | Name similarity ≥ 0.7 **and** same city, or embedding cosine ≥ 0.92 | candidate pair → **review queue** (UI: merge / keep apart) |
 | — | otherwise | new organization |
 

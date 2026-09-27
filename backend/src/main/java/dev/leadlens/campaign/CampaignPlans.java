@@ -17,6 +17,7 @@ public interface CampaignPlans {
     /**
      * @param osmTags approved keywords of kind OSM_TAG, e.g. {@code building=warehouse}
      * @param seedTerms approved SEED and EXPANDED terms, matched against the OSM {@code name} tag
+     * @param negativeTerms approved NEGATIVE terms; whatever carries one of them in its name is left out
      * @param runnable false when the campaign is archived or paused, or has nothing approved to search for
      */
     record RunPlan(
@@ -30,12 +31,14 @@ public interface CampaignPlans {
             @Nullable Double centerLongitude,
             @Nullable Integer radiusKm,
             List<String> osmTags,
-            List<String> seedTerms) {
+            List<String> seedTerms,
+            List<String> negativeTerms) {
 
         public RunPlan {
             sources = List.copyOf(sources);
             osmTags = List.copyOf(osmTags);
             seedTerms = List.copyOf(seedTerms);
+            negativeTerms = List.copyOf(negativeTerms);
         }
 
         public boolean runnable() {

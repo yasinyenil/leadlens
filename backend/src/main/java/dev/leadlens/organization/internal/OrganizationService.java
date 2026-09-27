@@ -165,6 +165,7 @@ class OrganizationService {
                 c.employeeRange(),
                 c.people(),
                 c.staffingAgency(),
+                c.siteOperator(),
                 c.evidence());
     }
 

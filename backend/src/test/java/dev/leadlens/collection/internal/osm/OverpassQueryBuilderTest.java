@@ -27,6 +27,39 @@ class OverpassQueryBuilderTest {
     }
 
     @Test
+    void build_negativeTerms_excludeMatchingNamesFromEveryStatement() {
+        CampaignRunContext context = new CampaignRunContext(
+                UUID.randomUUID(),
+                Region.adminArea("DE-NW"),
+                List.of("craft=electrician"),
+                List.of("Solartechnik"),
+                List.of("Solarium", "Sonnenstudio"));
+
+        String query = builder.build(context);
+
+        // "Solar" in a name also finds tanning studios; the exclusion has to sit on every line of the union
+        assertThat(query)
+                .contains("nwr[\"craft\"=\"electrician\"][\"name\"!~\"Solarium|Sonnenstudio\",i](area.searchArea);")
+                .contains(
+                        "nwr[\"name\"~\"Solartechnik\",i][\"shop\"][\"name\"!~\"Solarium|Sonnenstudio\",i](area.searchArea);");
+    }
+
+    @Test
+    void build_withoutNegativeTerms_addsNoExclusion() {
+        String query = builder.build(context(Region.adminArea("DE-NW"), List.of("building=warehouse"), List.of()));
+
+        assertThat(query).doesNotContain("!~");
+    }
+
+    @Test
+    void build_powerPlant_requiresAnOperator() {
+        String query = builder.build(context(Region.adminArea("DE-NW"), List.of("plant:source=wind"), List.of()));
+
+        // the operator is the company; a park without one cannot become a lead, so it is not fetched at all
+        assertThat(query).contains("nwr[\"plant:source\"=\"wind\"][\"operator\"](area.searchArea);");
+    }
+
+    @Test
     void build_radius_usesAroundWithMetres() {
         String query =
                 builder.build(context(Region.radius(51.3388, 6.5853, 25), List.of("industrial=warehouse"), List.of()));

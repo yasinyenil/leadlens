@@ -38,7 +38,26 @@ class OrganizationResolver {
                 ? Optional.empty()
                 : organizations.findByDomainAndMergedIntoIsNull(candidate.domain());
 
-        return byRegister.or(() -> byDomain).or(() -> byPhone(candidate)).or(() -> byNameNearby(candidate));
+        return byRegister
+                .or(() -> byDomain)
+                .or(() -> byPhone(candidate))
+                .or(() -> byNameNearby(candidate))
+                .or(() -> bySiteOperatorName(candidate));
+    }
+
+    /**
+     * Rule 4b: the operator of a site (a wind farm, a solar park) is matched by its exact normalised name, but only
+     * when exactly one organization carries it. One operator runs parks that share no domain, no register entry
+     * and no location, so without this every park would become a company of its own. Requiring a single match
+     * keeps two different firms that happen to share a name apart: they go to the review queue instead.
+     */
+    private Optional<OrganizationEntity> bySiteOperatorName(OrganizationCandidate candidate) {
+        if (!candidate.siteOperator()) {
+            return Optional.empty();
+        }
+        List<OrganizationEntity> sameName =
+                organizations.findByNameNormalizedAndMergedIntoIsNull(NameNormalizer.normalize(candidate.name()));
+        return sameName.size() == 1 ? Optional.of(sameName.getFirst()) : Optional.empty();
     }
 
     /** Rule 3: the same number, excluding service hotlines, which many unrelated companies share with a provider. */

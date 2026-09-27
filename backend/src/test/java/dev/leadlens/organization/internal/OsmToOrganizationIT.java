@@ -187,6 +187,53 @@ class OsmToOrganizationIT {
                 .untilAsserted(() -> assertThat(count("organization")).isZero());
     }
 
+    @Test
+    void twoWindFarmsOfOneOperator_becomeOneOrganizationWithTwoLocations() {
+        publish("way/701", """
+                {"type":"way","id":701,"center":{"lat":51.95,"lon":7.62},"tags":{
+                  "power":"plant","plant:source":"wind","name":"Windpark Hohe Heide",
+                  "operator":"Stadtwerke Münster GmbH"}}
+                """);
+        await().atMost(TIMEOUT)
+                .untilAsserted(() -> assertThat(count("organization")).isEqualTo(1));
+
+        // 40 km away, no domain, no register entry, no phone: only the operator's name ties the two together
+        publish("way/702", """
+                {"type":"way","id":702,"center":{"lat":52.2,"lon":7.9},"tags":{
+                  "power":"plant","plant:source":"wind","operator":"Stadtwerke Münster GmbH"}}
+                """);
+
+        await().atMost(TIMEOUT)
+                .untilAsserted(() -> assertThat(count("location")).isEqualTo(2));
+        assertThat(count("organization")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select name from organization", String.class))
+                .isEqualTo("Stadtwerke Münster GmbH");
+    }
+
+    @Test
+    void operatorWhoseNameTwoCompaniesShare_isNotGuessed() {
+        // two unrelated firms with the same name, which the law allows in different towns (§ 30 HGB)
+        publish("node/801", """
+                {"type":"node","id":801,"lat":51.2,"lon":6.7,"tags":{"name":"Sonnenfeld Energie GmbH",
+                  "office":"energy_supplier","website":"https://sonnenfeld-duesseldorf.de"}}
+                """);
+        publish("node/802", """
+                {"type":"node","id":802,"lat":52.5,"lon":13.4,"tags":{"name":"Sonnenfeld Energie GmbH",
+                  "office":"energy_supplier","website":"https://sonnenfeld-berlin.de"}}
+                """);
+        await().atMost(TIMEOUT)
+                .untilAsserted(() -> assertThat(count("organization")).isEqualTo(2));
+
+        publish("way/803", """
+                {"type":"way","id":803,"center":{"lat":51.4,"lon":7.0},"tags":{
+                  "power":"plant","plant:source":"solar","operator":"Sonnenfeld Energie GmbH"}}
+                """);
+
+        // which of the two runs the park is unknowable from OSM, so it becomes a third record for review
+        await().atMost(TIMEOUT)
+                .untilAsserted(() -> assertThat(count("organization")).isEqualTo(3));
+    }
+
     // --- helpers ---------------------------------------------------------------
 
     /**

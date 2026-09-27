@@ -41,6 +41,11 @@ public class RuleExtractor {
      * Whether a VAT identification number is real, not just nine digits. Exposed because the hallucination guard of
      * docs/09 §2 runs the same check over what the model returns.
      */
+    /** The legal form a name carries, e.g. "GmbH & Co. KG" for "Windpark Hohe Heide GmbH & Co. KG". */
+    public static java.util.Optional<String> legalFormOf(String name) {
+        return name == null ? java.util.Optional.empty() : LegalFormRule.findIn(name);
+    }
+
     public static boolean isValidVatId(String vatId) {
         return vatId != null && VatIdRule.hasValidChecksum(vatId);
     }

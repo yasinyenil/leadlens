@@ -66,7 +66,8 @@ class OverpassConnector implements SourceConnector {
 
     /**
      * One raw document per element, keyed by {@code node/123} so a re-run can recognise it (docs/08 §1). Elements
-     * without a name are dropped: an unnamed building cannot become an organization.
+     * without a name are dropped: an unnamed building cannot become an organization. A power plant is the exception:
+     * it is kept for its operator, which is the company, and many parks carry no name of their own.
      */
     private RawDocumentDraft toDraft(JsonNode element) {
         String type = element.path("type").asString("");
@@ -74,7 +75,11 @@ class OverpassConnector implements SourceConnector {
         if (type.isEmpty() || id == 0) {
             return null;
         }
-        if (element.path("tags").path("name").isMissingNode()) {
+        JsonNode tags = element.path("tags");
+        boolean named = !tags.path("name").isMissingNode();
+        boolean operatedPlant = !tags.path(OsmTagCatalog.PLANT_SOURCE_KEY).isMissingNode()
+                && !tags.path("operator").isMissingNode();
+        if (!named && !operatedPlant) {
             return null;
         }
         return RawDocumentDraft.json(SourceType.OSM, type + "/" + id, element.toString());

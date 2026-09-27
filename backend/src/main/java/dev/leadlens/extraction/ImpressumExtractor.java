@@ -240,6 +240,7 @@ public class ImpressumExtractor {
                         .map(person -> new OrganizationCandidate.Person(person.name(), person.role()))
                         .toList(),
                 staffingEvidence != null,
+                false,
                 evidence);
     }
 

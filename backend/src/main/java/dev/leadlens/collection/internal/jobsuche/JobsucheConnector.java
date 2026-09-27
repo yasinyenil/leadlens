@@ -72,7 +72,10 @@ class JobsucheConnector implements SourceConnector {
                 JsonNode result = search(term, where, page);
                 List<JsonNode> postings = new ArrayList<>();
                 result.path("stellenangebote").forEach(postings::add);
-                postings.forEach(posting -> toDraft(posting).ifPresent(d -> byRefnr.putIfAbsent(d.externalId(), d)));
+                // The API has no "not" parameter, so the campaign's NEGATIVE terms are applied here.
+                postings.stream()
+                        .filter(posting -> !excluded(posting, context))
+                        .forEach(posting -> toDraft(posting).ifPresent(d -> byRefnr.putIfAbsent(d.externalId(), d)));
                 long total = result.path("maxErgebnisse").asLong(0);
                 if (postings.size() < properties.pageSize() || (long) page * properties.pageSize() >= total) {
                     break;
@@ -86,6 +89,13 @@ class JobsucheConnector implements SourceConnector {
                 terms.size(),
                 where);
         return byRefnr.values().stream();
+    }
+
+    /** A posting is left out when its title, occupation or employer contains a term the campaign excludes. */
+    private static boolean excluded(JsonNode posting, CampaignRunContext context) {
+        return context.excludes(posting.path("titel").asString(""))
+                || context.excludes(posting.path("beruf").asString(""))
+                || context.excludes(posting.path("arbeitgeber").asString(""));
     }
 
     private JsonNode search(String term, Area where, int page) {

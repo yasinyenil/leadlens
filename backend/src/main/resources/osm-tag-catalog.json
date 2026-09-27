@@ -1,7 +1,7 @@
 {
-  "version": "2026-09-24",
+  "version": "2026-09-28",
   "source": "Hand-curated from OSM taginfo (docs/08). Only business-relevant tags: the LLM may suggest OSM_TAG keywords from this list and no other (docs/09 §3).",
-  "primaryKeys": ["office", "shop", "craft", "industrial", "building", "amenity"],
+  "primaryKeys": ["office", "shop", "craft", "industrial", "building", "amenity", "plant:source"],
   "tags": [
     { "tag": "office=company", "de": "Firmenbüro (allgemein)", "en": "Company office (generic)" },
     { "tag": "office=logistics", "de": "Logistikbüro", "en": "Logistics office" },
@@ -156,6 +156,11 @@
     { "tag": "amenity=events_venue", "de": "Veranstaltungsort", "en": "Events venue" },
     { "tag": "amenity=kindergarten", "de": "Kindertagesstätte", "en": "Kindergarten" },
     { "tag": "amenity=college", "de": "Fachschule", "en": "College" },
-    { "tag": "amenity=training", "de": "Weiterbildungsanbieter", "en": "Training provider" }
+    { "tag": "amenity=training", "de": "Weiterbildungsanbieter", "en": "Training provider" },
+    { "tag": "plant:source=solar", "de": "Solarpark (Freiflächen-PV), über den Betreiber", "en": "Solar farm, through its operator" },
+    { "tag": "plant:source=wind", "de": "Windpark, über den Betreiber", "en": "Wind farm, through its operator" },
+    { "tag": "plant:source=biogas", "de": "Biogasanlage, über den Betreiber", "en": "Biogas plant, through its operator" },
+    { "tag": "plant:source=biomass", "de": "Biomassekraftwerk, über den Betreiber", "en": "Biomass power plant, through its operator" },
+    { "tag": "plant:source=hydro", "de": "Wasserkraftwerk, über den Betreiber", "en": "Hydro power plant, through its operator" }
   ]
 }

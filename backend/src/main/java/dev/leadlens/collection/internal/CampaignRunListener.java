@@ -51,8 +51,8 @@ class CampaignRunListener {
             runs.finish(event.runId(), List.of(), "The campaign has no region a connector can search");
             return;
         }
-        CampaignRunContext context =
-                new CampaignRunContext(plan.campaignId(), region, plan.osmTags(), plan.seedTerms());
+        CampaignRunContext context = new CampaignRunContext(
+                plan.campaignId(), region, plan.osmTags(), plan.seedTerms(), plan.negativeTerms());
         List<CampaignRuns.SourceOutcome> outcomes = new ArrayList<>();
 
         for (SourceType source : plan.sources()) {

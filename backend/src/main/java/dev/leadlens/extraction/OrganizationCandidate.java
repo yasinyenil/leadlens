@@ -18,6 +18,9 @@ import org.jspecify.annotations.Nullable;
  * @param aliases other names seen on the same element, e.g. the OSM {@code operator}
  * @param staffingAgency the company provides temporary staff (Personaldienstleister, S2-02); its job postings are not
  *     an intent signal. The quote that proves it is under {@code evidence.get("is_staffing_agency")}
+ * @param siteOperator the name is the operator of a site rather than the site itself, e.g. the company behind a wind
+ *     farm. One operator runs many sites that share nothing else, so entity resolution matches it by name
+ *     (docs/09 §5)
  * @param evidence field name to a short quote from the source, shown in the UI behind the provenance icon
  */
 public record OrganizationCandidate(
@@ -40,6 +43,7 @@ public record OrganizationCandidate(
         @Nullable String employeeRange,
         List<Person> people,
         boolean staffingAgency,
+        boolean siteOperator,
         Map<String, String> evidence) {
 
     public OrganizationCandidate {
@@ -83,6 +87,7 @@ public record OrganizationCandidate(
                 null,
                 List.of(),
                 false,
+                false,
                 Map.of());
     }
 
@@ -117,6 +122,7 @@ public record OrganizationCandidate(
                 null,
                 List.of(),
                 staffingEvidence != null,
+                false,
                 staffingEvidence == null ? Map.of() : Map.of("is_staffing_agency", staffingEvidence));
     }
 
@@ -153,6 +159,7 @@ public record OrganizationCandidate(
                 description,
                 null,
                 List.of(),
+                false,
                 false,
                 evidence);
     }
@@ -193,6 +200,33 @@ public record OrganizationCandidate(
                 employeeRange,
                 List.of(),
                 false,
+                false,
+                evidence);
+    }
+
+    /** The same sighting, marked as coming from the operator of a site (see {@code siteOperator}). */
+    public OrganizationCandidate asSiteOperator() {
+        return new OrganizationCandidate(
+                rawDocumentId,
+                name,
+                aliases,
+                legalForm,
+                website,
+                domain,
+                phones,
+                emails,
+                address,
+                latitude,
+                longitude,
+                osmId,
+                registerCourt,
+                registerNumber,
+                vatId,
+                description,
+                employeeRange,
+                people,
+                staffingAgency,
+                true,
                 evidence);
     }
 

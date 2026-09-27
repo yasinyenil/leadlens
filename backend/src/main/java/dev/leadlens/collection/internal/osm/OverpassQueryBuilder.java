@@ -49,6 +49,10 @@ class OverpassQueryBuilder {
         StringBuilder query =
                 new StringBuilder("[out:json][timeout:").append(TIMEOUT_SECONDS).append("];\n");
         String area = regionPrefix(context.region(), query);
+        // Every statement gets the exclusion, so "Solarium" never arrives, whichever line of the union found it.
+        String exclude = nameFilter(context.negativeTerms())
+                .map(regex -> "[\"name\"!~\"" + regex + "\",i]")
+                .orElse("");
 
         query.append("(\n");
         for (String tag : tags) {
@@ -58,6 +62,9 @@ class OverpassQueryBuilder {
                     .append("\"=\"")
                     .append(entry.value())
                     .append("\"]")
+                    // A power plant is found for its operator, which is the company; a park without one is no lead.
+                    .append(OsmTagCatalog.PLANT_SOURCE_KEY.equals(entry.key()) ? "[\"operator\"]" : "")
+                    .append(exclude)
                     .append(area)
                     .append(";\n");
         }
@@ -68,6 +75,8 @@ class OverpassQueryBuilder {
                         .append("\",i][\"")
                         .append(key)
                         .append("\"]")
+                        .append(OsmTagCatalog.PLANT_SOURCE_KEY.equals(key) ? "[\"operator\"]" : "")
+                        .append(exclude)
                         .append(area)
                         .append(";\n");
             }
@@ -94,10 +103,10 @@ class OverpassQueryBuilder {
         throw new IllegalArgumentException("Region type " + region.type() + " is not supported by Overpass yet");
     }
 
-    /** One case-insensitive alternation of the seed terms, or empty when there are none. */
-    private static java.util.Optional<String> nameFilter(List<String> seedTerms) {
+    /** One case-insensitive alternation of the terms, or empty when there are none. */
+    private static java.util.Optional<String> nameFilter(List<String> termsToMatch) {
         Set<String> terms = new LinkedHashSet<>();
-        for (String term : seedTerms) {
+        for (String term : termsToMatch) {
             String cleaned = term == null ? "" : term.trim();
             if (cleaned.length() >= 3) { // shorter terms match half of OSM
                 terms.add(escape(cleaned));

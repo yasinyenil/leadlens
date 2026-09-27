@@ -46,7 +46,8 @@ class JdbcCampaignPlans implements CampaignPlans {
                         (Double) rs.getObject("longitude"),
                         (Integer) rs.getObject("region_radius_km"),
                         keywords.findApproved(campaignId, "OSM_TAG"),
-                        keywords.findApproved(campaignId, "SEED", "EXPANDED")))
+                        keywords.findApproved(campaignId, "SEED", "EXPANDED"),
+                        keywords.findApproved(campaignId, "NEGATIVE")))
                 .optional();
     }
 

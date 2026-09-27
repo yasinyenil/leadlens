@@ -56,6 +56,9 @@ public class OsmElementMapper {
     public Optional<OrganizationCandidate> map(UUID rawDocumentId, String elementJson) {
         JsonNode element = json.readTree(elementJson);
         JsonNode tags = element.path("tags");
+        if (isPowerPlant(tags)) {
+            return operatorOf(rawDocumentId, element, tags);
+        }
         String name = text(tags, "name");
         if (name == null) {
             return Optional.empty();
@@ -100,6 +103,79 @@ public class OsmElementMapper {
                 coordinate(element, "lat"),
                 coordinate(element, "lon"),
                 osmId(element)));
+    }
+
+    /**
+     * A wind farm or a solar park is a place, not a company. What we want is the company behind it, which OSM
+     * records as {@code operator}: the park becomes a location of that company.
+     *
+     * <p>Only an operator that is recognisably an organization is taken: a legal form, or a word no private person
+     * is named after. Smaller parks are often run by a farmer under their own name, and docs/12 does not allow a
+     * private person to become a lead.
+     */
+    private Optional<OrganizationCandidate> operatorOf(UUID rawDocumentId, JsonNode element, JsonNode tags) {
+        String operator = text(tags, "operator");
+        if (operator == null || !looksLikeAnOrganization(operator)) {
+            log.debug("Power plant {} has no operator that is an organization", osmId(element));
+            return Optional.empty();
+        }
+        String website = firstText(tags, "operator:website", "website", "contact:website");
+        String domain = website == null ? null : registrableDomain(website).orElse(null);
+        return Optional.of(OrganizationCandidate.fromOsm(
+                        rawDocumentId,
+                        operator,
+                        List.of(),
+                        website,
+                        domain,
+                        List.of(),
+                        List.of(),
+                        address(tags),
+                        coordinate(element, "lat"),
+                        coordinate(element, "lon"),
+                        osmId(element))
+                .asSiteOperator());
+    }
+
+    private static boolean isPowerPlant(JsonNode tags) {
+        return text(tags, "plant:source") != null || "plant".equals(text(tags, "power"));
+    }
+
+    /** Words that name an organization, never a person: Stadtwerke Münster, Bürgerwindpark Lindenau. */
+    private static final List<String> ORGANIZATION_WORDS = List.of(
+            "stadtwerke",
+            "werke",
+            "energie",
+            "energy",
+            "power",
+            "wind",
+            "solar",
+            "sonne",
+            "park",
+            "kraftwerk",
+            "versorgung",
+            "netz",
+            "gemeinde",
+            "stadt",
+            "kreis",
+            "genossenschaft",
+            "bürger",
+            "buerger",
+            "invest",
+            "holding",
+            "projekt",
+            "gesellschaft",
+            "verband",
+            "fonds",
+            "strom",
+            "biogas",
+            "bioenergie");
+
+    static boolean looksLikeAnOrganization(String operator) {
+        if (dev.leadlens.extraction.rules.RuleExtractor.legalFormOf(operator).isPresent()) {
+            return true;
+        }
+        String lower = operator.toLowerCase(Locale.GERMAN);
+        return ORGANIZATION_WORDS.stream().anyMatch(lower::contains);
     }
 
     private static OrganizationCandidate.@Nullable Address address(JsonNode tags) {

@@ -85,6 +85,39 @@ class JobsucheConnectorTest {
     }
 
     @Test
+    void fetch_postingFromAnExcludedEmployer_isLeftOut() throws IOException {
+        stubTerm("Lager", 1, fixture("lager-nrw-page1.json"));
+
+        List<RawDocumentDraft> drafts = connector
+                .fetch(new CampaignRunContext(
+                        UUID.randomUUID(),
+                        Region.adminArea("DE-NW"),
+                        List.of(),
+                        List.of("Lager"),
+                        List.of("Logistikzentrum")))
+                .toList();
+
+        // the API has no "not" parameter, so the campaign's NEGATIVE terms are applied to what comes back
+        assertThat(drafts).extracting(RawDocumentDraft::externalId).containsExactly("10001-1000123456-S");
+    }
+
+    @Test
+    void fetch_postingWithAnExcludedTitle_isLeftOut() throws IOException {
+        stubTerm("Lager", 1, fixture("lager-nrw-page1.json"));
+
+        List<RawDocumentDraft> drafts = connector
+                .fetch(new CampaignRunContext(
+                        UUID.randomUUID(),
+                        Region.adminArea("DE-NW"),
+                        List.of(),
+                        List.of("Lager"),
+                        List.of("fachkraft")))
+                .toList();
+
+        assertThat(drafts).extracting(RawDocumentDraft::externalId).containsExactly("10001-1000234567-S");
+    }
+
+    @Test
     void fetch_request_carriesTheDocumentedParametersAndKey() throws IOException {
         stubTerm("Lager", 1, fixture("lager-nrw-page1.json"));
 
