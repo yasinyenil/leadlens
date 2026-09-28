@@ -972,6 +972,30 @@ paths:
         \ first."
       tags:
       - review-controller
+  /api/v1/runs:
+    get:
+      description: "What the dashboard shows before a campaign is picked, and how\
+        \ the UI sees that something is running right now (status RUNNING)."
+      operationId: listRuns
+      parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CampaignRun"
+          description: OK
+      summary: "The newest runs of every campaign, newest first."
+      tags:
+      - campaign-run-controller
   /api/v1/runs/{runId}:
     get:
       operationId: getCampaignRun
@@ -992,6 +1016,21 @@ paths:
       summary: One run with what each source produced.
       tags:
       - campaign-run-controller
+  /api/v1/stats:
+    get:
+      description: "The same shape as the per-campaign KPIs, counted over all campaigns,\
+        \ so the dashboard can show a total before a campaign is picked."
+      operationId: overallStats
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignStats"
+          description: OK
+      summary: The dashboard KPIs across every campaign.
+      tags:
+      - lead-controller
   /api/v1/system/llm:
     get:
       operationId: llm
@@ -1005,6 +1044,23 @@ paths:
       summary: "LLM runtime status: profile, models, availability and recent latency"
       tags:
       - system-llm-controller
+  /api/v1/system/work:
+    get:
+      description: "Meant to be polled by the dashboard every few seconds. Counts\
+        \ come from the job store and the event registry, so they describe the whole\
+        \ application, not one campaign."
+      operationId: workStatus
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkStatus"
+          description: OK
+      summary: "Background work in progress: jobs per kind, what is running, and the\
+        \ queue of records."
+      tags:
+      - work-status-controller
 components:
   schemas:
     AssignCategories:
@@ -1291,6 +1347,26 @@ components:
           type: string
         sourceUrl:
           type: string
+    JobKindStatus:
+      type: object
+      properties:
+        enqueued:
+          type: integer
+          format: int64
+        failedLastDay:
+          type: integer
+          format: int64
+        kind:
+          type: string
+        processing:
+          type: integer
+          format: int64
+        scheduled:
+          type: integer
+          format: int64
+        succeededLastDay:
+          type: integer
+          format: int64
     KeywordSuggestions:
       type: object
       properties:
@@ -1780,6 +1856,14 @@ components:
           type: string
         name:
           type: string
+    RunningJob:
+      type: object
+      properties:
+        kind:
+          type: string
+        since:
+          type: string
+          format: date-time
     SaveCampaignKeywords:
       type: object
       properties:
@@ -1963,3 +2047,20 @@ components:
         organizationId:
           type: string
           format: uuid
+    WorkStatus:
+      type: object
+      properties:
+        jobs:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobKindStatus"
+        oldestQueuedRecord:
+          type: string
+          format: date-time
+        queuedRecords:
+          type: integer
+          format: int64
+        running:
+          type: array
+          items:
+            $ref: "#/components/schemas/RunningJob"

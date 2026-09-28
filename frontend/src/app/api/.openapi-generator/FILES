@@ -26,6 +26,8 @@ api/system-llm-controller.service.ts
 api/system-llm-controller.serviceInterface.ts
 api/taxonomy-controller.service.ts
 api/taxonomy-controller.serviceInterface.ts
+api/work-status-controller.service.ts
+api/work-status-controller.serviceInterface.ts
 configuration.ts
 encoder.ts
 index.ts
@@ -40,6 +42,7 @@ model/current-user.ts
 model/day-count.ts
 model/expand-keywords.ts
 model/field-provenance.ts
+model/job-kind-status.ts
 model/keyword-suggestions.ts
 model/lead-activity.ts
 model/lead-list-item.ts
@@ -69,6 +72,7 @@ model/page-response-lead-list-item.ts
 model/patch-campaign.ts
 model/propose-taxonomy.ts
 model/region-view.ts
+model/running-job.ts
 model/save-campaign-keywords.ts
 model/save-taxonomy.ts
 model/score-component.ts
@@ -80,6 +84,7 @@ model/subject-request.ts
 model/suppression.ts
 model/taxonomy-category.ts
 model/unclassified-organization.ts
+model/work-status.ts
 param.ts
 provide-api.ts
 query.params.ts

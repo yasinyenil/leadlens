@@ -92,6 +92,34 @@
         >
           <mat-icon>history</mat-icon>
         </button>
+        <button
+          matIconButton
+          type="button"
+          [attr.aria-label]="labels.edit(campaign.name)"
+          matTooltip="Edit"
+          i18n-matTooltip
+          [disabled]="campaign.status === 'ARCHIVED'"
+          (click)="edit(campaign)"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+        @if (confirmingArchive() === campaign.id) {
+          <button matButton="tonal" type="button" (click)="archive(campaign)" i18n>
+            Confirm archiving
+          </button>
+        } @else {
+          <button
+            matIconButton
+            type="button"
+            [attr.aria-label]="labels.archive(campaign.name)"
+            matTooltip="Archive"
+            i18n-matTooltip
+            [disabled]="campaign.status === 'ARCHIVED'"
+            (click)="archive(campaign)"
+          >
+            <mat-icon>archive</mat-icon>
+          </button>
+        }
       </td>
     </ng-container>
 

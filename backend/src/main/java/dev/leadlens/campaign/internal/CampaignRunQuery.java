@@ -30,6 +30,11 @@ class CampaignRunQuery {
         return runs.findByCampaign(campaignId, limit).stream().map(this::toView).toList();
     }
 
+    /** Across campaigns, newest first: what the dashboard shows while no single campaign is selected (S3-16). */
+    List<CampaignRunView> recent(int limit) {
+        return runs.findRecent(limit).stream().map(this::toView).toList();
+    }
+
     private CampaignRunView toView(CampaignRunRepository.RunRow row) {
         return new CampaignRunView(
                 row.id(),

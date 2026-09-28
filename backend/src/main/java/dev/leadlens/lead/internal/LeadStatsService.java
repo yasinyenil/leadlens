@@ -8,6 +8,7 @@ import dev.leadlens.shared.api.ResourceNotFoundException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,8 +30,9 @@ class LeadStatsService {
         this.campaigns = campaigns;
     }
 
-    CampaignStats of(UUID campaignId) {
-        if (campaigns.find(campaignId).isEmpty()) {
+    /** @param campaignId null for the overall view across every campaign (S3-16) */
+    CampaignStats of(@Nullable UUID campaignId) {
+        if (campaignId != null && campaigns.find(campaignId).isEmpty()) {
             throw new ResourceNotFoundException("No campaign " + campaignId);
         }
         LeadStatsRepository.Totals totals = stats.totals(campaignId);

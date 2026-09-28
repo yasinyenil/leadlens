@@ -639,6 +639,26 @@ then "the server is probably too busy", Jobsuche answered 403 for every term
   that campaign with 409, and the dashboard showed a run that would never finish (same for `source_run`)
 - [x] 13 new unit tests: slot status (7), connector (3), query builder (1), Jobsuche mapper (2), plus 3 integration
   tests for the interrupted-run recovery
+**S3-15 — The pipeline blocked itself** · added after the first real runs: the UI answered 500 and one campaign showed
+no leads at all while its documents were sitting in the database
+- [x] Reading a legal notice with the local model takes about a minute, and it happened inside the async listener's
+  transaction: eight of those held eight pooled connections, so web requests got "Failed to obtain JDBC Connection"
+  and every other listener — lead creation, classification, scoring — waited behind them in the same queue
+- [x] The reading is a JobRunr job now (`WebsiteExtractionJob`), with the concurrency of 1 docs/02 asks for, and the
+  listener commits at once
+- [x] The connection pool is 20 by default (`LEADLENS_DB_POOL_SIZE`) and the job workers 8 (`LEADLENS_JOB_WORKERS`)
+- [x] An Impressum that writes "Deutschland" no longer loses the whole company: `location.country_code` is `char(2)`,
+  so a country name is turned into its code (also Germany, DEU, Österreich, Schweiz, …)
+- [x] 17 new unit tests for the country code
+**S3-16 — Seeing the whole system** · added on the owner's request: the dashboard could only ever show one campaign,
+there was no way to edit or archive a campaign, and the work after a run was invisible
+- [x] `GET /stats` and `GET /runs`: the dashboard opens on every campaign at once and narrows to one when picked
+- [x] `GET /system/work`: what the workers are doing, what is queued, and how many collected records still wait. The
+  dashboard polls it every 5 s and names each kind of work in German — this is the answer to "the run says SUCCEEDED,
+  so why do the leads keep trickling in?"
+- [x] The campaign list can edit a campaign (name, description, sources, active/paused) and archive it after a second
+  click; the leads, notes and provenance stay
+- [x] 8 new frontend tests, 6 new integration tests
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

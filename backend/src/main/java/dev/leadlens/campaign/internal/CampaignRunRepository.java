@@ -82,6 +82,19 @@ class CampaignRunRepository {
                 .list();
     }
 
+    /** The newest runs of every campaign, for the overall dashboard (S3-16). */
+    List<RunRow> findRecent(int limit) {
+        return jdbc.sql("""
+                        select id, campaign_id, status, triggered_by, started_at, finished_at, outcomes, error
+                          from campaign_run
+                         order by started_at desc
+                         limit :limit
+                        """)
+                .param("limit", limit)
+                .query(CampaignRunRepository::toRow)
+                .list();
+    }
+
     private List<RunRow> query(String where, String param, UUID value) {
         return jdbc.sql("""
                         select id, campaign_id, status, triggered_by, started_at, finished_at, outcomes, error

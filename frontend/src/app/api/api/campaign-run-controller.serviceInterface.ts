@@ -59,6 +59,14 @@ export interface CampaignRunControllerServiceInterface {
     listCampaignRuns(id: string, extraHttpRequestParams?: any): Observable<Array<CampaignRun>>;
 
     /**
+     * The newest runs of every campaign, newest first.
+     * What the dashboard shows before a campaign is picked, and how the UI sees that something is running right now (status RUNNING).
+     * @endpoint get /api/v1/runs
+     * @param limit 
+     */
+    listRuns(limit?: number, extraHttpRequestParams?: any): Observable<Array<CampaignRun>>;
+
+    /**
      * Replaces the search terms of a campaign.
      * The complete list, not a patch. Only approved terms are ever sent to a source.
      * @endpoint put /api/v1/campaigns/{id}/keywords

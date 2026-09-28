@@ -34,4 +34,7 @@ export * from './system-llm-controller.serviceInterface';
 export * from './taxonomy-controller.service';
 import { TaxonomyControllerService } from './taxonomy-controller.service';
 export * from './taxonomy-controller.serviceInterface';
-export const APIS = [AuthControllerService, CampaignControllerService, CampaignRunControllerService, CsvImportControllerService, LeadControllerService, OrganizationControllerService, ReviewControllerService, SimilarOrganizationsControllerService, SubjectRequestControllerService, SuppressionControllerService, SystemLlmControllerService, TaxonomyControllerService];
+export * from './work-status-controller.service';
+import { WorkStatusControllerService } from './work-status-controller.service';
+export * from './work-status-controller.serviceInterface';
+export const APIS = [AuthControllerService, CampaignControllerService, CampaignRunControllerService, CsvImportControllerService, LeadControllerService, OrganizationControllerService, ReviewControllerService, SimilarOrganizationsControllerService, SubjectRequestControllerService, SuppressionControllerService, SystemLlmControllerService, TaxonomyControllerService, WorkStatusControllerService];

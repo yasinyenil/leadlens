@@ -20,6 +20,7 @@ import { firstValueFrom } from 'rxjs';
 import { CampaignControllerService } from '../../api/api/campaign-controller.service';
 import { CampaignRunControllerService } from '../../api/api/campaign-run-controller.service';
 import { CampaignView } from '../../api/model/campaign-view';
+import { EditDialog } from './edit-dialog';
 import { RunHistoryDialog } from './run-history-dialog';
 import { ScheduleDialog } from './schedule-dialog';
 import { describeSchedule } from './schedule';
@@ -62,6 +63,8 @@ export class Campaigns implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
+  /** The campaign whose archiving has been asked for once; a second click does it. */
+  protected readonly confirmingArchive = signal<string | null>(null);
   private readonly cursor = signal<string | null>(null);
   protected readonly hasMore = computed(() => this.cursor() !== null);
 
@@ -93,6 +96,42 @@ export class Campaigns implements OnInit {
     if (updated) {
       this.campaigns.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
       this.notice.set(`${updated.name}: ${describeSchedule(updated.scheduleCron).toLowerCase()}.`);
+    }
+  }
+
+  protected async edit(campaign: CampaignView): Promise<void> {
+    const updated = await firstValueFrom(
+      this.dialog
+        .open<EditDialog, CampaignView, CampaignView>(EditDialog, { data: campaign })
+        .afterClosed(),
+    );
+    if (updated) {
+      this.campaigns.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
+      this.notice.set($localize`${updated.name} was saved.`);
+    }
+  }
+
+  /**
+   * Archiving, not deleting: the campaign stops running and leaves the list, while its leads, notes and provenance
+   * stay (that is what the API does). Asked twice rather than in a dialog, like the suppression list does it.
+   */
+  protected async archive(campaign: CampaignView): Promise<void> {
+    if (this.confirmingArchive() !== campaign.id) {
+      this.confirmingArchive.set(campaign.id ?? null);
+      return;
+    }
+    this.confirmingArchive.set(null);
+    this.notice.set(null);
+    this.error.set(null);
+    try {
+      await firstValueFrom(this.campaignsApi.archive(campaign.id!));
+      this.campaigns.update((rows) => rows.filter((row) => row.id !== campaign.id));
+      this.notice.set($localize`${campaign.name} was archived.`);
+    } catch (e) {
+      const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
+      this.error.set(
+        $localize`${campaign.name} could not be archived: ${detail ?? $localize`unknown error`}.`,
+      );
     }
   }
 
@@ -138,5 +177,7 @@ export class Campaigns implements OnInit {
     run: (name: string | undefined) => $localize`Run ${name}`,
     schedule: (name: string | undefined) => $localize`Schedule of ${name}`,
     runs: (name: string | undefined) => $localize`Runs of ${name}`,
+    edit: (name: string | undefined) => $localize`Edit ${name}`,
+    archive: (name: string | undefined) => $localize`Archive ${name}`,
   };
 }

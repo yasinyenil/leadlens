@@ -125,6 +125,17 @@ class LeadController {
         return stats.of(campaignId);
     }
 
+    /** The same numbers over every campaign, which is what the dashboard opens with (S3-16). */
+    @GetMapping("/api/v1/stats")
+    @Operation(
+            operationId = "overallStats",
+            summary = "The dashboard KPIs across every campaign.",
+            description = "The same shape as the per-campaign KPIs, counted over all campaigns, so the dashboard can "
+                    + "show a total before a campaign is picked.")
+    LeadDtos.CampaignStats overallStats() {
+        return stats.of(null);
+    }
+
     @GetMapping("/api/v1/campaigns/{campaignId}/leads")
     @Operation(
             operationId = "listLeads",

@@ -111,4 +111,11 @@ export interface LeadControllerServiceInterface {
      */
     listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, similarTo?: string, extraHttpRequestParams?: any): Observable<PageResponseLeadListItem>;
 
+    /**
+     * The dashboard KPIs across every campaign.
+     * The same shape as the per-campaign KPIs, counted over all campaigns, so the dashboard can show a total before a campaign is picked.
+     * @endpoint get /api/v1/stats
+     */
+    overallStats(extraHttpRequestParams?: any): Observable<CampaignStats>;
+
 }

@@ -11,12 +11,14 @@ import java.net.URI;
 import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Run and keyword endpoints of docs/10. No {@code @Transactional} here: that belongs on the service (CLAUDE.md). */
@@ -59,6 +61,16 @@ class CampaignRunController {
     @Operation(operationId = "listCampaignRuns", summary = "Run history of a campaign, newest first.")
     List<CampaignRunView> history(@PathVariable UUID id) {
         return query.history(id, RUN_HISTORY_LIMIT);
+    }
+
+    @GetMapping("/api/v1/runs")
+    @Operation(
+            operationId = "listRuns",
+            summary = "The newest runs of every campaign, newest first.",
+            description = "What the dashboard shows before a campaign is picked, and how the UI sees that something "
+                    + "is running right now (status RUNNING).")
+    List<CampaignRunView> recent(@RequestParam(required = false) @Nullable Integer limit) {
+        return query.recent(limit == null ? RUN_HISTORY_LIMIT : Math.min(limit, RUN_HISTORY_LIMIT));
     }
 
     @GetMapping("/api/v1/runs/{runId}")

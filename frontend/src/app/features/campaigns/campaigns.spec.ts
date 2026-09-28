@@ -59,6 +59,40 @@ describe('Campaigns page', () => {
     expect(link.getAttribute('href')).toBe('/campaigns/new');
   });
 
+  it('archives only after a second click, and says what stays', async () => {
+    const http = await renderCampaigns();
+    http.expectOne('/api/v1/campaigns').flush(page);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Archive Warehouse NRW' }));
+    // the first click only asks; nothing has been sent yet
+    http.expectNone(`/api/v1/campaigns/${CAMPAIGN}`);
+
+    await userEvent.click(screen.getByRole('button', { name: /confirm archiving/i }));
+    const request = http.expectOne(`/api/v1/campaigns/${CAMPAIGN}`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect((await screen.findByRole('status')).textContent).toContain('was archived');
+    expect(screen.queryByText('Warehouse NRW')).toBeNull();
+  });
+
+  it('offers editing and archiving only while the campaign is not archived', async () => {
+    const http = await renderCampaigns();
+    http.expectOne('/api/v1/campaigns').flush({
+      items: [{ ...page.items[0], status: 'ARCHIVED' }],
+      nextCursor: null,
+    });
+
+    expect(await screen.findByRole('button', { name: 'Edit Warehouse NRW' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.getByRole('button', { name: 'Archive Warehouse NRW' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+  });
+
   it('explains an empty list', async () => {
     const http = await renderCampaigns();
 

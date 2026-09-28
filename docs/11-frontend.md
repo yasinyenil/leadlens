@@ -26,7 +26,7 @@ frontend/src/app/
 | Screen | Must have |
 |---|---|
 | Login | Username/password, error state |
-| Dashboard | 4 KPI tiles (leads total, new 7d, qualified, avg score), funnel by status, line chart new leads/day, table of last runs with status |
+| Dashboard | Campaign select with **All campaigns** first (the default, S3-16); 4 KPI tiles (leads total, new 7d, qualified, avg score), funnel by status, line chart new leads/day, table of last runs with status (with a campaign column while all are shown), and an "At work right now" card polling `/system/work` every 5 s: what the workers are doing, what is queued, and how many collected records are still waiting to become leads |
 | Campaign wizard | 5 steps. Step 2 shows LLM suggestions as chips (approve/reject/add). Step 3 region: Bundesland select **or** map click + radius slider |
 | Leads | Material table: name, category, city, score (badge + tooltip breakdown), signals icon, status. Filters in a side panel. Toggle to map (clustered markers coloured by score) |
 | Organization | Header with score and status dropdown. Tabs as listed above. Every field shows a small source icon (hover: source + date + evidence quote). "Similar companies" list |

@@ -9,7 +9,10 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Aggregates over the {@code lead} rows of one campaign, for the dashboard of docs/11 (S2-07). */
+/**
+ * Aggregates over the {@code lead} rows of one campaign, or of every campaign when {@code campaignId} is null, for
+ * the dashboard of docs/11 (S2-07, overall view added in S3-16).
+ */
 @Repository
 class LeadStatsRepository {
 
@@ -25,7 +28,7 @@ class LeadStatsRepository {
         this.jdbc = jdbc;
     }
 
-    Totals totals(UUID campaignId) {
+    Totals totals(@Nullable UUID campaignId) {
         return jdbc.sql("""
                         select count(*) as total,
                                count(*) filter (where first_seen_at >= now() - interval '7 days') as new7d,
@@ -33,7 +36,7 @@ class LeadStatsRepository {
                                count(*) filter (where last_scored_at > '-infinity') as scored,
                                round(avg(score) filter (where last_scored_at > '-infinity'))::int as average
                           from lead
-                         where campaign_id = :campaignId
+                         where (:campaignId::uuid is null or campaign_id = :campaignId::uuid)
                         """)
                 .param("campaignId", campaignId)
                 .query((rs, rowNum) -> new Totals(
@@ -43,9 +46,14 @@ class LeadStatsRepository {
     }
 
     /** Status to count; statuses without a lead are missing. */
-    Map<String, Integer> byStatus(UUID campaignId) {
+    Map<String, Integer> byStatus(@Nullable UUID campaignId) {
         return jdbc
-                .sql("select status, count(*) as n from lead where campaign_id = :campaignId group by status")
+                .sql("""
+                        select status, count(*) as n
+                          from lead
+                         where (:campaignId::uuid is null or campaign_id = :campaignId::uuid)
+                         group by status
+                        """)
                 .param("campaignId", campaignId)
                 .query((rs, rowNum) -> Map.entry(rs.getString("status"), rs.getInt("n")))
                 .list()
@@ -54,14 +62,14 @@ class LeadStatsRepository {
     }
 
     /** One row per day of the last {@code days} days, today included, with zero for a day without new leads. */
-    List<DayCount> newPerDay(UUID campaignId, int days) {
+    List<DayCount> newPerDay(@Nullable UUID campaignId, int days) {
         return jdbc.sql("""
                         with today as (select (now() at time zone :zone)::date as d)
                         select day::date as day, count(l.id) as n
                           from today,
                                generate_series(today.d - (:days - 1), today.d, interval '1 day') as day
                           left join lead l
-                            on l.campaign_id = :campaignId
+                            on (:campaignId::uuid is null or l.campaign_id = :campaignId::uuid)
                            and (l.first_seen_at at time zone :zone)::date = day::date
                          group by day
                          order by day
