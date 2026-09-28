@@ -28,6 +28,11 @@ spring:
     default-schema: leadlens
   modulith:
     events:
+      # The outbox is only an outbox if what it holds is picked up again. A listener runs after the publishing
+      # transaction commits, so a restart in the middle left thousands of collected documents in the table and
+      # nothing ever read them: one campaign kept its documents and never got a single lead (S3-15). Every listener
+      # writes by external id or content hash, so a replay is safe.
+      republish-outstanding-events-on-restart: true
       jdbc:
         schema-initialization:
           enabled: true           # event_publication table (outbox), see docs/02
