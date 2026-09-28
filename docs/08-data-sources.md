@@ -53,7 +53,9 @@ checked, not just the status.
 **Slots.** The instance runs a limited number of queries at a time per client (`Rate limit: 2`) and answers 429 while
 they are busy. Before every query `GET /api/status` of the same instance is read; when it announces
 `Slot available after: …, in N seconds`, the run waits that long (at most `leadlens.overpass.max-slot-wait`, 120 s).
-An instance that does not answer `/api/status` is simply asked.
+An instance that does not answer `/api/status` is simply asked. Queries are also serialised across campaigns: the
+rate limit only spaces out when a query *starts*, so two campaigns running at once still had two queries in flight
+and earned 429 and 504 from each other.
 
 Rules: a name regex is always combined with a primary tag (`office`, `shop`, `craft`, `industrial`, `building`, `amenity`, `plant:source`) because a bare name regex over a whole Bundesland times out.
 

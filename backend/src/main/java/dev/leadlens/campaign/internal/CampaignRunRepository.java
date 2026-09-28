@@ -34,10 +34,12 @@ class CampaignRunRepository {
                 .update();
     }
 
+    /** {@code clock_timestamp()}, not {@code now()}: the latter is the transaction's start, so every run that
+     * committed once looked as if it had finished in the same millisecond it began (S3-14). */
     void finish(UUID runId, String status, String outcomesJson, @Nullable String error) {
         jdbc.sql("""
                         update campaign_run
-                           set status = :status, finished_at = now(), outcomes = :outcomes::jsonb, error = :error
+                           set status = :status, finished_at = clock_timestamp(), outcomes = :outcomes::jsonb, error = :error
                          where id = :id
                         """)
                 .param("status", status)
@@ -45,6 +47,21 @@ class CampaignRunRepository {
                 .param("error", error)
                 .param("id", runId)
                 .update();
+    }
+
+    /**
+     * Marks every run that is still RUNNING as FAILED. Called at startup: a run only ends when the thread that owns
+     * it writes its result, so a restart in the middle leaves the row RUNNING forever, and the unique partial index
+     * then refuses every new run of that campaign with 409 (S3-14).
+     *
+     * @return how many runs were left over
+     */
+    int failInterrupted(String reason) {
+        return jdbc.sql("""
+                        update campaign_run
+                           set status = 'FAILED', finished_at = clock_timestamp(), error = :reason
+                         where status = 'RUNNING'
+                        """).param("reason", reason).update();
     }
 
     Optional<RunRow> find(UUID runId) {

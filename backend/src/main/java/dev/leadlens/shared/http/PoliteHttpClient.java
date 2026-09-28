@@ -183,7 +183,12 @@ public class PoliteHttpClient {
                     continue;
                 }
                 record(sample, host, "failed");
-                throw new PoliteHttpException(uri + " failed after " + attempt + " retries", e);
+                // The cause belongs in the message: this is what the dashboard shows, and "failed after 3 retries"
+                // alone hid an SSL handshake failure for a whole afternoon (S3-14).
+                throw new PoliteHttpException(
+                        uri + " failed after " + attempt + " retries: "
+                                + e.getClass().getSimpleName() + ": " + e.getMessage(),
+                        e);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 record(sample, host, "failed");

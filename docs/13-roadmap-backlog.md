@@ -630,7 +630,15 @@ then "the server is probably too busy", Jobsuche answered 403 for every term
   HTTP 200 (HTML page or `remark`) is recognised instead of read as an empty result
 - [x] `/api/status` of the same instance is asked before every query and the announced slot wait is honoured, capped
   by `leadlens.overpass.max-slot-wait`; a retry without `Retry-After` now waits at least the configured host delay
-- [x] 13 new unit tests: slot status (7), connector (3), query builder (1), Jobsuche mapper (2)
+- [x] Overpass queries are serialised app-wide: two campaigns at once kept taking each other's slots, so both only
+  collected 429 and 504
+- [x] A TLS-inspecting antivirus (Avast Web Shield) re-signs every HTTPS connection on the owner's machine, which the
+  JDK rejects; `scripts/dev.sh` passes `.dev/truststore.jks` to the backend when the file exists and documents how to
+  build it
+- [x] Runs left RUNNING by a restart are marked FAILED at startup: the unique partial index refused every new run of
+  that campaign with 409, and the dashboard showed a run that would never finish (same for `source_run`)
+- [x] 13 new unit tests: slot status (7), connector (3), query builder (1), Jobsuche mapper (2), plus 3 integration
+  tests for the interrupted-run recovery
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

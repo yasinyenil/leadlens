@@ -43,6 +43,14 @@ class OverpassConnector implements SourceConnector {
     private static final Logger log = LoggerFactory.getLogger(OverpassConnector.class);
     private static final Pattern ERROR_LINE = Pattern.compile("Error</strong>:\\s*([^<]+)");
 
+    /**
+     * docs/08 §1: one query at a time. The rate limit in {@link PoliteHttpClient} only spaces out when queries
+     * start, so two campaigns running at once still had two queries in flight and earned 429 and 504 from each
+     * other (S3-14). The connector is a singleton, so this lock is app-wide.
+     */
+    private final java.util.concurrent.locks.ReentrantLock oneQueryAtATime =
+            new java.util.concurrent.locks.ReentrantLock(true);
+
     private final PoliteHttpClient http;
     private final OverpassQueryBuilder queryBuilder;
     private final OverpassProperties properties;
@@ -78,8 +86,9 @@ class OverpassConnector implements SourceConnector {
         int failed = 0;
         String firstFailure = null;
         for (String query : queries) {
-            awaitSlot();
+            oneQueryAtATime.lock();
             try {
+                awaitSlot();
                 for (JsonNode element : elementsOf(query, context)) {
                     RawDocumentDraft draft = toDraft(element);
                     if (draft != null) {
@@ -97,6 +106,8 @@ class OverpassConnector implements SourceConnector {
                         queries.size(),
                         context.campaignId(),
                         refused.getMessage());
+            } finally {
+                oneQueryAtATime.unlock();
             }
             if (byExternalId.size() >= properties.maxElements()) {
                 log.warn(

@@ -32,11 +32,20 @@ public class SourceRunRepository {
         return id;
     }
 
+    /** Like the campaign run above: a source left RUNNING by a restart would show as running forever (S3-14). */
+    public int failInterrupted(String reason) {
+        return jdbc.sql("""
+                        update source_run
+                           set status = 'FAILED', finished_at = clock_timestamp(), error = :reason
+                         where status = 'RUNNING'
+                        """).param("reason", reason).update();
+    }
+
     public void finish(UUID runId, String status, int fetched, int stored, int unchanged, @Nullable String error) {
         jdbc.sql("""
                         update source_run
                            set status = :status,
-                               finished_at = now(),
+                               finished_at = clock_timestamp(),
                                stats = jsonb_build_object('fetched', :fetched, 'new', :stored,
                                                           'unchanged', :unchanged),
                                error = :error
