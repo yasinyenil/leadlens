@@ -76,6 +76,21 @@ cleanup() {
   info "her şey durduruldu. Veriler (pgdata volume) korunuyor."
 }
 
+# Bazı kurumsal/antivirüs TLS denetimleri (ör. Avast Web Shield) her HTTPS bağlantısını kendi kök sertifikasıyla
+# yeniden imzalar. JDK bu kökü tanımadığı için Overpass, Jobsuche gibi tüm dış çağrılar
+# "PKIX path building failed" ile düşer. Çözüm: JDK'nin cacerts kopyasına o kökü ekleyip .dev/truststore.jks olarak
+# kaydetmek (git'e girmez). Oluşturmak için:
+#   keytool -importkeystore -srckeystore "$JAVA_HOME/lib/security/cacerts" -srcstorepass changeit #           -destkeystore .dev/truststore.jks -deststorepass changeit
+#   openssl s_client -showcerts -connect example.com:443 </dev/null 2>/dev/null | openssl x509 > .dev/mitm-root.pem
+#   keytool -importcert -noprompt -alias mitm -file .dev/mitm-root.pem #           -keystore .dev/truststore.jks -storepass changeit
+# Dosya yoksa hiçbir şey eklenmez ve JDK kendi güven deposunu kullanır.
+java_tls_opts() {
+  [ -f "$LOG_DIR/truststore.jks" ] || return 0
+  local path
+  path="$(cygpath -w "$LOG_DIR/truststore.jks" 2>/dev/null || echo "$LOG_DIR/truststore.jks")"
+  printf -- '-Djavax.net.ssl.trustStore=%s -Djavax.net.ssl.trustStorePassword=changeit' "$path"
+}
+
 start() {
   docker info >/dev/null 2>&1 || fail "Docker Desktop çalışmıyor. Önce onu başlat."
   command -v node >/dev/null 2>&1 || fail "Node.js bulunamadı (24 LTS gerekli)."
@@ -103,7 +118,8 @@ start() {
 
   if has_jdk25; then
     info "backend başlatılıyor (yerel JDK)"
-    ( cd backend && ./gradlew bootRun 2>&1 | tee "$BACKEND_LOG" | sed 's/^/[backend] /' ) &
+    [ -n "$(java_tls_opts)" ] && info "TLS güven deposu kullanılıyor: .dev/truststore.jks"
+    ( cd backend && JAVA_TOOL_OPTIONS="$(java_tls_opts)" ./gradlew bootRun 2>&1 | tee "$BACKEND_LOG" | sed 's/^/[backend] /' ) &
   else
     warn "JDK 25 bulunamadı, backend konteynerde çalıştırılıyor ($GRADLE_IMAGE)"
     ( MSYS_NO_PATHCONV=1 docker run --rm --name "$BACKEND_CONTAINER" \
