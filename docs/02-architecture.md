@@ -90,7 +90,7 @@ The crawl stores `raw_document`s (source `WEBSITE`), and those documents run thr
 | `OverpassQueryJob` | 1 | Overpass fair use |
 | `JobsucheFetchJob` | 1 | 1 request/s |
 | `WebsiteCrawlJob` | 4 | per-host limit 1 request/5 s enforced by `PoliteHttpClient` |
-| `LlmExtractionJob` | **1** | Only one model fits in 4 GB VRAM. Jobs are batched by model. |
+| `WebsiteExtractionJob` (one legal notice, S3-15) | **1** | Only one model fits in 4 GB VRAM, so the job takes a lock: parallel readings would only queue inside Ollama and hold their workers. Enqueued by `RawDocumentListener` instead of being read on the listener's thread, which held a transaction — and a pooled connection — for the whole minute a reading takes |
 | `EmbeddingJob` | 1 | Runs after the extraction batch (model swap) |
 | `GeocodingJob` (every 15 min) | 1 | organization: Nominatim for locations without coordinates, 100 per run at 1 req/s (S2-09) |
 | `RescoringJob` (daily 02:40) | 1 | lead: rescores every lead of active campaigns (signals age out) |

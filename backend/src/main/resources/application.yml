@@ -14,6 +14,9 @@ spring:
       # All LeadLens tables live in schema `leadlens` (docs/07). `public` stays on the path because the
       # extensions (postgis, vector, pg_trgm, unaccent) may be installed there.
       connection-init-sql: set search_path to leadlens, public
+      # The default of 10 is shared by the web requests, the async listeners and the JobRunr workers. It ran dry
+      # during the first real runs and the UI answered 500 "Failed to obtain JDBC Connection" (S3-15).
+      maximum-pool-size: ${LEADLENS_DB_POOL_SIZE:20}
   jpa:
     open-in-view: false
     hibernate:
@@ -121,6 +124,9 @@ leadlens:
 jobrunr:
   background-job-server:
     enabled: true
+    # Crawls and legal-notice readings share these workers. Explicit rather than derived from the CPU count: each
+    # reading is one request to the local model, which answers them one at a time anyway (S3-15).
+    worker-count: ${LEADLENS_JOB_WORKERS:8}
     metrics:
       enabled: true               # jobrunr_* meters for the dashboard (S3-06)
   jobs:

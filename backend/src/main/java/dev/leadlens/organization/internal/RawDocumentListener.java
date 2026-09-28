@@ -4,7 +4,6 @@ import dev.leadlens.campaign.SourceType;
 import dev.leadlens.collection.RawDocumentStored;
 import dev.leadlens.collection.RawDocuments;
 import dev.leadlens.extraction.CsvRowMapper;
-import dev.leadlens.extraction.ExtractionResult;
 import dev.leadlens.extraction.ImpressumExtractor;
 import dev.leadlens.extraction.JobPosting;
 import dev.leadlens.extraction.JobPostingMapper;
@@ -34,7 +33,7 @@ class RawDocumentListener {
 
     private final RawDocuments documents;
     private final OsmElementMapper osm;
-    private final ImpressumExtractor impressum;
+    private final ExtractionDispatcher extractions;
     private final JobPostingMapper jobPostings;
     private final CsvRowMapper csvRows;
     private final WikidataEntityMapper wikidata;
@@ -44,14 +43,14 @@ class RawDocumentListener {
     RawDocumentListener(
             RawDocuments documents,
             OsmElementMapper osm,
-            ImpressumExtractor impressum,
+            ExtractionDispatcher extractions,
             JobPostingMapper jobPostings,
             CsvRowMapper csvRows,
             WikidataEntityMapper wikidata,
             OrganizationService organizations) {
         this.documents = documents;
         this.osm = osm;
-        this.impressum = impressum;
+        this.extractions = extractions;
         this.jobPostings = jobPostings;
         this.csvRows = csvRows;
         this.wikidata = wikidata;
@@ -110,6 +109,11 @@ class RawDocumentListener {
         organizations.recordJobPosting(posting.get(), event.campaignId());
     }
 
+    /**
+     * The reading itself is handed to a worker (S3-15): it costs a minute of local GPU time, and doing it here kept
+     * this listener's transaction — and a pooled database connection — open for that minute while every other
+     * listener waited behind it on the same executor.
+     */
     private void fromWebsite(RawDocumentStored event, RawDocuments.StoredDocument document) {
         if (!ImpressumExtractor.isLegalNotice(document.url(), document.cleanText())) {
             // An about or careers page costs a full LLM call and says nothing about who the company legally is.
@@ -117,17 +121,6 @@ class RawDocumentListener {
             log.debug("{} is not a legal notice; skipping extraction", event.externalId());
             return;
         }
-        Optional<ExtractionResult> result = impressum.extract(event.documentId(), document.url(), document.cleanText());
-        if (result.isEmpty()) {
-            log.debug("No company could be read from {}", event.externalId());
-            return;
-        }
-        if (!result.get().validationErrors().isEmpty()) {
-            log.info(
-                    "Dropped {} unverifiable field(s) from {}",
-                    result.get().validationErrors().size(),
-                    event.externalId());
-        }
-        organizations.upsert(result.get().candidate(), event.campaignId(), SourceType.WEBSITE);
+        extractions.dispatch(event.documentId(), event.campaignId());
     }
 }

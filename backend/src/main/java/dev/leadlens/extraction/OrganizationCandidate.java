@@ -245,8 +245,60 @@ public record OrganizationCandidate(
             @Nullable String city,
             String countryCode) {
 
+        /**
+         * The country as the sources write it: an Impressum says "Deutschland", OSM sometimes "Germany", and
+         * {@code location.country_code} is {@code char(2)}, so anything longer made the whole extraction fail with
+         * "value too long for type character(2)" (S3-15). The column holds a code, so a name is turned into one.
+         */
+        private static final java.util.Map<String, String> CODE_BY_NAME = java.util.Map.ofEntries(
+                java.util.Map.entry("DEUTSCHLAND", "DE"),
+                java.util.Map.entry("GERMANY", "DE"),
+                java.util.Map.entry("DEU", "DE"),
+                java.util.Map.entry("D", "DE"),
+                java.util.Map.entry("ÖSTERREICH", "AT"),
+                java.util.Map.entry("OESTERREICH", "AT"),
+                java.util.Map.entry("AUSTRIA", "AT"),
+                java.util.Map.entry("AUT", "AT"),
+                java.util.Map.entry("SCHWEIZ", "CH"),
+                java.util.Map.entry("SWITZERLAND", "CH"),
+                java.util.Map.entry("CHE", "CH"),
+                java.util.Map.entry("NIEDERLANDE", "NL"),
+                java.util.Map.entry("NETHERLANDS", "NL"),
+                java.util.Map.entry("NLD", "NL"),
+                java.util.Map.entry("BELGIEN", "BE"),
+                java.util.Map.entry("BELGIUM", "BE"),
+                java.util.Map.entry("BEL", "BE"),
+                java.util.Map.entry("LUXEMBURG", "LU"),
+                java.util.Map.entry("LUXEMBOURG", "LU"),
+                java.util.Map.entry("LUX", "LU"),
+                java.util.Map.entry("FRANKREICH", "FR"),
+                java.util.Map.entry("FRANCE", "FR"),
+                java.util.Map.entry("FRA", "FR"),
+                java.util.Map.entry("POLEN", "PL"),
+                java.util.Map.entry("POLAND", "PL"),
+                java.util.Map.entry("POL", "PL"),
+                java.util.Map.entry("DÄNEMARK", "DK"),
+                java.util.Map.entry("DENMARK", "DK"),
+                java.util.Map.entry("ITALIEN", "IT"),
+                java.util.Map.entry("ITALY", "IT"),
+                java.util.Map.entry("TSCHECHIEN", "CZ"),
+                java.util.Map.entry("CZECHIA", "CZ"));
+
+        public Address {
+            countryCode = countryCodeOf(countryCode);
+        }
+
         public boolean isEmpty() {
             return street == null && postalCode == null && city == null;
+        }
+
+        /** @return the two-letter code, or "DE" for anything unrecognised: every source of this product is German */
+        private static String countryCodeOf(@Nullable String written) {
+            String cleaned = written == null ? "" : written.trim().toUpperCase(java.util.Locale.ROOT);
+            if (cleaned.length() == 2 && cleaned.chars().allMatch(Character::isLetter)) {
+                return cleaned;
+            }
+            return CODE_BY_NAME.getOrDefault(cleaned, "DE");
         }
     }
 
