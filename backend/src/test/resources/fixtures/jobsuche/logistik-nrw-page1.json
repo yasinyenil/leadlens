@@ -1,5 +1,5 @@
 {
-  "_comment": "Second search term: finds the Krefeld posting again (same refnr) and one new one.",
+  "_comment": "Second search term: finds the Krefeld posting again (same refnr) and one new one. Deliberately still in the v4 shape: documents collected before the v6 migration must keep working (S3-14).",
   "stellenangebote": [
     {
       "beruf": "Fachkraft - Lagerlogistik",

@@ -257,7 +257,7 @@ class PoliteHttpClientTest {
     }
 
     @Test
-    void get_serverError_retriesWithExponentialBackoffAndReturnsTheLastResponse() {
+    void get_serverError_retriesWithBackoffOfAtLeastTheHostDelayAndReturnsTheLastResponse() {
         stubRobots("User-agent: *\nAllow: /\n");
         server.stubFor(get(urlEqualTo("/flaky")).willReturn(aResponse().withStatus(503)));
 
@@ -265,7 +265,9 @@ class PoliteHttpClientTest {
 
         assertThat(response.status()).isEqualTo(503);
         server.verify(4, getRequestedFor(urlEqualTo("/flaky"))); // first attempt + 3 retries
-        assertThat(sleeper.slept).contains(Duration.ofSeconds(2), Duration.ofSeconds(4), Duration.ofSeconds(8));
+        // 2s, 4s, 8s, but never shorter than the host's own delay: a busy server that is asked again two seconds
+        // later only answers 429 again, which is how the first NRW runs failed (S3-14)
+        assertThat(sleeper.slept).contains(Duration.ofSeconds(5), Duration.ofSeconds(8));
     }
 
     @Test

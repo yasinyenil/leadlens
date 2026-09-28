@@ -30,10 +30,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
-/** WireMock against fixtures in the shape of the BA Jobsuche API v4 (docs/08 §3). No Docker, no network. */
+/** WireMock against fixtures in the shape of the BA Jobsuche API v6 (docs/08 §3). No Docker, no network. */
 class JobsucheConnectorTest {
 
-    private static final String PATH = "/jobboerse/jobsuche-service/pc/v4/jobs";
+    private static final String PATH = "/jobboerse/jobsuche-service/pc/v6/jobs";
     private static final java.util.concurrent.atomic.AtomicInteger NEXT_REFNR =
             new java.util.concurrent.atomic.AtomicInteger();
 
@@ -272,13 +272,13 @@ class JobsucheConnectorTest {
         int offset = NEXT_REFNR.getAndAdd(count); // unique across pages, so no posting is deduplicated away
         for (int i = 0; i < count; i++) {
             postings.append(i == 0 ? "" : ",")
-                    .append("{\"refnr\":\"R-")
+                    .append("{\"referenznummer\":\"R-")
                     .append(offset + i)
-                    .append("\",\"titel\":\"Lagerhelfer\",\"arbeitgeber\":\"Firma ")
+                    .append("\",\"stellenangebotsTitel\":\"Lagerhelfer\",\"firma\":\"Firma ")
                     .append(offset + i)
                     .append(" GmbH\"}");
         }
-        return "{\"stellenangebote\":[" + postings + "],\"maxErgebnisse\":" + total + "}";
+        return "{\"ergebnisliste\":[" + postings + "],\"maxErgebnisse\":" + total + "}";
     }
 
     private static String fixture(String name) throws IOException {

@@ -618,6 +618,19 @@ Story format: **ID — title** · dependencies · acceptance criteria (AC). Tick
   it, so one operator's parks become one company; two firms of the same name (§ 30 HGB) are not guessed between
 - [x] 21 new unit tests: query builder (3), catalog (1), power plant mapping (11), run context (4), Jobsuche (2), plus two
   integration tests for rule 4b
+**S3-14 — The first NRW runs reached neither source** · added after the first real runs failed: OSM answered 429 and
+then "the server is probably too busy", Jobsuche answered 403 for every term
+- [x] Jobsuche v4 was withdrawn and answers `403 No match found for request`; the connector speaks v6, whose fields
+  are all renamed (`ergebnisliste`, `referenznummer`, `firma`, `stellenangebotsTitel`, `hauptberuf`,
+  `stellenlokationen[].adresse`, `datumErsteVeroeffentlichung`)
+- [x] Raw documents collected while the app spoke v4 are still read: every renamed field falls back to its old name
+- [x] Overpass asks one query per statement instead of one union: the public instance refuses a union over a
+  Bundesland while answering each statement on its own
+- [x] A refused query costs only its own tag; the source fails only when every query failed, and an error delivered as
+  HTTP 200 (HTML page or `remark`) is recognised instead of read as an empty result
+- [x] `/api/status` of the same instance is asked before every query and the announced slot wait is honoured, capped
+  by `leadlens.overpass.max-slot-wait`; a retry without `Retry-After` now waits at least the configured host delay
+- [x] 13 new unit tests: slot status (7), connector (3), query builder (1), Jobsuche mapper (2)
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

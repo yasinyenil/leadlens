@@ -34,6 +34,9 @@ import org.springframework.core.io.ClassPathResource;
 /** WireMock against a recorded Overpass response (docs/13 S1-04). No Docker, no network. */
 class OverpassConnectorTest {
 
+    private static final String NEW_LINE = "\n";
+
+    private final List<Duration> waited = new java.util.ArrayList<>();
     private WireMockServer server;
     private OverpassConnector connector;
 
@@ -45,6 +48,9 @@ class OverpassConnectorTest {
         // not because the fixture agrees with us.
         server.stubFor(get(urlEqualTo("/robots.txt"))
                 .willReturn(aResponse().withStatus(200).withBody("User-agent: *\nDisallow: /api/\n")));
+        // The connector asks for a free slot before every query (S3-14).
+        server.stubFor(get(urlEqualTo("/api/status"))
+                .willReturn(aResponse().withStatus(200).withBody("Rate limit: 2\n2 slots available now.\n")));
 
         PoliteHttpProperties properties = new PoliteHttpProperties(
                 "crawler@leadlens.test",
@@ -63,7 +69,9 @@ class OverpassConnectorTest {
         connector = new OverpassConnector(
                 http,
                 new OverpassQueryBuilder(catalog),
-                new OverpassProperties("http://localhost:" + server.port() + "/api/interpreter", 50_000));
+                new OverpassProperties(
+                        "http://localhost:" + server.port() + "/api/interpreter", 50_000, Duration.ofSeconds(120)),
+                waited::add);
     }
 
     @AfterEach
@@ -124,6 +132,39 @@ class OverpassConnectorTest {
         stubOverpass("{\"version\":0.6,\"elements\":[]}");
 
         assertThat(fetchAll()).isEmpty();
+    }
+
+    @Test
+    void fetch_oneQueryRefused_keepsWhatTheOthersFound() throws IOException {
+        stubOverpass(fixture());
+        // the query for office=logistics is refused; the campaign keeps its other tags (S3-14)
+        server.stubFor(post(urlEqualTo("/api/interpreter"))
+                .withRequestBody(containing("logistics"))
+                .willReturn(aResponse().withStatus(504)));
+
+        assertThat(fetchAll()).hasSize(3);
+    }
+
+    @Test
+    void fetch_errorPageWithStatus200_isNotReadAsAnEmptyResult() {
+        stubOverpass("<html><body><p><strong>Error</strong>: runtime error: open64: 0 Success"
+                + " /osm3s_osm_base Dispatcher_Client::request_read_and_idx::timeout.</p></body></html>");
+
+        assertThatThrownBy(this::fetchAll).isInstanceOf(OverpassException.class).hasMessageContaining("runtime error");
+    }
+
+    @Test
+    void fetch_noFreeSlot_waitsAsLongAsTheInstanceAsks() throws IOException {
+        stubOverpass(fixture());
+        server.stubFor(get(urlEqualTo("/api/status"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withBody("Rate limit: 2" + NEW_LINE + "Slot available after: 2026-09-28T10:05:16Z, in 7"
+                                + " seconds." + NEW_LINE)));
+
+        fetchAll();
+
+        assertThat(waited).isNotEmpty().allMatch(wait -> wait.equals(Duration.ofSeconds(7)));
     }
 
     // --- helpers ---------------------------------------------------------------

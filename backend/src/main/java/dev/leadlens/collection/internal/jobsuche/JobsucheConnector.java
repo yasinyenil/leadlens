@@ -71,7 +71,7 @@ class JobsucheConnector implements SourceConnector {
             for (int page = 1; page <= properties.maxPages(); page++) {
                 JsonNode result = search(term, where, page);
                 List<JsonNode> postings = new ArrayList<>();
-                result.path("stellenangebote").forEach(postings::add);
+                postings(result).forEach(postings::add);
                 // The API has no "not" parameter, so the campaign's NEGATIVE terms are applied here.
                 postings.stream()
                         .filter(posting -> !excluded(posting, context))
@@ -91,11 +91,31 @@ class JobsucheConnector implements SourceConnector {
         return byRefnr.values().stream();
     }
 
+    /**
+     * The postings of one page. v6 calls the list "ergebnisliste"; documents collected while the app still spoke v4
+     * are read by their old names as well, so a re-run does not lose them (S3-14).
+     */
+    private static JsonNode postings(JsonNode page) {
+        JsonNode list = page.path("ergebnisliste");
+        return list.isArray() ? list : page.path("stellenangebote");
+    }
+
     /** A posting is left out when its title, occupation or employer contains a term the campaign excludes. */
     private static boolean excluded(JsonNode posting, CampaignRunContext context) {
-        return context.excludes(posting.path("titel").asString(""))
-                || context.excludes(posting.path("beruf").asString(""))
-                || context.excludes(posting.path("arbeitgeber").asString(""));
+        return context.excludes(field(posting, "stellenangebotsTitel", "titel"))
+                || context.excludes(field(posting, "hauptberuf", "beruf"))
+                || context.excludes(field(posting, "firma", "arbeitgeber"));
+    }
+
+    /** The first of the given fields the posting has, so v6 and stored v4 documents are both read. */
+    private static String field(JsonNode posting, String... names) {
+        for (String name : names) {
+            String value = posting.path(name).asString("").trim();
+            if (!value.isEmpty()) {
+                return value;
+            }
+        }
+        return "";
     }
 
     private JsonNode search(String term, Area where, int page) {
@@ -157,8 +177,8 @@ class JobsucheConnector implements SourceConnector {
 
     /** A posting without an employer cannot become an organization, and one without a refnr cannot be deduplicated. */
     private java.util.Optional<RawDocumentDraft> toDraft(JsonNode posting) {
-        String refnr = posting.path("refnr").asString("");
-        String employer = posting.path("arbeitgeber").asString("");
+        String refnr = field(posting, "referenznummer", "refnr");
+        String employer = field(posting, "firma", "arbeitgeber");
         if (refnr.isBlank() || employer.isBlank()) {
             return java.util.Optional.empty();
         }

@@ -272,7 +272,11 @@ public class PoliteHttpClient {
                 .map(this::parseRetryAfter)
                 .orElse(null);
         if (afterHeader == null) {
-            return backoff(attempt + 1);
+            // Without a Retry-After, wait at least the host's own delay: retrying a busy Overpass after two seconds
+            // only earns another 429, which is how the first NRW runs failed (S3-14).
+            Duration backoff = backoff(attempt + 1);
+            Duration hostDelay = properties.delayFor(response.uri().getHost());
+            return backoff.compareTo(hostDelay) > 0 ? backoff : hostDelay;
         }
         if (afterHeader.compareTo(properties.maxRetryAfter()) > 0) {
             return null; // the server asked for longer than we are willing to hold a worker

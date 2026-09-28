@@ -1,46 +1,59 @@
 {
-  "_comment": "Shape of the BA Jobsuche API v4 (bund.dev/bundesAPI jobsuche-api). Hand-built: the API is not reachable from the environment this fixture was made in. Companies are fictional.",
-  "stellenangebote": [
+  "_comment": "Shape of the BA Jobsuche API v6 (bund.dev/bundesAPI jobsuche-api), the version that answers since v4 was withdrawn (S3-14). Companies are fictional.",
+  "ergebnisliste": [
     {
-      "beruf": "Fachkraft - Lagerlogistik",
-      "titel": "Fachkraft für Lagerlogistik (m/w/d)",
-      "refnr": "10001-1000123456-S",
-      "arbeitsort": {
-        "plz": "47809",
-        "ort": "Krefeld",
-        "strasse": "Hafenstraße 14",
-        "region": "Nordrhein-Westfalen",
-        "land": "Deutschland",
-        "koordinaten": { "lat": 51.3401, "lon": 6.5912 }
-      },
-      "arbeitgeber": "Rheinlager Krefeld GmbH",
-      "aktuelleVeroeffentlichungsdatum": "2026-09-20",
-      "modifikationsTimestamp": "2026-09-20T08:14:03.123",
-      "eintrittsdatum": "2026-10-01",
-      "kundennummerHash": "a1b2c3"
+      "stellenangebotsart": "ARBEIT",
+      "hauptberuf": "Fachkraft - Lagerlogistik",
+      "stellenangebotsTitel": "Fachkraft für Lagerlogistik (m/w/d)",
+      "referenznummer": "10001-1000123456-S",
+      "stellenlokationen": [
+        {
+          "adresse": {
+            "strasse": "Hafenstraße",
+            "hausnummer": "14",
+            "plz": "47809",
+            "ort": "Krefeld",
+            "region": "NORDRHEIN_WESTFALEN",
+            "land": "DEUTSCHLAND"
+          },
+          "breite": 51.3401,
+          "laenge": 6.5912
+        }
+      ],
+      "firma": "Rheinlager Krefeld GmbH",
+      "datumErsteVeroeffentlichung": "2026-09-20",
+      "aenderungsdatum": "2026-09-20T08:14:03.123",
+      "eintrittszeitraum": { "von": "2026-10-01" },
+      "arbeitgeberKundennummerHash": "a1b2c3"
     },
     {
-      "beruf": "Lagerist/in",
-      "titel": "Lagermitarbeiter Wareneingang (m/w/d)",
-      "refnr": "10001-1000234567-S",
-      "arbeitsort": {
-        "plz": "47053",
-        "ort": "Duisburg",
-        "region": "Nordrhein-Westfalen",
-        "land": "Deutschland",
-        "koordinaten": { "lat": 51.4344, "lon": 6.7623 }
-      },
-      "arbeitgeber": "Ruhr Logistikzentrum GmbH & Co. KG",
-      "aktuelleVeroeffentlichungsdatum": "2026-09-18",
-      "eintrittsdatum": "2026-09-18"
+      "stellenangebotsart": "ARBEIT",
+      "hauptberuf": "Lagerist/in",
+      "stellenangebotsTitel": "Lagermitarbeiter Wareneingang (m/w/d)",
+      "referenznummer": "10001-1000234567-S",
+      "stellenlokationen": [
+        {
+          "adresse": { "plz": "47053", "ort": "Duisburg", "region": "NORDRHEIN_WESTFALEN", "land": "DEUTSCHLAND" },
+          "breite": 51.4344,
+          "laenge": 6.7623
+        }
+      ],
+      "firma": "Ruhr Logistikzentrum GmbH & Co. KG",
+      "datumErsteVeroeffentlichung": "2026-09-18",
+      "eintrittszeitraum": { "von": "2026-09-18" }
     },
     {
-      "beruf": "Lagerist/in",
-      "titel": "Lagerhelfer (m/w/d) ohne Vorkenntnisse",
-      "refnr": "10001-1000345678-S",
-      "arbeitsort": { "plz": "50667", "ort": "Köln", "region": "Nordrhein-Westfalen", "land": "Deutschland" },
-      "arbeitgeber": "",
-      "aktuelleVeroeffentlichungsdatum": "2026-09-17"
+      "stellenangebotsart": "ARBEIT",
+      "hauptberuf": "Lagerist/in",
+      "stellenangebotsTitel": "Lagerhelfer (m/w/d) ohne Vorkenntnisse",
+      "referenznummer": "10001-1000345678-S",
+      "stellenlokationen": [
+        {
+          "adresse": { "plz": "50667", "ort": "Köln", "region": "NORDRHEIN_WESTFALEN", "land": "DEUTSCHLAND" }
+        }
+      ],
+      "firma": "",
+      "datumErsteVeroeffentlichung": "2026-09-17"
     }
   ],
   "maxErgebnisse": 3,

@@ -16,7 +16,7 @@ Nominatim 1 req/s with results cached (OSMF usage policy); Jobsuche 1 req/s with
 ## Source matrix
 | # | Source | Phase | What we get | Access | Limits we enforce | Legal status |
 |---|---|---|---|---|---|---|
-| 1 | **OpenStreetMap – Overpass API** | 1 | Named POIs/buildings/offices: name, tags, address, coords, website, phone | Public, no key | 1 query at a time, `[timeout:180]`, ≤ 50 queries/day, split big regions into Kreise | ODbL: allowed, requires attribution "© OpenStreetMap contributors"; derived DB = share-alike only if published |
+| 1 | **OpenStreetMap – Overpass API** | 1 | Named POIs/buildings/offices: name, tags, address, coords, website, phone | Public, no key | 1 query at a time (slot checked via `/api/status`), `[timeout:120]`, one statement per query, ≤ 50 queries/day, split big regions into Kreise | ODbL: allowed, requires attribution "© OpenStreetMap contributors"; derived DB = share-alike only if published |
 | 2 | **Company websites** | 1 | Impressum (legal name, address, register no., VAT ID, managing directors, phone, email), about text, careers | HTTP | robots.txt, 1 req / 5 s per host, ≤ 5 pages/domain/run, re-crawl ≥ 30 days | Publicly required info (§5 DDG Impressum). Collected for B2B research. GDPR applies to persons (12) |
 | 3 | **Bundesagentur für Arbeit – Jobsuche API** | 2 | Job postings: employer, title, place, coords, date, refnr → intent signals | REST, public client key `X-API-Key: jobboerse-jobsuche` (documented by bund.dev/bundesAPI) | 1 req/s, `size=100`, `veroeffentlichtseit=30` | Public job-board data. Employer names are business data |
 | 4 | **CSV import** | 1 | Lists the user legitimately has (trade-fair exhibitor lists, association members, own CRM exports) | Upload | 10 MB/file | User is responsible for the list's origin. Import asks for the source label |
@@ -36,19 +36,25 @@ Nominatim 1 req/s with results cached (OSMF usage policy); Jobsuche 1 req/s with
 ## 1. Overpass details
 Endpoint: `https://overpass-api.de/api/interpreter` (POST `data=`).
 Keyword → OSM tags mapping comes from `campaign_keyword` rows of kind `OSM_TAG`. They are suggested by the LLM from a built-in
-list of known tags (`osm-tag-catalog.json`, shipped with the app) and approved by the user. Example for "warehouse":
+list of known tags (`osm-tag-catalog.json`, shipped with the app) and approved by the user. **One statement per query.** A union of a dozen statements over a whole Bundesland is refused by the public instance
+with `runtime error: … Dispatcher_Client::request_read_and_idx::timeout. The server is probably too busy`, while the
+same statements asked one after another are all answered (S3-14). So each tag, and each primary key of the name
+search, is its own query:
 ```
-[out:json][timeout:180];
-area["ISO3166-2"="DE-NW"]["admin_level"="4"]->.r;
-(
-  nwr["building"="warehouse"]["name"](area.r);
-  nwr["industrial"~"warehouse|logistics"](area.r);
-  nwr["office"="logistics"](area.r);
-  nwr["shop"="wholesale"](area.r);
-  nwr["name"~"Logistik|Lager|Spedition|Fulfillment",i]["office"](area.r);
-);
+[out:json][timeout:120];
+area["ISO3166-2"="DE-NW"]["admin_level"="4"]->.searchArea;
+nwr["industrial"="warehouse"](area.searchArea);
 out center tags;
 ```
+A query that still fails costs only its own tag: the run keeps what the other queries found and is only FAILED when
+every one of them failed. An error can also arrive as HTTP 200 with an HTML page or a `remark`, so the body is
+checked, not just the status.
+
+**Slots.** The instance runs a limited number of queries at a time per client (`Rate limit: 2`) and answers 429 while
+they are busy. Before every query `GET /api/status` of the same instance is read; when it announces
+`Slot available after: …, in N seconds`, the run waits that long (at most `leadlens.overpass.max-slot-wait`, 120 s).
+An instance that does not answer `/api/status` is simply asked.
+
 Rules: a name regex is always combined with a primary tag (`office`, `shop`, `craft`, `industrial`, `building`, `amenity`, `plant:source`) because a bare name regex over a whole Bundesland times out.
 
 **Renewable power plants.** `plant:source=solar|wind|biogas|biomass|hydro` selects wind farms and solar parks (only
@@ -67,13 +73,18 @@ often run by a farmer under their own name and docs/12 does not allow a private 
 4. Store raw HTML + `clean_text` (boilerplate removed: nav, footer, cookie banners except Impressum content).
 
 ## 3. Jobsuche details
-`GET https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs?was={term}&wo={city|Bundesland}&umkreis={km}&angebotsart=1&veroeffentlichtseit=30&page={n}&size=100`
-Header `X-API-Key: jobboerse-jobsuche`. Relevant fields: `refnr`, `titel`, `arbeitgeber`, `arbeitsort{plz,ort,strasse,koordinaten}`, `aktuelleVeroeffentlichungsdatum`.
-- Each posting → `raw_document` (JSON) → organization candidate (employer) + `signal(JOB_POSTING)` with `external_id=refnr`.
+`GET https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs?was={term}&wo={city|Bundesland}&umkreis={km}&angebotsart=1&veroeffentlichtseit=30&page={n}&size=100`
+Header `X-API-Key: jobboerse-jobsuche`. Relevant fields: `ergebnisliste[]`, and per posting `referenznummer`, `firma`,
+`stellenangebotsTitel`, `hauptberuf`, `stellenlokationen[0]{adresse{plz,ort,strasse,hausnummer},breite,laenge}`,
+`datumErsteVeroeffentlichung`.
+v4 was withdrawn and answers `403 No match found for request` since 2026 (S3-14); v6 renamed every field listed here.
+Raw documents collected while the app spoke v4 are still read, by falling back to the old names
+(`refnr`, `arbeitgeber`, `titel`, `beruf`, `arbeitsort`, `aktuelleVeroeffentlichungsdatum`).
+- Each posting → `raw_document` (JSON) → organization candidate (employer) + `signal(JOB_POSTING)` with `external_id=referenznummer`.
 - One search per approved SEED/EXPANDED term (≤ 10 per run), ≤ 5 pages of 100 each (`leadlens.jobsuche.*`). A posting found
   by two terms is stored once. `wo` is the Bundesland name of an ADMIN_AREA campaign; for a RADIUS campaign it is the
   place at the centre (Nominatim reverse geocoding, S2-09, cached) with `umkreis={radiusKm}`. 404/204 means "no results".
-- The workplace (`arbeitsort`) becomes a location of the employer, with `geocode_source=JOBSUCHE` when the posting
+- The workplace (the first `stellenlokationen` entry) becomes a location of the employer, with `geocode_source=JOBSUCHE` when the posting
   carries coordinates. The signal links to `https://www.arbeitsagentur.de/jobsuche/jobdetail/{refnr}`.
 - **Staffing agencies**: postings from Personaldienstleister (keyword list + LLM check "is this a staffing agency?") are flagged `is_staffing_agency` and do **not** create an intent signal for the agency itself.
   The keyword list (`extraction.StaffingAgencyDetector`) matches whole words in the employer name and the posting title

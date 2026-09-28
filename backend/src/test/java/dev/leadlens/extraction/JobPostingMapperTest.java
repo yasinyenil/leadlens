@@ -6,7 +6,10 @@ import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** docs/08 §3: a posting names its employer and where the work is; both are structured fields, nothing to guess. */
+/**
+ * docs/08 §3: a posting names its employer and where the work is; both are structured fields, nothing to guess.
+ * The v4 cases stay: raw documents collected before the v6 migration are still read from the database (S3-14).
+ */
 class JobPostingMapperTest {
 
     private static final UUID DOCUMENT = UUID.randomUUID();
@@ -35,6 +38,39 @@ class JobPostingMapperTest {
         assertThat(posting.title()).isEqualTo("Fachkraft für Lagerlogistik (m/w/d)");
         assertThat(posting.occupation()).isEqualTo("Fachkraft - Lagerlogistik");
         assertThat(posting.url()).isEqualTo("https://www.arbeitsagentur.de/jobsuche/jobdetail/10001-1000123456-S");
+    }
+
+    @Test
+    void map_v6Posting_readsTheSameFieldsUnderTheirNewNames() {
+        JobPosting posting = mapper.map(DOCUMENT, """
+                        {"referenznummer": "10001-1000123456-S", "stellenangebotsTitel": "Fachkraft für Lagerlogistik (m/w/d)",
+                         "hauptberuf": "Fachkraft - Lagerlogistik", "firma": "Rheinlager Krefeld GmbH",
+                         "datumErsteVeroeffentlichung": "2026-09-20",
+                         "stellenlokationen": [{"adresse": {"plz": "47809", "ort": "Krefeld", "strasse": "Hafenstraße",
+                                                            "hausnummer": "14"},
+                                                "breite": 51.3401, "laenge": 6.5912}]}
+                        """, NOW).orElseThrow();
+
+        // v6 renamed every field this mapper reads and split the street from the house number (S3-14)
+        assertThat(posting.employer().name()).isEqualTo("Rheinlager Krefeld GmbH");
+        assertThat(posting.employer().address())
+                .isEqualTo(new OrganizationCandidate.Address("Hafenstraße 14", "47809", "Krefeld", "DE"));
+        assertThat(posting.employer().latitude()).isEqualTo(51.3401);
+        assertThat(posting.employer().longitude()).isEqualTo(6.5912);
+        assertThat(posting.refnr()).isEqualTo("10001-1000123456-S");
+        assertThat(posting.title()).isEqualTo("Fachkraft für Lagerlogistik (m/w/d)");
+        assertThat(posting.occupation()).isEqualTo("Fachkraft - Lagerlogistik");
+        assertThat(posting.publishedAt()).isEqualTo(Instant.parse("2026-09-19T22:00:00Z"));
+    }
+
+    @Test
+    void map_v6PostingDatedOnlyByItsPublicationPeriod_usesThatDate() {
+        JobPosting posting = mapper.map(DOCUMENT, """
+                        {"referenznummer": "R-1", "firma": "Firma GmbH",
+                         "veroeffentlichungszeitraum": {"von": "2026-09-20"}}
+                        """, NOW).orElseThrow();
+
+        assertThat(posting.publishedAt()).isEqualTo(Instant.parse("2026-09-19T22:00:00Z"));
     }
 
     @Test

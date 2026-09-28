@@ -2,6 +2,7 @@ package dev.leadlens.collection.internal.osm;
 
 import dev.leadlens.campaign.RegionType;
 import dev.leadlens.collection.spi.CampaignRunContext;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -14,15 +15,17 @@ import org.springframework.stereotype.Component;
 /**
  * Builds Overpass QL from a campaign's approved keywords and region (docs/08 §1).
  *
- * <p>Two rules from the doc are enforced here, both about not overloading a public service:
- * a name search is always combined with a primary tag, because a bare name regex over a Bundesland times out, and
- * only tags from {@link OsmTagCatalog} are used.
+ * <p>Three rules from the doc are enforced here, all about not overloading a public service:
+ * a name search is always combined with a primary tag, because a bare name regex over a Bundesland times out;
+ * only tags from {@link OsmTagCatalog} are used; and every statement is its own query. A union of a dozen
+ * statements over a whole Bundesland is refused by the public instance with "the server is probably too busy",
+ * while the same statements asked one by one all answer (S3-14).
  */
 @Component
 class OverpassQueryBuilder {
 
     private static final Logger log = LoggerFactory.getLogger(OverpassQueryBuilder.class);
-    private static final int TIMEOUT_SECONDS = 180;
+    private static final int TIMEOUT_SECONDS = 120;
 
     private final OsmTagCatalog catalog;
 
@@ -30,7 +33,8 @@ class OverpassQueryBuilder {
         this.catalog = catalog;
     }
 
-    String build(CampaignRunContext context) {
+    /** @return one complete query per statement, in the order they should be asked */
+    List<String> build(CampaignRunContext context) {
         List<String> tags = context.osmTags().stream()
                 .filter(tag -> {
                     boolean known = catalog.contains(tag);
@@ -46,43 +50,37 @@ class OverpassQueryBuilder {
                     "A campaign needs at least one approved OSM_TAG keyword from osm-tag-catalog.json");
         }
 
-        StringBuilder query =
-                new StringBuilder("[out:json][timeout:").append(TIMEOUT_SECONDS).append("];\n");
-        String area = regionPrefix(context.region(), query);
-        // Every statement gets the exclusion, so "Solarium" never arrives, whichever line of the union found it.
+        StringBuilder areaDefinition = new StringBuilder();
+        String area = regionPrefix(context.region(), areaDefinition);
+        // Every statement gets the exclusion, so "Solarium" never arrives, whichever query found it.
         String exclude = nameFilter(context.negativeTerms())
                 .map(regex -> "[\"name\"!~\"" + regex + "\",i]")
                 .orElse("");
 
-        query.append("(\n");
+        List<String> statements = new ArrayList<>();
         for (String tag : tags) {
             OsmTagCatalog.Entry entry = catalog.find(tag).orElseThrow();
-            query.append("  nwr[\"")
-                    .append(entry.key())
-                    .append("\"=\"")
-                    .append(entry.value())
-                    .append("\"]")
+            statements.add("nwr[\"" + entry.key() + "\"=\"" + entry.value() + "\"]"
                     // A power plant is found for its operator, which is the company; a park without one is no lead.
-                    .append(OsmTagCatalog.PLANT_SOURCE_KEY.equals(entry.key()) ? "[\"operator\"]" : "")
-                    .append(exclude)
-                    .append(area)
-                    .append(";\n");
+                    + (OsmTagCatalog.PLANT_SOURCE_KEY.equals(entry.key()) ? "[\"operator\"]" : "")
+                    + exclude
+                    + area
+                    + ";");
         }
         nameFilter(context.seedTerms()).ifPresent(regex -> {
             for (String key : catalog.primaryKeys().stream().sorted().toList()) {
-                query.append("  nwr[\"name\"~\"")
-                        .append(regex)
-                        .append("\",i][\"")
-                        .append(key)
-                        .append("\"]")
-                        .append(OsmTagCatalog.PLANT_SOURCE_KEY.equals(key) ? "[\"operator\"]" : "")
-                        .append(exclude)
-                        .append(area)
-                        .append(";\n");
+                statements.add("nwr[\"name\"~\"" + regex + "\",i][\"" + key + "\"]"
+                        + (OsmTagCatalog.PLANT_SOURCE_KEY.equals(key) ? "[\"operator\"]" : "")
+                        + exclude
+                        + area
+                        + ";");
             }
         });
-        query.append(");\nout center tags;");
-        return query.toString();
+
+        String header = "[out:json][timeout:" + TIMEOUT_SECONDS + "];\n" + areaDefinition;
+        return statements.stream()
+                .map(statement -> header + statement + "\nout center tags;")
+                .toList();
     }
 
     /** Returns the area filter that every statement gets, and appends the area definition when one is needed. */
