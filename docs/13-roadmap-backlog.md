@@ -676,6 +676,16 @@ the lead filters were three fields and the map came up empty, and the review pag
 - [x] The review page is two tabs with the open count: the categorisation queue as a searchable table, and each
   possible duplicate compared field by field with the agreeing rows marked
 - [x] 22 new frontend tests (pager 7, edit dialog 3, leads 1, review 2, status chip 7, plus the reworked ones)
+**S3-18 — Correcting a company by hand** · asked for after working with real profiles: the sources are often almost
+right, and there was no way to say so
+- [x] `PATCH /organizations/{id}` for the fields a person can judge, including unflagging a staffing agency, which
+  S2-02 had already declared a manual decision without giving anyone the button
+- [x] An empty string clears a value the sources got wrong; a field that is not sent keeps its provenance
+- [x] Contact points can be added and removed — this is how the website no source found gets in — and so can addresses,
+  which the geocoding job then puts on the map
+- [x] Every correction is written to the provenance trail as MANUAL, and a later crawl no longer overwrites it: a
+  renamed company keeps the crawler's name as an alias instead of arguing with the person
+- [x] 12 integration tests and 9 frontend tests
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

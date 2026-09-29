@@ -110,7 +110,7 @@ class OrganizationEntity {
         this.legalForm = legalForm;
     }
 
-    void setRegister(String court, String number) {
+    void setRegister(@Nullable String court, @Nullable String number) {
         this.registerCourt = court;
         this.registerNumber = number;
     }
@@ -149,5 +149,10 @@ class OrganizationEntity {
 
     void markAsStaffingAgency() {
         this.staffingAgency = true;
+    }
+
+    /** S2-02 left unflagging to a person; S3-18 gives them the button. */
+    void setStaffingAgency(boolean staffingAgency) {
+        this.staffingAgency = staffingAgency;
     }
 }

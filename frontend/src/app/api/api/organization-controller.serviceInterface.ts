@@ -11,7 +11,10 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { NewContact } from '../model/models';
+import { NewLocation } from '../model/models';
 import { OrganizationProfile } from '../model/models';
+import { PatchOrganization } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
@@ -23,11 +26,56 @@ export interface OrganizationControllerServiceInterface {
     configuration: Configuration;
 
     /**
+     * Adds a phone number, an address or the website a source never found (S3-18).
+     * 
+     * @endpoint post /api/v1/organizations/{id}/contacts
+     * @param id 
+     * @param newContact 
+     */
+    addOrganizationContact(id: string, newContact: NewContact, extraHttpRequestParams?: any): Observable<OrganizationProfile>;
+
+    /**
+     * Adds an address (S3-18).
+     * Without coordinates: the geocoding job looks them up within the quarter hour, which is also what puts the company on the map.
+     * @endpoint post /api/v1/organizations/{id}/locations
+     * @param id 
+     * @param newLocation 
+     */
+    addOrganizationLocation(id: string, newLocation: NewLocation, extraHttpRequestParams?: any): Observable<OrganizationProfile>;
+
+    /**
      * The full profile of one organization.
      * Includes locations, contacts, people, aliases and the provenance of every field, which is what the source icons of the UI show.
      * @endpoint get /api/v1/organizations/{id}
      * @param id 
      */
     getOrganization(id: string, extraHttpRequestParams?: any): Observable<OrganizationProfile>;
+
+    /**
+     * Corrects the fields a person can correct (S3-18).
+     * Only the fields that are sent change; an empty string clears a value the sources got wrong. Every change is recorded in the provenance trail as MANUAL, and a later crawl no longer overwrites it. Returns the whole profile as it now stands.
+     * @endpoint patch /api/v1/organizations/{id}
+     * @param id 
+     * @param patchOrganization 
+     */
+    patchOrganization(id: string, patchOrganization: PatchOrganization, extraHttpRequestParams?: any): Observable<OrganizationProfile>;
+
+    /**
+     * Removes one contact point (S3-18).
+     * 
+     * @endpoint delete /api/v1/organizations/{id}/contacts/{contactId}
+     * @param id 
+     * @param contactId 
+     */
+    removeOrganizationContact(id: string, contactId: string, extraHttpRequestParams?: any): Observable<OrganizationProfile>;
+
+    /**
+     * Removes one address (S3-18).
+     * 
+     * @endpoint delete /api/v1/organizations/{id}/locations/{locationId}
+     * @param id 
+     * @param locationId 
+     */
+    removeOrganizationLocation(id: string, locationId: string, extraHttpRequestParams?: any): Observable<OrganizationProfile>;
 
 }

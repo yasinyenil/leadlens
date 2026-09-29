@@ -10,6 +10,11 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
@@ -25,6 +30,7 @@ import { OrganizationProfile } from '../../api/model/organization-profile';
 import { SimilarOrganization } from '../../api/model/similar-organization';
 import { ProvenanceIcon } from '../../shared/ui/provenance/provenance-icon';
 import { LeadPanel } from './lead-panel';
+import { OrganizationEditDialog } from './organization-edit-dialog';
 
 /**
  * The organization profile of docs/11: what we know about a company and, next to every field, where it came from.
@@ -45,6 +51,10 @@ import { LeadPanel } from './lead-panel';
     MatDividerModule,
     MatProgressBarModule,
     MatTooltipModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
     ProvenanceIcon,
     LeadPanel,
   ],
@@ -56,6 +66,7 @@ export class Organization {
 
   private readonly api = inject(OrganizationControllerService);
   private readonly similarApi = inject(SimilarOrganizationsControllerService);
+  private readonly dialog = inject(MatDialog);
 
   /** Bound from the route parameter (`withComponentInputBinding`). */
   readonly id = input.required<string>();
@@ -63,6 +74,8 @@ export class Organization {
   protected readonly profile = signal<OrganizationProfile | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
+  protected readonly saving = signal(false);
   /** Loaded separately (S2-04): an organization not embedded yet simply has none, and the profile never waits. */
   protected readonly similar = signal<SimilarOrganization[]>([]);
 
@@ -93,6 +106,116 @@ export class Organization {
       const id = this.id();
       untracked(() => void this.load(id));
     });
+  }
+
+  /**
+   * S3-18: the sources are often almost right. Everything below writes the correction, records it as a manual
+   * decision and takes the profile the backend answers with, so the page never guesses what was saved.
+   */
+  protected async edit(): Promise<void> {
+    const organization = this.profile();
+    if (!organization) {
+      return;
+    }
+    const saved = await firstValueFrom(
+      this.dialog
+        .open<OrganizationEditDialog, OrganizationProfile, OrganizationProfile>(
+          OrganizationEditDialog,
+          { data: organization },
+        )
+        .afterClosed(),
+    );
+    if (saved) {
+      this.profile.set(saved);
+      this.notice.set($localize`Saved.`);
+    }
+  }
+
+  protected async addContact(type: string, value: string, input: HTMLInputElement): Promise<void> {
+    const organization = this.profile();
+    const trimmed = value.trim();
+    if (!organization || !trimmed) {
+      return;
+    }
+    await this.change(
+      () => firstValueFrom(this.api.addOrganizationContact(organization.id!, { type, value: trimmed })),
+      $localize`The contact could not be added.`,
+    );
+    input.value = '';
+  }
+
+  protected async removeContact(contactId: string | undefined): Promise<void> {
+    const organization = this.profile();
+    if (!organization || !contactId) {
+      return;
+    }
+    await this.change(
+      () => firstValueFrom(this.api.removeOrganizationContact(organization.id!, contactId)),
+      $localize`The contact could not be removed.`,
+    );
+  }
+
+  protected async addLocation(
+    street: HTMLInputElement,
+    postalCode: HTMLInputElement,
+    city: HTMLInputElement,
+  ): Promise<void> {
+    const organization = this.profile();
+    if (!organization || !(street.value || postalCode.value || city.value).trim()) {
+      return;
+    }
+    await this.change(
+      () =>
+        firstValueFrom(
+          this.api.addOrganizationLocation(organization.id!, {
+            street: street.value.trim(),
+            postalCode: postalCode.value.trim(),
+            city: city.value.trim(),
+          }),
+        ),
+      $localize`The address could not be added.`,
+    );
+    street.value = '';
+    postalCode.value = '';
+    city.value = '';
+  }
+
+  protected async removeLocation(locationId: string | undefined): Promise<void> {
+    const organization = this.profile();
+    if (!organization || !locationId) {
+      return;
+    }
+    await this.change(
+      () => firstValueFrom(this.api.removeOrganizationLocation(organization.id!, locationId)),
+      $localize`The address could not be removed.`,
+    );
+  }
+
+  /** Every correction answers with the whole profile, so there is nothing to merge by hand. */
+  private async change(
+    write: () => Promise<OrganizationProfile>,
+    whenFailed: string,
+  ): Promise<void> {
+    this.error.set(null);
+    this.notice.set(null);
+    this.saving.set(true);
+    try {
+      this.profile.set(await write());
+      this.notice.set($localize`Saved.`);
+    } catch {
+      this.error.set(whenFailed);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** Accessible names for the delete buttons, translated (S3-11). */
+  protected removeContactLabel(value: string | undefined): string {
+    return $localize`Remove ${value}`;
+  }
+
+  protected removeAddressLabel(city: string | undefined): string {
+    return $localize`Remove the address in ${city}`;
   }
 
   protected source(field: string): FieldProvenance | undefined {

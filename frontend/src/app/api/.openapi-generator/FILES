@@ -58,7 +58,9 @@ model/merge-candidate.ts
 model/merge-result.ts
 model/merge-side.ts
 model/models.ts
+model/new-contact.ts
 model/new-lead-activity.ts
+model/new-location.ts
 model/new-suppression.ts
 model/organization-category.ts
 model/organization-contact.ts
@@ -70,6 +72,7 @@ model/osm-tag-suggestion.ts
 model/page-response-campaign-view.ts
 model/page-response-lead-list-item.ts
 model/patch-campaign.ts
+model/patch-organization.ts
 model/propose-taxonomy.ts
 model/region-view.ts
 model/running-job.ts

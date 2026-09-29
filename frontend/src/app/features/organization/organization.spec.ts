@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BASE_PATH } from '../../api/variables';
 import { Organization } from './organization';
@@ -28,7 +29,7 @@ const profile = {
       countryCode: 'DE',
     },
   ],
-  contacts: [{ type: 'EMAIL', value: 'info@rheinlager-krefeld.de', generic: true }],
+  contacts: [{ id: 'k1', type: 'EMAIL', value: 'info@rheinlager-krefeld.de', generic: true }],
   people: [
     { fullName: 'Anna Bergmann', role: 'Geschäftsführer', lastConfirmedAt: '2026-09-25T08:00:00Z' },
   ],
@@ -90,7 +91,88 @@ describe('Organization profile', () => {
     } else {
       request.flush('boom', { status, statusText: 'Error' });
     }
+    return TestBed.inject(HttpTestingController);
   };
+
+  it('adds the website a source never found', async () => {
+    const http = await renderProfile();
+
+    await userEvent.type(
+      await screen.findByRole('textbox', { name: /value/i }),
+      'https://rheinlager-krefeld.de',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    const request = http.expectOne(`/api/v1/organizations/${ID}/contacts`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      type: 'WEBSITE',
+      value: 'https://rheinlager-krefeld.de',
+    });
+    request.flush({
+      ...profile,
+      contacts: [
+        ...profile.contacts,
+        { id: 'k2', type: 'WEBSITE', value: 'https://rheinlager-krefeld.de', generic: true },
+      ],
+    });
+
+    expect(await screen.findByText('https://rheinlager-krefeld.de')).toBeTruthy();
+  });
+
+  it('removes a contact that is wrong', async () => {
+    const http = await renderProfile();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /remove info@rheinlager-krefeld.de/i }),
+    );
+
+    const request = http.expectOne(`/api/v1/organizations/${ID}/contacts/k1`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush({ ...profile, contacts: [] });
+
+    await vi.waitFor(() =>
+      expect(screen.queryByText('info@rheinlager-krefeld.de')).toBeNull(),
+    );
+  });
+
+  it('adds an address, which the geocoder then puts on the map', async () => {
+    const http = await renderProfile();
+
+    await userEvent.type(await screen.findByRole('textbox', { name: /^street/i }), 'Am Hafen 2');
+    await userEvent.type(screen.getByRole('textbox', { name: /postal code/i }), '47059');
+    await userEvent.type(screen.getByRole('textbox', { name: /^city/i }), 'Duisburg');
+    await userEvent.click(screen.getByRole('button', { name: /add address/i }));
+
+    const request = http.expectOne(`/api/v1/organizations/${ID}/locations`);
+    expect(request.request.body).toEqual({
+      street: 'Am Hafen 2',
+      postalCode: '47059',
+      city: 'Duisburg',
+    });
+    request.flush({
+      ...profile,
+      locations: [
+        ...profile.locations,
+        { id: 'l2', kind: 'UNKNOWN', street: 'Am Hafen 2', postalCode: '47059', city: 'Duisburg', countryCode: 'DE' },
+      ],
+    });
+
+    // no coordinates yet, and the page says so instead of leaving it a mystery
+    expect(await screen.findAllByText(/coordinates are being looked up/i)).not.toHaveLength(0);
+  });
+
+  it('removes an address', async () => {
+    const http = await renderProfile();
+
+    await userEvent.click(await screen.findByRole('button', { name: /remove the address in krefeld/i }));
+
+    const request = http.expectOne(`/api/v1/organizations/${ID}/locations/l1`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush({ ...profile, locations: [] });
+
+    expect(await screen.findByText(/no address known/i)).toBeTruthy();
+  });
 
   it('shows the legal identity of the company', async () => {
     await renderProfile();

@@ -11,6 +11,19 @@
     <h1>
       {{ organization.name }}
       <app-provenance-icon [entry]="source('name')" />
+      <button
+        matIconButton
+        type="button"
+        class="org-edit-button"
+        aria-label="Correct the company"
+        i18n-aria-label
+        matTooltip="Correct the company"
+        i18n-matTooltip
+        [disabled]="saving()"
+        (click)="edit()"
+      >
+        <mat-icon>edit</mat-icon>
+      </button>
     </h1>
     @if (organization.legalForm) {
       <span class="org-subtitle">
@@ -28,6 +41,10 @@
       </p>
     }
   </header>
+
+  @if (notice(); as message) {
+    <p class="org-notice" role="status">{{ message }}</p>
+  }
 
   @if (organization.description) {
     <p class="org-description">
@@ -75,15 +92,52 @@
       <mat-card-content>
         @for (location of organization.locations; track location.id) {
           <p class="org-location">
-            @if (location.street) {
-              {{ location.street }}<br />
-            }
-            {{ location.postalCode }} {{ location.city }}
-            <app-provenance-icon [entry]="source('location')" />
+            <span>
+              @if (location.street) {
+                {{ location.street }}<br />
+              }
+              {{ location.postalCode }} {{ location.city }}
+              <app-provenance-icon [entry]="source('location')" />
+              @if (!location.latitude) {
+                <span class="org-pending" i18n>coordinates are being looked up</span>
+              }
+            </span>
+            <button
+              matIconButton
+              type="button"
+              [attr.aria-label]="removeAddressLabel(location.city)"
+              [disabled]="saving()"
+              (click)="removeLocation(location.id)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
           </p>
         } @empty {
           <p i18n>No address known.</p>
         }
+        <form class="org-add-address" (submit)="$event.preventDefault()">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n>Street</mat-label>
+            <input matInput #street />
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic" class="org-add-postcode">
+            <mat-label i18n>Postal code</mat-label>
+            <input matInput #postalCode />
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n>City</mat-label>
+            <input matInput #city />
+          </mat-form-field>
+          <button
+            matButton="tonal"
+            type="submit"
+            [disabled]="saving()"
+            (click)="addLocation(street, postalCode, city)"
+            i18n
+          >
+            Add address
+          </button>
+        </form>
       </mat-card-content>
     </mat-card>
 
@@ -91,17 +145,57 @@
       <mat-card-header><mat-card-title i18n>Contact</mat-card-title></mat-card-header>
       <mat-card-content>
         <mat-list>
-          @for (contact of organization.contacts; track contact.value) {
+          @for (contact of organization.contacts; track contact.id) {
             <mat-list-item>
               <mat-icon matListItemIcon>{{
                 contact.type === 'EMAIL' ? 'mail' : contact.type === 'PHONE' ? 'call' : 'language'
               }}</mat-icon>
               <span matListItemTitle>{{ contact.value }}</span>
+              <button
+                matIconButton
+                type="button"
+                matListItemMeta
+                [attr.aria-label]="removeContactLabel(contact.value)"
+                [disabled]="saving()"
+                (click)="removeContact(contact.id)"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
             </mat-list-item>
           } @empty {
             <p i18n>No contact details known.</p>
           }
         </mat-list>
+        <form class="org-add-contact" (submit)="$event.preventDefault()">
+          <mat-form-field subscriptSizing="dynamic" class="org-add-type">
+            <mat-label i18n>Kind</mat-label>
+            <mat-select #contactType value="WEBSITE">
+              <mat-option value="WEBSITE" i18n>Website</mat-option>
+              <mat-option value="EMAIL" i18n>Email</mat-option>
+              <mat-option value="PHONE" i18n>Phone</mat-option>
+              <mat-option value="FAX" i18n>Fax</mat-option>
+              <mat-option value="FORM_URL" i18n>Contact form</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n>Value</mat-label>
+            <input
+              matInput
+              #contactValue
+              placeholder="https://example.de"
+              (keydown.enter)="addContact(contactType.value, contactValue.value, contactValue)"
+            />
+          </mat-form-field>
+          <button
+            matButton="tonal"
+            type="submit"
+            [disabled]="saving()"
+            (click)="addContact(contactType.value, contactValue.value, contactValue)"
+            i18n
+          >
+            Add
+          </button>
+        </form>
       </mat-card-content>
     </mat-card>
 

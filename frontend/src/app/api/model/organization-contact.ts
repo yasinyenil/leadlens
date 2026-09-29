@@ -11,6 +11,7 @@
 
 export interface OrganizationContact { 
     generic?: boolean;
+    id?: string;
     type?: string;
     value?: string;
 }

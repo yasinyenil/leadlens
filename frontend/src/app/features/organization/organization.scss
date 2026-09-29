@@ -85,3 +85,48 @@ dd {
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
 }
+
+/* Corrections on the profile (S3-18): the delete buttons sit at the end of their row, the add forms below the list. */
+.org-edit-button {
+  vertical-align: middle;
+}
+
+.org-notice {
+  color: var(--mat-sys-primary);
+}
+
+.org-location {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.org-pending {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.org-add-address,
+.org-add-contact {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  mat-form-field {
+    flex: 1 1 8rem;
+  }
+}
+
+.org-add-postcode {
+  max-width: 7rem;
+}
+
+.org-add-type {
+  max-width: 9rem;
+}

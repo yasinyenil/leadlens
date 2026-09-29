@@ -1,6 +1,9 @@
 package dev.leadlens.organization.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -64,9 +67,12 @@ final class OrganizationDtos {
             @Nullable Double latitude,
             @Nullable Double longitude) {}
 
-    /** @param generic true for a switchboard or info@ address, which docs/12 treats as company data */
+    /**
+     * @param id needed to be able to remove the row again (S3-18)
+     * @param generic true for a switchboard or info@ address, which docs/12 treats as company data
+     */
     @Schema(name = "OrganizationContact")
-    record ContactView(String type, String value, boolean generic) {}
+    record ContactView(UUID id, String type, String value, boolean generic) {}
 
     /** docs/12 allows exactly this: the name, the business role and when the source last confirmed it. */
     @Schema(name = "OrganizationPerson")
@@ -112,6 +118,54 @@ final class OrganizationDtos {
     record AssignCategories(
             @jakarta.validation.constraints.NotNull UUID campaignId,
             @jakarta.validation.constraints.NotEmpty List<@jakarta.validation.constraints.NotBlank String> codes) {}
+
+    /**
+     * A correction a person makes on the profile (S3-18). Every field is optional: what is not sent stays as it is,
+     * and an empty string clears a value the sources got wrong. The name cannot be cleared — a company without a
+     * name is not a company.
+     */
+    @Schema(name = "PatchOrganization")
+    record PatchOrganization(
+            @Nullable @Size(min = 1, max = 300) String name,
+            @Nullable @Size(max = 100) String legalForm,
+            @Nullable @Size(max = 200) String registerCourt,
+            @Nullable @Size(max = 100) String registerNumber,
+            @Nullable @Size(max = 40) String vatId,
+            @Nullable @Size(max = 253) String domain,
+            @Nullable @Size(max = 4000) String description,
+
+            @Nullable @Pattern(regexp = "|1-9|10-49|50-249|250-999|1000\\+") String employeeRange,
+
+            @Nullable Boolean staffingAgency) {}
+
+    /**
+     * A contact point a person adds (S3-18), e.g. the website the crawler never found.
+     *
+     * @param type PHONE, EMAIL, WEBSITE, FAX or FORM_URL
+     * @param generic whether this reaches the company rather than one person; docs/12 only allows us to keep the
+     *     company's own details this way
+     */
+    @Schema(name = "NewContact")
+    record NewContact(
+            @NotBlank @Pattern(regexp = "PHONE|EMAIL|WEBSITE|FAX|FORM_URL") String type,
+
+            @NotBlank @Size(max = 500) String value,
+            @Nullable Boolean generic) {}
+
+    /**
+     * An address a person adds (S3-18). Coordinates are not given: the geocoding job looks them up, which is what
+     * puts the company on the map.
+     *
+     * @param kind HQ, BRANCH, WAREHOUSE or UNKNOWN
+     */
+    @Schema(name = "NewLocation")
+    record NewLocation(
+            @Nullable @Pattern(regexp = "HQ|BRANCH|WAREHOUSE|UNKNOWN") String kind,
+
+            @Nullable @Size(max = 300) String street,
+            @Nullable @Size(max = 20) String postalCode,
+            @Nullable @Size(max = 200) String city,
+            @Nullable @Size(min = 2, max = 2) String countryCode) {}
 
     /** One entry of "similar companies": cosine similarity of the embeddings, 1.0 being identical text. */
     @Schema(name = "SimilarOrganization")

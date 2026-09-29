@@ -152,14 +152,17 @@ class OrganizationProfileRepository {
 
     private List<ContactView> contacts(UUID id) {
         return jdbc.sql("""
-                        select type, value, is_generic
+                        select id, type, value, is_generic
                           from contact_point
                          where organization_id = :id
                          order by type, value
                         """)
                 .param("id", id)
-                .query((rs, rowNum) ->
-                        new ContactView(rs.getString("type"), rs.getString("value"), rs.getBoolean("is_generic")))
+                .query((rs, rowNum) -> new ContactView(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("type"),
+                        rs.getString("value"),
+                        rs.getBoolean("is_generic")))
                 .list();
     }
 

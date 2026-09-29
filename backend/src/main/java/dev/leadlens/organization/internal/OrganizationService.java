@@ -240,6 +240,11 @@ class OrganizationService {
         if (organization.getName().equalsIgnoreCase(candidate.name())) {
             return;
         }
+        if (details.isManuallySet(organization.getId(), "name")) {
+            // A person decided this name (S3-18); a crawl adds its own as an alias instead of arguing.
+            details.addAlias(organization.getId(), candidate.name(), source.name());
+            return;
+        }
         SourceType current = details.sourceOf(organization.getId(), "name").orElse(null);
         if (SourcePriority.outranks(source, current)) {
             details.addAlias(organization.getId(), organization.getName(), current == null ? "" : current.name());

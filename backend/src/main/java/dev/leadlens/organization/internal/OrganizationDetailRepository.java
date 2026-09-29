@@ -122,6 +122,87 @@ class OrganizationDetailRepository {
                 .update();
     }
 
+    /**
+     * Adds a contact point a person typed (S3-18) and answers with its id, also when the same value was already
+     * there: the UI needs the id to be able to remove the row again.
+     */
+    UUID addContactPointManually(UUID organizationId, String type, String value, boolean generic) {
+        addContactPoint(organizationId, type, value, generic);
+        return jdbc.sql("""
+                        select id from contact_point
+                         where organization_id = :organizationId and type = :type and value = :value
+                        """)
+                .param("organizationId", organizationId)
+                .param("type", type)
+                .param("value", value)
+                .query(UUID.class)
+                .single();
+    }
+
+    /** @return false when the contact point does not belong to this organization, which is a 404 for the caller */
+    boolean deleteContactPoint(UUID organizationId, UUID contactPointId) {
+        return jdbc.sql("delete from contact_point where id = :id and organization_id = :organizationId")
+                        .param("id", contactPointId)
+                        .param("organizationId", organizationId)
+                        .update()
+                > 0;
+    }
+
+    /**
+     * Adds an address a person typed (S3-18). No coordinates: the geocoding job of S2-09 picks up a location without
+     * them within the quarter hour, which is also what puts the company on the map.
+     */
+    UUID addLocationManually(
+            UUID organizationId,
+            String kind,
+            @Nullable String street,
+            @Nullable String postalCode,
+            @Nullable String city,
+            String countryCode) {
+        UUID id = Uuids.v7();
+        jdbc.sql("""
+                        insert into location (id, organization_id, kind, street, postal_code, city, country_code)
+                        values (:id, :organizationId, :kind, :street, :postalCode, :city, :countryCode)
+                        """)
+                .param("id", id)
+                .param("organizationId", organizationId)
+                .param("kind", kind)
+                .param("street", street)
+                .param("postalCode", postalCode)
+                .param("city", city)
+                .param("countryCode", countryCode)
+                .update();
+        return id;
+    }
+
+    /** @return false when the location does not belong to this organization */
+    boolean deleteLocation(UUID organizationId, UUID locationId) {
+        return jdbc.sql("delete from location where id = :id and organization_id = :organizationId")
+                        .param("id", locationId)
+                        .param("organizationId", organizationId)
+                        .update()
+                > 0;
+    }
+
+    /**
+     * Whether the last word on this field was a person's (S3-18). A manual correction outranks every source, so a
+     * later crawl must not quietly put the old value back.
+     */
+    boolean isManuallySet(UUID organizationId, String field) {
+        return jdbc.sql("""
+                        select method = 'MANUAL'
+                          from field_provenance
+                         where entity_type = 'organization' and entity_id = :organizationId and field = :field
+                         order by observed_at desc
+                         limit 1
+                        """)
+                .param("organizationId", organizationId)
+                .param("field", field)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
+    }
+
     void addAlias(UUID organizationId, String alias, String source) {
         jdbc.sql("""
                         insert into organization_alias (organization_id, alias, source)
