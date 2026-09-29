@@ -74,14 +74,20 @@ describe('Review page', () => {
     await vi.waitFor(() =>
       http.expectOne(`/api/v1/review/unclassified?campaignId=${CAMPAIGN}`).flush(unclassified),
     );
-    return { http, user: userEvent.setup() };
+    const user = userEvent.setup();
+    /** The two queues are tabs now (S3-17), and an inactive tab's content is hidden from the roles. */
+    const openDuplicates = async () => {
+      await user.click(await screen.findByRole('tab', { name: /possible duplicates/i }));
+    };
+    return { http, user, openDuplicates };
   };
 
   it('lists the companies that fit no category', async () => {
     await renderReview();
 
     expect(await screen.findByRole('link', { name: 'Muster Handels GmbH' })).toBeTruthy();
-    expect(screen.getByText('Großhandel mit Lager')).toBeTruthy();
+    // the description is shown truncated and repeated in its tooltip, so there are two
+    expect(screen.getAllByText('Großhandel mit Lager').length).toBeGreaterThan(0);
   });
 
   it('assigns the picked categories and takes the company off the list', async () => {
@@ -104,6 +110,28 @@ describe('Review page', () => {
     expect(screen.getByRole('status').textContent).toContain('sorted');
   });
 
+  it('counts the open work in the tabs', async () => {
+    await renderReview(categories, queue, duplicates);
+
+    expect((await screen.findByRole('tab', { name: /not categorized/i })).textContent).toContain('1');
+    expect(screen.getByRole('tab', { name: /possible duplicates/i }).textContent).toContain('1');
+  });
+
+  it('marks the fields both companies agree on', async () => {
+    const { openDuplicates } = await renderReview(categories, [], [
+      {
+        ...duplicates[0],
+        right: { ...duplicates[0].right, address: 'Hafenstraße 1, 47809 Krefeld' },
+      },
+    ]);
+    await openDuplicates();
+
+    const pair = await screen.findByRole('group', { name: /similar name/i });
+    // the address is the same on both sides, which is the evidence for merging
+    expect(pair.querySelectorAll('.review-same')).toHaveLength(1);
+    expect(pair.querySelectorAll('.review-differs').length).toBeGreaterThan(0);
+  });
+
   it('says when there is nothing to review', async () => {
     await renderReview(categories, []);
 
@@ -116,8 +144,9 @@ describe('Review page', () => {
     expect(await screen.findByText(/has no categories/i)).toBeTruthy();
   });
 
-  it('shows a possible duplicate side by side', async () => {
-    await renderReview(categories, [], duplicates);
+  it('shows a possible duplicate field by field', async () => {
+    const { openDuplicates } = await renderReview(categories, [], duplicates);
+    await openDuplicates();
 
     const pair = await screen.findByRole('group', { name: /similar name \(100 %\) in krefeld/i });
     expect(pair.textContent).toContain('Hafenstraße 1, 47809 Krefeld');
@@ -126,7 +155,8 @@ describe('Review page', () => {
   });
 
   it('merges a pair and reloads the queue', async () => {
-    const { http, user } = await renderReview(categories, [], duplicates);
+    const { http, user, openDuplicates } = await renderReview(categories, [], duplicates);
+    await openDuplicates();
 
     await user.click(await screen.findByRole('button', { name: 'Merge' }));
 
@@ -141,7 +171,8 @@ describe('Review page', () => {
   });
 
   it('keeps a pair apart', async () => {
-    const { http, user } = await renderReview(categories, [], duplicates);
+    const { http, user, openDuplicates } = await renderReview(categories, [], duplicates);
+    await openDuplicates();
 
     await user.click(await screen.findByRole('button', { name: 'Keep apart' }));
 
@@ -155,7 +186,8 @@ describe('Review page', () => {
   });
 
   it('reports a pair somebody else already decided', async () => {
-    const { http, user } = await renderReview(categories, [], duplicates);
+    const { http, user, openDuplicates } = await renderReview(categories, [], duplicates);
+    await openDuplicates();
 
     await user.click(await screen.findByRole('button', { name: 'Merge' }));
 

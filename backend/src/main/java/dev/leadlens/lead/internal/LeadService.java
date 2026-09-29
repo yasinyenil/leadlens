@@ -35,8 +35,8 @@ class LeadService {
     }
 
     PageResponse<LeadListItem> list(UUID campaignId, LeadFilter filter, @Nullable String cursor, int limit) {
-        List<UUID> matching =
-                filter.organizationFilter().isEmpty() ? null : organizations.matching(filter.organizationFilter());
+        OrganizationSearch.Filter organizationFilter = filter.organizationFilter(campaignId);
+        List<UUID> matching = organizationFilter.isEmpty() ? null : organizations.matching(organizationFilter);
         if (matching != null && matching.isEmpty()) {
             return new PageResponse<>(List.of(), null);
         }
@@ -80,8 +80,8 @@ class LeadService {
      * instead, and says so, because a Bundesland-wide campaign can produce more dots than a browser can draw.
      */
     MapDtos.FeatureCollection map(UUID campaignId, LeadFilter filter, int maxPoints) {
-        List<UUID> matching =
-                filter.organizationFilter().isEmpty() ? null : organizations.matching(filter.organizationFilter());
+        OrganizationSearch.Filter organizationFilter = filter.organizationFilter(campaignId);
+        List<UUID> matching = organizationFilter.isEmpty() ? null : organizations.matching(organizationFilter);
         if (matching != null && matching.isEmpty()) {
             return MapDtos.FeatureCollection.of(List.of(), false);
         }
@@ -141,15 +141,30 @@ class LeadService {
     }
 
     /** @param minScore only leads scoring at least this much (docs/10) */
+    /**
+     * @param category a category code of this campaign (S3-17)
+     * @param hasSignal only leads whose company has a signal, i.e. a reason to call now (S3-17)
+     */
     record LeadFilter(
             @Nullable String text,
             @Nullable String city,
             @Nullable String status,
             @Nullable Integer minScore,
-            @Nullable UUID similarTo) {
+            @Nullable UUID similarTo,
+            @Nullable String category,
+            boolean hasSignal) {
 
-        OrganizationSearch.Filter organizationFilter() {
-            return new OrganizationSearch.Filter(text, city, similarTo);
+        LeadFilter(
+                @Nullable String text,
+                @Nullable String city,
+                @Nullable String status,
+                @Nullable Integer minScore,
+                @Nullable UUID similarTo) {
+            this(text, city, status, minScore, similarTo, null, false);
+        }
+
+        OrganizationSearch.Filter organizationFilter(UUID campaignId) {
+            return new OrganizationSearch.Filter(text, city, similarTo, category, campaignId, hasSignal);
         }
     }
 }

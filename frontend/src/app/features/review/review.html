@@ -1,13 +1,14 @@
-<h1 i18n>Review</h1>
-
-<mat-form-field class="review-campaign">
-  <mat-label i18n>Campaign</mat-label>
-  <mat-select [value]="campaignId()" (valueChange)="selectCampaign($event)">
-    @for (campaign of campaigns(); track campaign.id) {
-      <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
-    }
-  </mat-select>
-</mat-form-field>
+<div class="review-header">
+  <h1 i18n>Review</h1>
+  <mat-form-field class="review-campaign" subscriptSizing="dynamic">
+    <mat-label i18n>Campaign</mat-label>
+    <mat-select [value]="campaignId()" (valueChange)="selectCampaign($event)">
+      @for (campaign of campaigns(); track campaign.id) {
+        <mat-option [value]="campaign.id">{{ campaign.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
 
 @if (loading()) {
   <mat-progress-bar mode="indeterminate" aria-label="Loading the review queue" i18n-aria-label />
@@ -16,124 +17,213 @@
   <p class="review-error" role="alert">{{ message }}</p>
 }
 @if (notice(); as message) {
-  <p role="status">{{ message }}</p>
-}
-
-<h2 i18n>Not categorized</h2>
-@if (!loading() && categories().length === 0) {
-  <p i18n>
-    This campaign has no categories, so nothing is sorted. Add them when you create a campaign.
+  <p class="review-notice" role="status">
+    <mat-icon inline>check_circle</mat-icon>
+    {{ message }}
   </p>
-} @else if (!loading() && queue().length === 0) {
-  <p i18n>Nothing to review: every company of this campaign fits a category.</p>
 }
 
-@for (organization of queue(); track organization.organizationId) {
-  <mat-card class="review-item">
-    <mat-card-header>
-      <mat-card-title>
-        <a [routerLink]="['/organizations', organization.organizationId]">{{
-          organization.name
-        }}</a>
-      </mat-card-title>
-      @if (organization.city) {
-        <mat-card-subtitle>{{ organization.city }}</mat-card-subtitle>
-      }
-    </mat-card-header>
-    <mat-card-content>
-      @if (organization.description) {
-        <p>{{ organization.description }}</p>
-      }
-      <div class="review-assign">
-        <mat-form-field>
-          <mat-label i18n>Categories for {{ organization.name }}</mat-label>
-          <mat-select
-            multiple
-            [value]="picked()[organization.organizationId!] ?? []"
-            (valueChange)="pick(organization.organizationId!, $event)"
-          >
-            @for (category of categories(); track category.code) {
-              <mat-option [value]="category.code">{{ category.label }}</mat-option>
+<mat-tab-group class="review-tabs" animationDuration="0ms">
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <span i18n>Not categorized</span>
+      <span class="review-count">{{ queue().length }}</span>
+    </ng-template>
+
+    @if (!loading() && categories().length === 0) {
+      <p class="review-empty" i18n>
+        This campaign has no categories, so nothing can be sorted. Add them in the campaign's settings, then the
+        model sorts what it can and only the rest lands here.
+      </p>
+    } @else if (!loading() && queue().length === 0) {
+      <p class="review-empty">
+        <mat-icon inline>task_alt</mat-icon>
+        <ng-container i18n>Nothing to review: every company of this campaign fits a category.</ng-container>
+      </p>
+    } @else {
+      <p class="review-explains" i18n>
+        The model could not place these companies. What you pick here is a decision: the model never overwrites it.
+      </p>
+      <mat-form-field class="review-search" subscriptSizing="dynamic">
+        <mat-label i18n>Find in this queue</mat-label>
+        <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+
+      <table mat-table [dataSource]="visibleQueue()" class="review-table">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef i18n>Company</th>
+          <td mat-cell *matCellDef="let row">
+            <a [routerLink]="['/organizations', row.organizationId]">{{ row.name }}</a>
+            @if (row.description) {
+              <span class="review-description" [matTooltip]="row.description">{{
+                row.description
+              }}</span>
             }
-          </mat-select>
-        </mat-form-field>
-        <button
-          matButton="filled"
-          type="button"
-          [disabled]="!(picked()[organization.organizationId!] ?? []).length"
-          (click)="assign(organization)"
-          i18n
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="city">
+          <th mat-header-cell *matHeaderCellDef i18n>City</th>
+          <td mat-cell *matCellDef="let row">{{ row.city ?? '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="categories">
+          <th mat-header-cell *matHeaderCellDef i18n>Categories</th>
+          <td mat-cell *matCellDef="let row">
+            <mat-form-field subscriptSizing="dynamic" class="review-picker">
+              <mat-label i18n>Categories for {{ row.name }}</mat-label>
+              <mat-select
+                multiple
+                [value]="codesOf(row.organizationId)"
+                (valueChange)="pick(row.organizationId, $event)"
+              >
+                @for (category of categories(); track category.code) {
+                  <mat-option [value]="category.code" [matTooltip]="category.description">{{
+                    category.label
+                  }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="action">
+          <th mat-header-cell *matHeaderCellDef>
+            <span class="cdk-visually-hidden" i18n>Assign</span>
+          </th>
+          <td mat-cell *matCellDef="let row">
+            <button
+              matButton="filled"
+              type="button"
+              [disabled]="codesOf(row.organizationId).length === 0"
+              (click)="assign(row)"
+              i18n
+            >
+              Assign
+            </button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+
+      <app-pager
+        label="Companies to categorize"
+        i18n-label
+        [count]="visibleQueue().length"
+        [page]="queuePage()"
+        [pageSize]="queuePageSize()"
+        [total]="matching().length"
+        [hasNext]="queuePage() * queuePageSize() < matching().length"
+        [hasPrevious]="queuePage() > 1"
+        (next)="queuePage.set(queuePage() + 1)"
+        (previous)="queuePage.set(queuePage() - 1)"
+        (pageSizeChange)="queuePageSize.set($event); queuePage.set(1)"
+      />
+    }
+  </mat-tab>
+
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <span i18n>Possible duplicates</span>
+      <span class="review-count">{{ duplicates().length }}</span>
+    </ng-template>
+
+    @if (duplicatesLoaded() && duplicates().length === 0) {
+      <p class="review-empty">
+        <mat-icon inline>task_alt</mat-icon>
+        <ng-container i18n
+          >No possible duplicates: every pair that looked alike has been decided.</ng-container
         >
-          Assign
-        </button>
-      </div>
-    </mat-card-content>
-  </mat-card>
-}
+      </p>
+    } @else {
+      <p class="review-explains" i18n>
+        These pairs look like one company, but not certainly enough to merge by themselves. Rows that agree are
+        marked; a merge keeps both companies' data and every source.
+      </p>
 
-<h2 i18n>Possible duplicates</h2>
-@if (duplicatesLoaded() && duplicates().length === 0) {
-  <p i18n>No possible duplicates: every pair that looked alike has been decided.</p>
-}
+      @for (candidate of visibleDuplicates(); track candidate.id) {
+        <mat-card
+          class="review-pair-card"
+          role="group"
+          [attr.aria-label]="duplicateLabel(candidate.reason)"
+        >
+          <div class="review-pair-head">
+            <mat-chip class="review-reason">
+              <mat-icon matChipAvatar>join_inner</mat-icon>
+              {{ candidate.reason }}
+            </mat-chip>
+            <div class="review-pair-actions">
+              <button
+                matButton="filled"
+                type="button"
+                [disabled]="deciding() === candidate.id"
+                (click)="merge(candidate)"
+              >
+                <mat-icon>merge</mat-icon>
+                <ng-container i18n>Merge</ng-container>
+              </button>
+              <button
+                matButton="tonal"
+                type="button"
+                [disabled]="deciding() === candidate.id"
+                (click)="keepApart(candidate)"
+              >
+                <mat-icon>call_split</mat-icon>
+                <ng-container i18n>Keep apart</ng-container>
+              </button>
+            </div>
+          </div>
 
-@for (candidate of duplicates(); track candidate.id) {
-  <mat-card class="review-item" role="group" [attr.aria-label]="duplicateLabel(candidate.reason)">
-    <mat-card-header>
-      <mat-card-title>{{ candidate.reason }}</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <div class="review-pair">
-        @for (side of [candidate.left, candidate.right]; track $index) {
-          @if (side) {
-            <dl class="review-side">
-              <dt i18n>Name</dt>
-              <dd>
-                <a [routerLink]="['/organizations', side.organizationId]">{{ side.name }}</a>
-              </dd>
-              @if (side.address) {
-                <dt i18n>Address</dt>
-                <dd>{{ side.address }}</dd>
+          <table class="review-compare">
+            <thead>
+              <tr>
+                <th scope="col"><span class="cdk-visually-hidden" i18n>Field</span></th>
+                <th scope="col">
+                  <a [routerLink]="organizationLink(candidate.left)">{{ candidate.left?.name }}</a>
+                </th>
+                <th scope="col">
+                  <a [routerLink]="organizationLink(candidate.right)">{{ candidate.right?.name }}</a>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of comparison(candidate); track row.field) {
+                <tr [class.review-same]="row.same" [class.review-differs]="!row.same">
+                  <th scope="row">
+                    {{ row.field }}
+                    @if (row.same) {
+                      <mat-icon
+                        inline
+                        class="review-match"
+                        aria-label="Both agree"
+                        i18n-aria-label
+                        matTooltip="Both companies have the same value here"
+                        i18n-matTooltip
+                        >check</mat-icon
+                      >
+                    }
+                  </th>
+                  <td>{{ row.left }}</td>
+                  <td>{{ row.right }}</td>
+                </tr>
               }
-              @if (side.domain) {
-                <dt i18n>Website</dt>
-                <dd>{{ side.domain }}</dd>
-              }
-              @if (side.register) {
-                <dt i18n>Register</dt>
-                <dd>{{ side.register }}</dd>
-              }
-              @if (side.phones?.length) {
-                <dt i18n>Phone</dt>
-                <dd>{{ side.phones!.join(', ') }}</dd>
-              }
-              @if (side.sources?.length) {
-                <dt i18n>Sources</dt>
-                <dd>{{ side.sources!.join(', ') }}</dd>
-              }
-            </dl>
-          }
-        }
-      </div>
-    </mat-card-content>
-    <mat-card-actions>
-      <button
-        matButton="filled"
-        type="button"
-        [disabled]="deciding() === candidate.id"
-        (click)="merge(candidate)"
-        i18n
-      >
-        Merge
-      </button>
-      <button
-        matButton
-        type="button"
-        [disabled]="deciding() === candidate.id"
-        (click)="keepApart(candidate)"
-        i18n
-      >
-        Keep apart
-      </button>
-    </mat-card-actions>
-  </mat-card>
-}
+            </tbody>
+          </table>
+        </mat-card>
+      }
+
+      <app-pager
+        label="Possible duplicates"
+        i18n-label
+        [count]="visibleDuplicates().length"
+        [page]="duplicatesPage()"
+        [pageSize]="duplicatesPageSize()"
+        [total]="duplicates().length"
+        [hasNext]="duplicatesPage() * duplicatesPageSize() < duplicates().length"
+        [hasPrevious]="duplicatesPage() > 1"
+        (next)="duplicatesPage.set(duplicatesPage() + 1)"
+        (previous)="duplicatesPage.set(duplicatesPage() - 1)"
+        (pageSizeChange)="duplicatesPageSize.set($event); duplicatesPage.set(1)"
+      />
+    }
+  </mat-tab>
+</mat-tab-group>

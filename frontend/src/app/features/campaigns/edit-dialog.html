@@ -1,0 +1,195 @@
+<h2 mat-dialog-title i18n>Edit campaign</h2>
+<mat-dialog-content>
+  <form [formGroup]="form" class="edit-form">
+    <mat-form-field>
+      <mat-label i18n>Name</mat-label>
+      <input matInput formControlName="name" maxlength="200" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n>Description</mat-label>
+      <textarea matInput formControlName="description" rows="2" maxlength="2000"></textarea>
+    </mat-form-field>
+    <div class="edit-row">
+      <mat-form-field>
+        <mat-label i18n>Sources</mat-label>
+        <mat-select formControlName="sources" multiple>
+          @for (source of sources; track source.value) {
+            <mat-option [value]="source.value">{{ source.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint i18n>Company websites are always followed when a source finds one.</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n>Status</mat-label>
+        <mat-select formControlName="status">
+          <mat-option value="ACTIVE" i18n>Active</mat-option>
+          <mat-option value="PAUSED" i18n>Paused — no runs, leads stay</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </form>
+
+  <h3 i18n>What this campaign searches for</h3>
+  <p class="edit-region">
+    <mat-icon inline>place</mat-icon>
+    <span i18n>Region: {{ region() }}</span>
+  </p>
+
+  @if (!keywordsLoaded()) {
+    <p i18n>Loading the search terms…</p>
+  } @else {
+    <section class="edit-terms">
+      <h4 i18n>Search terms</h4>
+      <p class="edit-explains" i18n>
+        Every term is searched for by name at the sources, together with the tags below.
+      </p>
+      <mat-chip-set>
+        @for (term of terms(); track term) {
+          <mat-chip-row (removed)="remove('TERM', term)">
+            {{ term }}
+            <button matChipRemove [attr.aria-label]="'Remove ' + term">
+              <mat-icon>cancel</mat-icon>
+            </button>
+          </mat-chip-row>
+        }
+      </mat-chip-set>
+      @if (terms().length === 0) {
+        <p class="edit-empty" i18n>No search term: the sources are only asked for the tags below.</p>
+      }
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n>Add a search term</mat-label>
+        <input
+          matInput
+          #termInput
+          (keydown.enter)="add('TERM', termInput.value, termInput); $event.preventDefault()"
+        />
+        <button
+          matIconButton
+          matSuffix
+          type="button"
+          aria-label="Add the search term"
+          i18n-aria-label
+          (click)="add('TERM', termInput.value, termInput)"
+        >
+          <mat-icon>add</mat-icon>
+        </button>
+      </mat-form-field>
+    </section>
+
+    <section class="edit-terms">
+      <h4 i18n>OpenStreetMap tags</h4>
+      <p class="edit-explains" i18n>
+        Each tag is one query, e.g. building=warehouse. Only tags LeadLens knows are searched.
+      </p>
+      <mat-chip-set>
+        @for (tag of osmTags(); track tag) {
+          <mat-chip-row (removed)="remove('OSM_TAG', tag)">
+            {{ tag }}
+            <button matChipRemove [attr.aria-label]="'Remove ' + tag">
+              <mat-icon>cancel</mat-icon>
+            </button>
+          </mat-chip-row>
+        }
+      </mat-chip-set>
+      @if (osmTags().length === 0) {
+        <p class="edit-empty" i18n>
+          No tag: OpenStreetMap cannot be searched without one, so this campaign skips it.
+        </p>
+      }
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n>Add a tag (key=value)</mat-label>
+        <input
+          matInput
+          #tagInput
+          placeholder="building=warehouse"
+          (keydown.enter)="add('OSM_TAG', tagInput.value, tagInput); $event.preventDefault()"
+        />
+        <button
+          matIconButton
+          matSuffix
+          type="button"
+          aria-label="Add the tag"
+          i18n-aria-label
+          (click)="add('OSM_TAG', tagInput.value, tagInput)"
+        >
+          <mat-icon>add</mat-icon>
+        </button>
+      </mat-form-field>
+    </section>
+
+    <section class="edit-terms">
+      <h4 i18n>Excluded words</h4>
+      <p class="edit-explains" i18n>
+        A company whose name contains one of these is not collected, and a job posting with it is dropped.
+      </p>
+      <mat-chip-set>
+        @for (negative of negatives(); track negative) {
+          <mat-chip-row (removed)="remove('NEGATIVE', negative)">
+            {{ negative }}
+            <button matChipRemove [attr.aria-label]="'Remove ' + negative">
+              <mat-icon>cancel</mat-icon>
+            </button>
+          </mat-chip-row>
+        }
+      </mat-chip-set>
+      @if (negatives().length === 0) {
+        <p class="edit-empty" i18n>Nothing is excluded yet.</p>
+      }
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n>Exclude a word</mat-label>
+        <input
+          matInput
+          #negativeInput
+          placeholder="Solarium"
+          (keydown.enter)="
+            add('NEGATIVE', negativeInput.value, negativeInput); $event.preventDefault()
+          "
+        />
+        <button
+          matIconButton
+          matSuffix
+          type="button"
+          aria-label="Exclude the word"
+          i18n-aria-label
+          (click)="add('NEGATIVE', negativeInput.value, negativeInput)"
+        >
+          <mat-icon>add</mat-icon>
+        </button>
+      </mat-form-field>
+    </section>
+
+    <section class="edit-terms">
+      <h4 i18n>Categories</h4>
+      @if (categories().length === 0) {
+        <p class="edit-empty" i18n>
+          No categories: every company stays unclassified and scores no category points.
+        </p>
+      } @else {
+        <mat-chip-set>
+          @for (category of categories(); track category.code) {
+            <mat-chip [matTooltip]="category.description">{{ category.label }}</mat-chip>
+          }
+        </mat-chip-set>
+      }
+    </section>
+  }
+
+  @if (termError(); as message) {
+    <p class="edit-error" role="alert">{{ message }}</p>
+  }
+  @if (error(); as message) {
+    <p class="edit-error" role="alert">{{ message }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton mat-dialog-close type="button" i18n>Cancel</button>
+  <button
+    matButton="filled"
+    type="button"
+    [disabled]="saving() || form.invalid"
+    (click)="save()"
+    i18n
+  >
+    Save
+  </button>
+</mat-dialog-actions>

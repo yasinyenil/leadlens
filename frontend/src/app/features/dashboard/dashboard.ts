@@ -25,6 +25,7 @@ import { CampaignStats } from '../../api/model/campaign-stats';
 import { CampaignView } from '../../api/model/campaign-view';
 import { WorkStatus } from '../../api/model/work-status';
 import { WorkStatusControllerService } from '../../api/api/work-status-controller.service';
+import { StatusChip } from '../../shared/ui/status-chip/status-chip';
 import { DailyChart } from './daily-chart';
 
 /** How many runs the "last runs" table shows; the full history is one click away on the campaigns page. */
@@ -54,6 +55,7 @@ const WORK_REFRESH_MS = 5000;
     MatProgressBarModule,
     MatTableModule,
     DailyChart,
+    StatusChip,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',

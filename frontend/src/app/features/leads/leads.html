@@ -26,9 +26,44 @@
       <input matInput formControlName="city" />
     </mat-form-field>
 
+    <mat-form-field>
+      <mat-label i18n>Status</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="" i18n>Any</mat-option>
+        @for (status of leadStatuses; track status) {
+          <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label i18n>Category</mat-label>
+      <mat-select formControlName="category">
+        <mat-option value="" i18n>Any</mat-option>
+        @for (category of store.categories(); track category.code) {
+          <mat-option [value]="category.code">{{ category.label }}</mat-option>
+        }
+      </mat-select>
+      @if (store.categories().length === 0) {
+        <mat-hint i18n>This campaign has no categories.</mat-hint>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label i18n>Minimum score</mat-label>
+      <input matInput type="number" formControlName="minScore" min="0" max="100" step="5" />
+      <mat-hint i18n>0–100</mat-hint>
+    </mat-form-field>
+
+    <mat-checkbox class="leads-filter-signal" formControlName="hasSignal" i18n
+      >Only with a signal</mat-checkbox
+    >
+
     <div class="leads-filter-actions">
       <button matButton="filled" type="submit" i18n>Apply</button>
-      <button matButton type="button" (click)="reset()" i18n>Reset</button>
+      <button matButton type="button" [disabled]="!store.hasFilters()" (click)="reset()" i18n>
+        Reset
+      </button>
     </div>
   </form>
 </mat-card>
@@ -71,6 +106,24 @@
 }
 
 @if (view() === 'map') {
+  @if (store.mapFeatures().length === 0) {
+    <p class="leads-empty" i18n>
+      No company of this campaign has a known location yet. Coordinates come from OpenStreetMap, from a job posting
+      or from looking up the address, which happens in the background.
+    </p>
+  } @else {
+    <div class="leads-map-head">
+      <p class="leads-map-count" role="status" i18n>
+        {{ store.mapFeatures().length }} locations. Click a marker for the company.
+      </p>
+      <ul class="leads-legend" aria-label="What the colours mean" i18n-aria-label>
+        <li><span class="lead-marker lead-marker--high"></span><ng-container i18n>70+</ng-container></li>
+        <li><span class="lead-marker lead-marker--mid"></span><ng-container i18n>40–69</ng-container></li>
+        <li><span class="lead-marker lead-marker--low"></span><ng-container i18n>1–39</ng-container></li>
+        <li><span class="lead-marker"></span><ng-container i18n>not scored</ng-container></li>
+      </ul>
+    </div>
+  }
   @if (store.mapTruncated()) {
     <p class="leads-truncated" i18n>
       Only the first 5,000 locations are drawn. Narrow the filters to see the rest.
@@ -131,9 +184,17 @@
     <tr mat-row *matRowDef="let row; columns: columns"></tr>
   </table>
 
-  @if (store.hasMore()) {
-    <button matButton type="button" class="leads-more" (click)="store.loadMore()" i18n>
-      Load more
-    </button>
-  }
+  <app-pager
+    label="Leads"
+    i18n-label
+    [count]="store.items().length"
+    [page]="store.pages.page()"
+    [pageSize]="store.pages.pageSize()"
+    [hasNext]="store.pages.hasNext()"
+    [hasPrevious]="store.pages.hasPrevious()"
+    [busy]="store.loading()"
+    (next)="store.pages.nextPage()"
+    (previous)="store.pages.previousPage()"
+    (pageSizeChange)="store.pages.setPageSize($event)"
+  />
 }

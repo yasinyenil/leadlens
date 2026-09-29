@@ -93,11 +93,23 @@ class JdbcOrganizationSearch implements OrganizationSearch {
                                    select 1 from location l
                                     where l.organization_id = o.id
                                       and lower(l.city) = :city))
+                           and (:category::text is null or exists (
+                                   select 1
+                                     from organization_category oc
+                                     join taxonomy_category tc on tc.id = oc.category_id
+                                    where oc.organization_id = o.id
+                                      and tc.campaign_id = :campaignId
+                                      and tc.code = :category))
+                           and (not :hasSignal or exists (
+                                   select 1 from signal s where s.organization_id = o.id))
                         """)
                 .param("text", text)
                 .param("semanticIds", semanticIds == null ? new String[0] : semanticIds)
                 .param("similarIds", similarIds)
                 .param("city", lowerOrNull(filter.city()))
+                .param("category", filter.hasCategory() ? filter.category() : null)
+                .param("campaignId", filter.campaignId())
+                .param("hasSignal", filter.hasSignal())
                 .query(UUID.class)
                 .list();
     }

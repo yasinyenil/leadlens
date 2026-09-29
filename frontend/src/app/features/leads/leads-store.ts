@@ -2,10 +2,32 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CampaignControllerService } from '../../api/api/campaign-controller.service';
 import { LeadControllerService } from '../../api/api/lead-controller.service';
+import { TaxonomyControllerService } from '../../api/api/taxonomy-controller.service';
 import { CampaignView } from '../../api/model/campaign-view';
 import { LeadListItem } from '../../api/model/lead-list-item';
 import { LeadMapFeature } from '../../api/model/lead-map-feature';
+import { TaxonomyCategory } from '../../api/model/taxonomy-category';
+import { CursorPages } from '../../shared/ui/pager/cursor-pages';
 import { saveFile } from '../../shared/save-file';
+
+/** The filters of docs/10, as the page holds them. Empty strings mean "not filtered". */
+export interface LeadFilters {
+  q: string;
+  city: string;
+  status: string;
+  minScore: number | null;
+  category: string;
+  hasSignal: boolean;
+}
+
+const NO_FILTERS: LeadFilters = {
+  q: '',
+  city: '',
+  status: '',
+  minScore: null,
+  category: '',
+  hasSignal: false,
+};
 
 /**
  * Signal store for the leads page (ADR-0006: a small store per feature instead of NgRx).
@@ -17,36 +39,73 @@ import { saveFile } from '../../shared/save-file';
 export class LeadsStore {
   private readonly leadsApi = inject(LeadControllerService);
   private readonly campaignsApi = inject(CampaignControllerService);
+  private readonly taxonomyApi = inject(TaxonomyControllerService);
 
-  private readonly leads = signal<LeadListItem[]>([]);
-  private readonly cursor = signal<string | null>(null);
-  private readonly busy = signal(false);
   private readonly failure = signal<string | null>(null);
   private readonly features = signal<LeadMapFeature[]>([]);
   private readonly truncated = signal(false);
 
   readonly campaigns = signal<CampaignView[]>([]);
   readonly campaignId = signal<string | null>(null);
-  readonly text = signal('');
-  readonly city = signal('');
+  readonly categories = signal<TaxonomyCategory[]>([]);
+  readonly filters = signal<LeadFilters>(NO_FILTERS);
 
-  readonly items = this.leads.asReadonly();
+  /** One page of leads, walked by the shared pager (S3-17). */
+  readonly pages = new CursorPages<LeadListItem>(
+    (cursor, limit) => {
+      const campaignId = this.campaignId();
+      if (campaignId === null) {
+        return Promise.resolve({ items: [], nextCursor: null });
+      }
+      const filters = this.filters();
+      return firstValueFrom(
+        this.leadsApi.listLeads(
+          campaignId,
+          filters.q || undefined,
+          filters.city || undefined,
+          filters.status || undefined,
+          filters.minScore ?? undefined,
+          cursor,
+          limit,
+          undefined,
+          filters.category || undefined,
+          filters.hasSignal || undefined,
+        ),
+      );
+    },
+    $localize`The leads could not be loaded.`,
+  );
+
+  readonly items = this.pages.items;
   readonly mapFeatures = this.features.asReadonly();
   readonly mapTruncated = this.truncated.asReadonly();
-  readonly loading = this.busy.asReadonly();
-  readonly error = this.failure.asReadonly();
-  readonly hasMore = computed(() => this.cursor() !== null);
-  readonly isEmpty = computed(() => !this.busy() && this.leads().length === 0);
+  readonly loading = this.pages.busy;
+  readonly error = computed(() => this.failure() ?? this.pages.error());
+  readonly isEmpty = this.pages.isEmpty;
+  readonly hasFilters = computed(() => {
+    const filters = this.filters();
+    return (
+      filters.q !== '' ||
+      filters.city !== '' ||
+      filters.status !== '' ||
+      filters.minScore !== null ||
+      filters.category !== '' ||
+      filters.hasSignal
+    );
+  });
 
-  /** Loads the campaigns and selects the first one, because a leads list without a campaign shows nothing. */
+  /**
+   * Loads the campaigns and selects the one most likely to be worth looking at: the newest, because the list comes
+   * newest last (docs/10). Picking the first one showed the oldest campaign, which in practice was an abandoned one
+   * with no leads at all — and an empty table and an empty map looked like a broken page (S3-17).
+   */
   async init(): Promise<void> {
     try {
       const page = await firstValueFrom(this.campaignsApi.list());
       this.campaigns.set(page.items ?? []);
-      const first = this.campaigns()[0];
-      if (first?.id) {
-        this.campaignId.set(first.id);
-        await this.search();
+      const newest = this.campaigns()[this.campaigns().length - 1];
+      if (newest?.id) {
+        await this.selectCampaign(newest.id);
       }
     } catch {
       this.failure.set($localize`The campaigns could not be loaded.`);
@@ -55,14 +114,26 @@ export class LeadsStore {
 
   async selectCampaign(campaignId: string): Promise<void> {
     this.campaignId.set(campaignId);
+    this.categories.set([]);
+    // A category only means something inside its campaign, so the filter's options come with the campaign.
+    void firstValueFrom(this.taxonomyApi.getTaxonomy(campaignId))
+      .then((categories) => this.categories.set(categories))
+      .catch(() => this.categories.set([]));
+    this.filters.update((current) => ({ ...current, category: '' }));
     await this.search();
   }
 
-  /** Runs the current filters from the top. */
-  async search(): Promise<void> {
-    this.cursor.set(null);
-    this.leads.set([]);
-    await this.fetch();
+  /** Applies the filters from the first page. */
+  async search(filters?: Partial<LeadFilters>): Promise<void> {
+    if (filters) {
+      this.filters.update((current) => ({ ...current, ...filters }));
+    }
+    await this.pages.reload();
+  }
+
+  async clearFilters(): Promise<void> {
+    this.filters.set(NO_FILTERS);
+    await this.pages.reload();
   }
 
   /**
@@ -74,47 +145,24 @@ export class LeadsStore {
     if (campaignId === null) {
       return;
     }
+    const filters = this.filters();
     try {
       const map = await firstValueFrom(
-        this.leadsApi.leadMap(campaignId, this.text() || undefined, this.city() || undefined),
+        this.leadsApi.leadMap(
+          campaignId,
+          filters.q || undefined,
+          filters.city || undefined,
+          filters.status || undefined,
+          filters.minScore ?? undefined,
+          undefined,
+          filters.category || undefined,
+          filters.hasSignal || undefined,
+        ),
       );
       this.features.set(map.features ?? []);
       this.truncated.set(map.truncated ?? false);
     } catch {
       this.failure.set($localize`The map could not be loaded.`);
-    }
-  }
-
-  async loadMore(): Promise<void> {
-    if (this.cursor() !== null) {
-      await this.fetch();
-    }
-  }
-
-  private async fetch(): Promise<void> {
-    const campaignId = this.campaignId();
-    if (campaignId === null || this.busy()) {
-      return;
-    }
-    this.busy.set(true);
-    this.failure.set(null);
-    try {
-      const page = await firstValueFrom(
-        this.leadsApi.listLeads(
-          campaignId,
-          this.text() || undefined,
-          this.city() || undefined,
-          undefined,
-          undefined,
-          this.cursor() ?? undefined,
-        ),
-      );
-      this.leads.update((current) => [...current, ...(page.items ?? [])]);
-      this.cursor.set(page.nextCursor ?? null);
-    } catch {
-      this.failure.set($localize`The leads could not be loaded.`);
-    } finally {
-      this.busy.set(false);
     }
   }
 
@@ -128,14 +176,17 @@ export class LeadsStore {
     if (campaignId === null) {
       return { rows: 0, suppressed: 0 };
     }
+    const filters = this.filters();
     const response = await firstValueFrom(
       this.leadsApi.exportLeads(
         campaignId,
-        this.text() || undefined,
-        this.city() || undefined,
+        filters.q || undefined,
+        filters.city || undefined,
+        filters.status || undefined,
+        filters.minScore ?? undefined,
         undefined,
-        undefined,
-        undefined,
+        filters.category || undefined,
+        filters.hasSignal || undefined,
         'response',
       ),
     );

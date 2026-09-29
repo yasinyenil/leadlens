@@ -59,9 +59,13 @@ class LeadController {
             @RequestParam(required = false) @Nullable String status,
             @RequestParam(required = false) @Nullable Integer minScore,
             @RequestParam(required = false) @Nullable UUID similarTo,
+            @RequestParam(required = false) @Nullable String category,
+            @RequestParam(defaultValue = "false") boolean hasSignal,
             Principal principal) {
         LeadExportService.Export export = exports.export(
-                campaignId, new LeadService.LeadFilter(q, city, status, minScore, similarTo), user(principal));
+                campaignId,
+                new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal),
+                user(principal));
         return ResponseEntity.ok()
                 .header("Content-Type", "text/csv; charset=UTF-8")
                 .header(
@@ -142,7 +146,8 @@ class LeadController {
             summary = "Lists the leads of a campaign, highest score first.",
             description =
                     "Each lead carries its score and the score's breakdown (docs/09 §7). Filters: q (full text over name and "
-                            + "description, plus semantically close companies), city, status, minScore, similarTo (only the "
+                            + "description, plus semantically close companies), city, status, minScore, category (a category code of "
+                            + "this campaign), hasSignal (only companies with a reason to call now), similarTo (only the "
                             + "companies most similar to that organization). Cursor pagination.")
     PageResponse<LeadListItem> list(
             @PathVariable UUID campaignId,
@@ -153,10 +158,12 @@ class LeadController {
             @RequestParam(required = false) @Nullable String cursor,
             @RequestParam(required = false) @Nullable Integer limit,
             // last, so the generated client's positional arguments stay where they were
-            @RequestParam(required = false) @Nullable UUID similarTo) {
+            @RequestParam(required = false) @Nullable UUID similarTo,
+            @RequestParam(required = false) @Nullable String category,
+            @RequestParam(defaultValue = "false") boolean hasSignal) {
         return leads.list(
                 campaignId,
-                new LeadService.LeadFilter(q, city, status, minScore, similarTo),
+                new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal),
                 cursor,
                 PageResponse.sanitiseLimit(limit));
     }
@@ -173,7 +180,12 @@ class LeadController {
             @RequestParam(required = false) @Nullable String city,
             @RequestParam(required = false) @Nullable String status,
             @RequestParam(required = false) @Nullable Integer minScore,
-            @RequestParam(required = false) @Nullable UUID similarTo) {
-        return leads.map(campaignId, new LeadService.LeadFilter(q, city, status, minScore, similarTo), MAX_MAP_POINTS);
+            @RequestParam(required = false) @Nullable UUID similarTo,
+            @RequestParam(required = false) @Nullable String category,
+            @RequestParam(defaultValue = "false") boolean hasSignal) {
+        return leads.map(
+                campaignId,
+                new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal),
+                MAX_MAP_POINTS);
     }
 }

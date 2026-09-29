@@ -13,8 +13,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { CursorPages } from '../../shared/ui/pager/cursor-pages';
+import { Pager } from '../../shared/ui/pager/pager';
+import { StatusChip } from '../../shared/ui/status-chip/status-chip';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CampaignControllerService } from '../../api/api/campaign-controller.service';
@@ -41,6 +45,9 @@ import { describeSchedule } from './schedule';
     MatIconModule,
     MatProgressBarModule,
     MatTooltipModule,
+    MatSlideToggleModule,
+    Pager,
+    StatusChip,
   ],
   templateUrl: './campaigns.html',
   styleUrl: './campaigns.scss',
@@ -59,21 +66,31 @@ export class Campaigns implements OnInit {
     'createdAt',
     'actions',
   ] as const;
-  protected readonly campaigns = signal<CampaignView[]>([]);
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
+  /** Archived campaigns are hidden by default (docs/10); this is how they are found again. */
+  protected readonly includeArchived = signal(false);
   protected readonly notice = signal<string | null>(null);
   /** The campaign whose archiving has been asked for once; a second click does it. */
   protected readonly confirmingArchive = signal<string | null>(null);
-  private readonly cursor = signal<string | null>(null);
-  protected readonly hasMore = computed(() => this.cursor() !== null);
+
+  /** One page of campaigns, paged by the shared pager (S3-17). */
+  protected readonly pages = new CursorPages<CampaignView>(
+    (cursor, limit) =>
+      firstValueFrom(this.campaignsApi.list(cursor, limit, this.includeArchived())),
+    $localize`The campaigns could not be loaded.`,
+  );
+
+  protected readonly campaigns = this.pages.items;
+  protected readonly loading = this.pages.busy;
+  private readonly loadError = signal<string | null>(null);
+  protected readonly error = computed(() => this.loadError() ?? this.pages.error());
 
   async ngOnInit(): Promise<void> {
-    await this.load();
+    await this.pages.reload();
   }
 
-  protected async loadMore(): Promise<void> {
-    await this.load(this.cursor() ?? undefined);
+  protected async showArchived(include: boolean): Promise<void> {
+    this.includeArchived.set(include);
+    await this.pages.reload();
   }
 
   protected region(campaign: CampaignView): string {
@@ -94,8 +111,8 @@ export class Campaigns implements OnInit {
         .afterClosed(),
     );
     if (updated) {
-      this.campaigns.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
       this.notice.set(`${updated.name}: ${describeSchedule(updated.scheduleCron).toLowerCase()}.`);
+      await this.pages.reload();
     }
   }
 
@@ -106,8 +123,8 @@ export class Campaigns implements OnInit {
         .afterClosed(),
     );
     if (updated) {
-      this.campaigns.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
       this.notice.set($localize`${updated.name} was saved.`);
+      await this.pages.reload();
     }
   }
 
@@ -122,14 +139,14 @@ export class Campaigns implements OnInit {
     }
     this.confirmingArchive.set(null);
     this.notice.set(null);
-    this.error.set(null);
+    this.loadError.set(null);
     try {
       await firstValueFrom(this.campaignsApi.archive(campaign.id!));
-      this.campaigns.update((rows) => rows.filter((row) => row.id !== campaign.id));
       this.notice.set($localize`${campaign.name} was archived.`);
+      await this.pages.reload();
     } catch (e) {
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
-      this.error.set(
+      this.loadError.set(
         $localize`${campaign.name} could not be archived: ${detail ?? $localize`unknown error`}.`,
       );
     }
@@ -141,7 +158,7 @@ export class Campaigns implements OnInit {
 
   protected async run(campaign: CampaignView): Promise<void> {
     this.notice.set(null);
-    this.error.set(null);
+    this.loadError.set(null);
     try {
       await firstValueFrom(this.runsApi.startCampaignRun(campaign.id!));
       this.notice.set(
@@ -150,23 +167,9 @@ export class Campaigns implements OnInit {
     } catch (e) {
       // 409 carries the reason: not active, no sources, no approved keyword, already running (S1-12)
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;
-      this.error.set(
+      this.loadError.set(
         $localize`${campaign.name} could not be started: ${detail ?? $localize`unknown error`}.`,
       );
-    }
-  }
-
-  private async load(cursor?: string): Promise<void> {
-    this.loading.set(true);
-    this.error.set(null);
-    try {
-      const page = await firstValueFrom(this.campaignsApi.list(cursor));
-      this.campaigns.update((current) => [...current, ...(page.items ?? [])]);
-      this.cursor.set(page.nextCursor ?? null);
-    } catch {
-      this.error.set($localize`The campaigns could not be loaded.`);
-    } finally {
-      this.loading.set(false);
     }
   }
 

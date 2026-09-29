@@ -47,3 +47,38 @@
 .leads-truncated {
   margin-bottom: 0.5rem;
 }
+
+/* The map header: how many points are drawn, and what the colours mean (S3-17). */
+.leads-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.leads-map-count {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.leads-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}
+
+.leads-filter-signal {
+  align-self: center;
+}

@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/angular';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/angular';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { LeadMapFeature } from '../../../api/model/lead-map-feature';
 import { LeadMap } from './lead-map';
@@ -54,7 +53,9 @@ describe('Lead map', () => {
     fixture.componentInstance.organizationSelected.subscribe(selected);
 
     await vi.waitFor(() => expect(container.querySelector('.lead-marker')).toBeTruthy());
-    await userEvent.click(container.querySelector('.leaflet-marker-icon') as HTMLElement);
+    // fireEvent, not userEvent: userEvent hovers first, which opens the marker's tooltip, and in jsdom — where
+    // nothing has a size — the click then lands on the tooltip instead of the marker (S3-17).
+    fireEvent.click(container.querySelector('.leaflet-marker-icon') as HTMLElement);
 
     expect(selected).toHaveBeenCalledWith('0199a000-0000-7000-8000-000000000020');
   });

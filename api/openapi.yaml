@@ -182,8 +182,9 @@ paths:
     get:
       description: "Each lead carries its score and the score's breakdown (docs/09\
         \ §7). Filters: q (full text over name and description, plus semantically\
-        \ close companies), city, status, minScore, similarTo (only the companies\
-        \ most similar to that organization). Cursor pagination."
+        \ close companies), city, status, minScore, category (a category code of this\
+        \ campaign), hasSignal (only companies with a reason to call now), similarTo\
+        \ (only the companies most similar to that organization). Cursor pagination."
       operationId: listLeads
       parameters:
       - in: path
@@ -230,6 +231,17 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: category
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: hasSignal
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           content:
@@ -282,6 +294,17 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: category
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: hasSignal
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           content:
@@ -334,6 +357,17 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: category
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: hasSignal
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           content:

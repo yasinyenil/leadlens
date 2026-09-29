@@ -42,18 +42,34 @@ public interface OrganizationSearch {
      *     embedding is semantically close to it (S2-04)
      * @param city matched against the city of any of the locations
      * @param similarTo only the organizations most similar to this one (docs/10 {@code similarTo}, S2-04)
+     * @param category only organizations the classifier put in this category of {@code campaignId} (S3-17); a
+     *     category only means something within its campaign, so the two belong together
+     * @param campaignId the campaign the category belongs to
+     * @param hasSignal only organizations with at least one signal, i.e. with a reason to call them now (S3-17)
      */
     record Filter(
             @Nullable String text,
             @Nullable String city,
-            @Nullable UUID similarTo) {
+            @Nullable UUID similarTo,
+            @Nullable String category,
+            @Nullable UUID campaignId,
+            boolean hasSignal) {
 
         public Filter(@Nullable String text, @Nullable String city) {
             this(text, city, null);
         }
 
+        public Filter(@Nullable String text, @Nullable String city, @Nullable UUID similarTo) {
+            this(text, city, similarTo, null, null, false);
+        }
+
         public boolean isEmpty() {
-            return isBlank(text) && isBlank(city) && similarTo == null;
+            return isBlank(text) && isBlank(city) && similarTo == null && !hasCategory() && !hasSignal;
+        }
+
+        /** A category without its campaign cannot be resolved, so it is only a filter when both are given. */
+        public boolean hasCategory() {
+            return !isBlank(category) && campaignId != null;
         }
 
         private static boolean isBlank(@Nullable String value) {

@@ -30,6 +30,11 @@ const leadPage = {
   nextCursor: null,
 };
 
+const leadsUrl = `/api/v1/campaigns/${CAMPAIGN}/leads`;
+const mapUrl = `/api/v1/campaigns/${CAMPAIGN}/map`;
+/** The list carries a page size now, so the query string is not part of the match (S3-17). */
+const leadsRequest = (request: { url: string }) => request.url === leadsUrl;
+
 describe('Leads page', () => {
   const renderLeads = async () => {
     const result = await render(Leads, {
@@ -42,6 +47,8 @@ describe('Leads page', () => {
     });
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/v1/campaigns').flush(campaignPage);
+    // the category filter's options come with the campaign (S3-17)
+    await vi.waitFor(() => http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/taxonomy`).flush([]));
     return { result, http };
   };
 
@@ -52,7 +59,7 @@ describe('Leads page', () => {
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
     const { http } = await renderLeads();
-    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+    http.expectOne(leadsRequest).flush(leadPage);
 
     await userEvent.click(await screen.findByRole('button', { name: /export csv/i }));
 
@@ -79,7 +86,7 @@ describe('Leads page', () => {
   it('lists the leads of the first campaign', async () => {
     const { http } = await renderLeads();
 
-    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+    http.expectOne(leadsRequest).flush(leadPage);
 
     expect(await screen.findByRole('link', { name: /Rheinlager/ })).toBeTruthy();
     expect(screen.getByText('Krefeld')).toBeTruthy();
@@ -109,7 +116,7 @@ describe('Leads page', () => {
     };
 
     http
-      .expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`)
+      .expectOne(leadsRequest)
       .flush({ items: [scored], nextCursor: null });
 
     expect((await screen.findByRole('img', { name: 'Score 49 of 100' })).textContent?.trim()).toBe(
@@ -120,14 +127,14 @@ describe('Leads page', () => {
   it('shows a dash for a lead that was not scored yet', async () => {
     const { http } = await renderLeads();
 
-    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+    http.expectOne(leadsRequest).flush(leadPage);
 
     expect(await screen.findByRole('img', { name: 'Not scored yet' })).toBeTruthy();
   });
 
   it('links a lead to its organization profile', async () => {
     const { http } = await renderLeads();
-    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+    http.expectOne(leadsRequest).flush(leadPage);
 
     const link = await screen.findByRole('link', { name: /Rheinlager/ });
 
@@ -136,20 +143,20 @@ describe('Leads page', () => {
 
   it('sends the filters to the backend', async () => {
     const { http } = await renderLeads();
-    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+    http.expectOne(leadsRequest).flush(leadPage);
 
     await userEvent.type(screen.getByLabelText(/search/i), 'Logistik');
     await userEvent.click(screen.getByRole('button', { name: /apply/i }));
 
     await vi.waitFor(() =>
-      http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads?q=Logistik`).flush(leadPage),
+      http.expectOne((r) => r.url === leadsUrl && r.params.get('q') === 'Logistik').flush(leadPage),
     );
   });
 
   it('explains an empty result instead of showing a bare table', async () => {
     const { http } = await renderLeads();
 
-    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush({ items: [], nextCursor: null });
+    http.expectOne(leadsRequest).flush({ items: [], nextCursor: null });
 
     expect(await screen.findByText(/no leads yet/i)).toBeTruthy();
   });
@@ -158,19 +165,19 @@ describe('Leads page', () => {
     const { http } = await renderLeads();
 
     http
-      .expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`)
+      .expectOne(leadsRequest)
       .flush('boom', { status: 500, statusText: 'Server Error' });
 
     expect(await screen.findByRole('alert')).toBeTruthy();
   });
   it('asks for the map when the view is switched', async () => {
     const { http } = await renderLeads();
-    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+    http.expectOne(leadsRequest).flush(leadPage);
 
     await userEvent.click(screen.getByRole('radio', { name: /map/i }));
 
     await vi.waitFor(() =>
-      http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/map`).flush({
+      http.expectOne((r) => r.url === mapUrl).flush({
         type: 'FeatureCollection',
         features: [],
         truncated: false,
@@ -178,21 +185,40 @@ describe('Leads page', () => {
     );
   });
 
+  it('filters by status, category, score and signal', async () => {
+    const { http } = await renderLeads();
+    http.expectOne(leadsRequest).flush(leadPage);
+    // the category options come from the campaign's taxonomy
+    http.expectNone((r) => r.url === `/api/v1/campaigns/${CAMPAIGN}/taxonomy`);
+
+    await userEvent.click(screen.getByRole('combobox', { name: /status/i }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Qualified' }));
+    await userEvent.type(screen.getByLabelText(/minimum score/i), '40');
+    await userEvent.click(screen.getByRole('checkbox', { name: /only with a signal/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    const request = await vi.waitFor(() => http.expectOne(leadsRequest));
+    expect(request.request.params.get('status')).toBe('QUALIFIED');
+    expect(request.request.params.get('minScore')).toBe('40');
+    expect(request.request.params.get('hasSignal')).toBe('true');
+    request.flush(leadPage);
+  });
+
   it('keeps the filters when switching to the map', async () => {
     const { http } = await renderLeads();
-    http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads`).flush(leadPage);
+    http.expectOne(leadsRequest).flush(leadPage);
 
     await userEvent.type(screen.getByLabelText(/city/i), 'Krefeld');
     await userEvent.click(screen.getByRole('button', { name: /apply/i }));
     await vi.waitFor(() =>
-      http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/leads?city=Krefeld`).flush(leadPage),
+      http.expectOne((r) => r.url === leadsUrl && r.params.get('city') === 'Krefeld').flush(leadPage),
     );
 
     await userEvent.click(screen.getByRole('radio', { name: /map/i }));
 
     // a map showing other companies than the table would be worse than no map
     await vi.waitFor(() =>
-      http.expectOne(`/api/v1/campaigns/${CAMPAIGN}/map?city=Krefeld`).flush({
+      http.expectOne((r) => r.url === mapUrl && r.params.get('city') === 'Krefeld').flush({
         type: 'FeatureCollection',
         features: [],
         truncated: false,

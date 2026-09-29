@@ -11,8 +11,11 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { LeadMap } from '../../shared/ui/map/lead-map';
+import { Pager } from '../../shared/ui/pager/pager';
 import { ScoreBadge } from '../../shared/ui/score-badge/score-badge';
+import { LEAD_STATUSES, statusLabel } from '../../shared/ui/status-chip/lead-status';
 import { StatusChip } from '../../shared/ui/status-chip/status-chip';
 import { LeadsStore } from './leads-store';
 
@@ -39,6 +42,8 @@ import { LeadsStore } from './leads-store';
     MatIconModule,
     MatProgressBarModule,
     MatTooltipModule,
+    MatCheckboxModule,
+    Pager,
     ScoreBadge,
     StatusChip,
   ],
@@ -53,7 +58,14 @@ export class Leads implements OnInit {
     campaignId: '',
     q: '',
     city: '',
+    status: '',
+    category: '',
+    minScore: null as number | null,
+    hasSignal: false,
   });
+
+  protected readonly leadStatuses = LEAD_STATUSES;
+  protected readonly statusLabel = statusLabel;
 
   protected readonly columns = ['name', 'category', 'city', 'score', 'status'] as const;
 
@@ -69,13 +81,23 @@ export class Leads implements OnInit {
   }
 
   protected async apply(): Promise<void> {
-    const { campaignId, q, city } = this.filters.getRawValue();
-    this.store.text.set(q.trim());
-    this.store.city.set(city.trim());
+    const { campaignId, q, city, status, category, minScore, hasSignal } =
+      this.filters.getRawValue();
+    const filters = {
+      q: q.trim(),
+      city: city.trim(),
+      status,
+      category,
+      minScore: minScore === null || Number.isNaN(minScore) ? null : minScore,
+      hasSignal,
+    };
     if (campaignId && campaignId !== this.store.campaignId()) {
+      // a category belongs to one campaign, so switching campaigns drops it
+      this.filters.patchValue({ category: '' }, { emitEvent: false });
+      this.store.filters.update((current) => ({ ...current, ...filters, category: '' }));
       await this.store.selectCampaign(campaignId);
     } else {
-      await this.store.search();
+      await this.store.search(filters);
     }
     if (this.view() === 'map') {
       await this.store.loadMap();
@@ -119,7 +141,17 @@ export class Leads implements OnInit {
   }
 
   protected async reset(): Promise<void> {
-    this.filters.patchValue({ q: '', city: '' });
-    await this.apply();
+    this.filters.patchValue({
+      q: '',
+      city: '',
+      status: '',
+      category: '',
+      minScore: null,
+      hasSignal: false,
+    });
+    await this.store.clearFilters();
+    if (this.view() === 'map') {
+      await this.store.loadMap();
+    }
   }
 }

@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { statusLabel } from './lead-status';
 
 /**
- * A lead's status as a small label (docs/11 status-chip, S3-01). The colour groups the pipeline into open (NEW),
- * in progress (QUALIFIED, CONTACTED), won and closed (LOST, DISQUALIFIED); the word always carries the meaning, so
- * the colour is never the only signal.
+ * A status as a small label (docs/11 status-chip, S3-01), used for every status the product shows: leads, campaigns,
+ * runs and imports (S3-17). The colour groups them by what they mean — open, in progress, good, needs attention,
+ * failed, closed — and the word always carries the meaning, so the colour is never the only signal.
  */
 @Component({
   selector: 'app-status-chip',
@@ -28,9 +28,20 @@ import { statusLabel } from './lead-status';
       color: var(--mat-sys-on-secondary-container);
     }
 
-    .status-chip--won {
+    .status-chip--good {
       background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-primary-container);
+    }
+
+    /* Paused or partial: nothing is broken, but someone should look. */
+    .status-chip--attention {
+      background: var(--mat-sys-tertiary-container);
+      color: var(--mat-sys-on-tertiary-container);
+    }
+
+    .status-chip--failed {
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
     }
 
     .status-chip--closed {
@@ -48,11 +59,21 @@ export class StatusChip {
     switch (this.status()) {
       case 'QUALIFIED':
       case 'CONTACTED':
+      case 'RUNNING':
         return 'progress';
       case 'WON':
-        return 'won';
+      case 'SUCCEEDED':
+      case 'ACTIVE':
+        return 'good';
+      case 'PARTIAL':
+      case 'PAUSED':
+        return 'attention';
+      case 'FAILED':
+        return 'failed';
       case 'LOST':
       case 'DISQUALIFIED':
+      case 'ARCHIVED':
+      case 'SKIPPED':
         return 'closed';
       default:
         return 'open';

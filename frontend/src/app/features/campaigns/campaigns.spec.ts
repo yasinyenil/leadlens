@@ -28,6 +28,9 @@ const page = {
   nextCursor: null,
 };
 
+/** The list carries a page size and the archived flag now, so the query string is not part of the match (S3-17). */
+const campaignsRequest = (request: { url: string }) => request.url === '/api/v1/campaigns';
+
 describe('Campaigns page', () => {
   const renderCampaigns = async () => {
     await render(Campaigns, {
@@ -44,7 +47,7 @@ describe('Campaigns page', () => {
   it('lists the campaigns with their region', async () => {
     const http = await renderCampaigns();
 
-    http.expectOne('/api/v1/campaigns').flush(page);
+    http.expectOne(campaignsRequest).flush(page);
 
     expect(await screen.findByText('Warehouse NRW')).toBeTruthy();
     expect(screen.getByText('Nordrhein-Westfalen')).toBeTruthy();
@@ -52,7 +55,7 @@ describe('Campaigns page', () => {
 
   it('links to the wizard', async () => {
     const http = await renderCampaigns();
-    http.expectOne('/api/v1/campaigns').flush(page);
+    http.expectOne(campaignsRequest).flush(page);
 
     const link = await screen.findByRole('link', { name: /new campaign/i });
 
@@ -61,7 +64,7 @@ describe('Campaigns page', () => {
 
   it('archives only after a second click, and says what stays', async () => {
     const http = await renderCampaigns();
-    http.expectOne('/api/v1/campaigns').flush(page);
+    http.expectOne(campaignsRequest).flush(page);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Archive Warehouse NRW' }));
     // the first click only asks; nothing has been sent yet
@@ -71,6 +74,10 @@ describe('Campaigns page', () => {
     const request = http.expectOne(`/api/v1/campaigns/${CAMPAIGN}`);
     expect(request.request.method).toBe('DELETE');
     request.flush(null, { status: 204, statusText: 'No Content' });
+    // the list is read again, without the archived campaign
+    await vi.waitFor(() =>
+      http.expectOne(campaignsRequest).flush({ items: [], nextCursor: null }),
+    );
 
     expect((await screen.findByRole('status')).textContent).toContain('was archived');
     expect(screen.queryByText('Warehouse NRW')).toBeNull();
@@ -78,7 +85,7 @@ describe('Campaigns page', () => {
 
   it('offers editing and archiving only while the campaign is not archived', async () => {
     const http = await renderCampaigns();
-    http.expectOne('/api/v1/campaigns').flush({
+    http.expectOne(campaignsRequest).flush({
       items: [{ ...page.items[0], status: 'ARCHIVED' }],
       nextCursor: null,
     });
@@ -96,14 +103,14 @@ describe('Campaigns page', () => {
   it('explains an empty list', async () => {
     const http = await renderCampaigns();
 
-    http.expectOne('/api/v1/campaigns').flush({ items: [], nextCursor: null });
+    http.expectOne(campaignsRequest).flush({ items: [], nextCursor: null });
 
     expect(await screen.findByText(/no campaigns yet/i)).toBeTruthy();
   });
 
   it('starts a run and says so', async () => {
     const http = await renderCampaigns();
-    http.expectOne('/api/v1/campaigns').flush(page);
+    http.expectOne(campaignsRequest).flush(page);
 
     await userEvent.click(await screen.findByRole('button', { name: /run warehouse nrw/i }));
     await vi.waitFor(() =>
@@ -118,7 +125,7 @@ describe('Campaigns page', () => {
 
   it('shows why a run was refused', async () => {
     const http = await renderCampaigns();
-    http.expectOne('/api/v1/campaigns').flush(page);
+    http.expectOne(campaignsRequest).flush(page);
 
     await userEvent.click(await screen.findByRole('button', { name: /run warehouse nrw/i }));
     await vi.waitFor(() =>
@@ -136,7 +143,7 @@ describe('Campaigns page', () => {
   it('shows the schedule and when it runs next', async () => {
     const http = await renderCampaigns();
 
-    http.expectOne('/api/v1/campaigns').flush(page);
+    http.expectOne(campaignsRequest).flush(page);
 
     expect(await screen.findByText('Every night at 02:00')).toBeTruthy();
     expect(screen.getByText(/^next /)).toBeTruthy();
@@ -144,7 +151,7 @@ describe('Campaigns page', () => {
 
   it('changes the schedule in a dialog', async () => {
     const http = await renderCampaigns();
-    http.expectOne('/api/v1/campaigns').flush(page);
+    http.expectOne(campaignsRequest).flush(page);
 
     await userEvent.click(
       await screen.findByRole('button', { name: /schedule of warehouse nrw/i }),
@@ -158,6 +165,11 @@ describe('Campaigns page', () => {
     );
     expect(patch.request.body).toEqual({ scheduleCron: '' });
     patch.flush({ ...page.items[0], scheduleCron: null, nextRunAt: null });
+    await vi.waitFor(() =>
+      http
+        .expectOne(campaignsRequest)
+        .flush({ items: [{ ...page.items[0], scheduleCron: null, nextRunAt: null }], nextCursor: null }),
+    );
 
     // wait for the notice itself: "Manual only" is also the closing dialog's selected value, so finding that text
     // first raced the save
@@ -167,7 +179,7 @@ describe('Campaigns page', () => {
 
   it('shows the message of a refused schedule', async () => {
     const http = await renderCampaigns();
-    http.expectOne('/api/v1/campaigns').flush(page);
+    http.expectOne(campaignsRequest).flush(page);
 
     await userEvent.click(
       await screen.findByRole('button', { name: /schedule of warehouse nrw/i }),
@@ -195,7 +207,7 @@ describe('Campaigns page', () => {
 
   it('lists the runs with what started them', async () => {
     const http = await renderCampaigns();
-    http.expectOne('/api/v1/campaigns').flush(page);
+    http.expectOne(campaignsRequest).flush(page);
 
     await userEvent.click(await screen.findByRole('button', { name: /runs of warehouse nrw/i }));
     await vi.waitFor(() =>

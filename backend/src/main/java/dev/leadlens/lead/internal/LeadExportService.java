@@ -100,8 +100,8 @@ class LeadExportService {
                 .find(campaignId)
                 .map(CampaignPlans.RunPlan::name)
                 .orElseThrow(() -> new ResourceNotFoundException("No campaign " + campaignId));
-        List<UUID> matching =
-                filter.organizationFilter().isEmpty() ? null : search.matching(filter.organizationFilter());
+        OrganizationSearch.Filter organizationFilter = filter.organizationFilter(campaignId);
+        List<UUID> matching = organizationFilter.isEmpty() ? null : search.matching(organizationFilter);
         List<LeadRepository.LeadRow> rows = matching != null && matching.isEmpty()
                 ? List.of()
                 : leads.page(campaignId, matching, filter.status(), filter.minScore(), null, MAX_ROWS + 1);

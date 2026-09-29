@@ -659,6 +659,23 @@ there was no way to edit or archive a campaign, and the work after a run was inv
 - [x] The campaign list can edit a campaign (name, description, sources, active/paused) and archive it after a second
   click; the leads, notes and provenance stay
 - [x] 8 new frontend tests, 6 new integration tests
+**S3-17 — The screens the owner actually works in** · five things asked for after using the product: the campaign
+edit dialog did not say what was being searched for, statuses were plain words, the lists had a "load more" button,
+the lead filters were three fields and the map came up empty, and the review page was a wall of cards
+- [x] The edit dialog shows and changes a campaign's search parameters: region, search terms (the model's suggestions
+  among them), OSM tags, excluded words — typed freely, which the wizard never allowed — and its categories
+- [x] One `app-status-chip` for every status in the product, coloured by meaning (in progress, good, needs attention,
+  failed, closed), used on the campaign list and the dashboard's run table
+- [x] One `app-pager` and one `CursorPages` for every list: page size, forwards, backwards, and which rows are shown.
+  "Load more" is gone. The campaign list can also show archived campaigns again
+- [x] Lead filters: status, the campaign's categories, minimum score and "only with a signal", the last two of which
+  the API had promised in docs/10 but never implemented
+- [x] The map: the leads page opened on the *oldest* campaign, which in practice was an abandoned one with no leads —
+  hence the empty map. It opens on the newest now, says how many locations are drawn, names the company on hover and
+  explains itself when a campaign really has no coordinates yet
+- [x] The review page is two tabs with the open count: the categorisation queue as a searchable table, and each
+  possible duplicate compared field by field with the agreeing rows marked
+- [x] 22 new frontend tests (pager 7, edit dialog 3, leads 1, review 2, status chip 7, plus the reworked ones)
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

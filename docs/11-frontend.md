@@ -23,14 +23,20 @@ frontend/src/app/
 ```
 
 ## Screens and key interactions
+Every list pages through `app-pager` (S3-17): a page size, forwards and backwards, and which rows are on screen. The
+lists are cursor-paged (docs/10), so there is no jumping to page seven and no total — the pager says "of many" rather
+than inventing a number. `CursorPages` keeps the cursors. Every status — of a lead, a campaign, a run or an import —
+is shown by `app-status-chip`, which colours it by meaning: in progress, good, needs attention, failed, closed.
+
 | Screen | Must have |
 |---|---|
 | Login | Username/password, error state |
 | Dashboard | Campaign select with **All campaigns** first (the default, S3-16); 4 KPI tiles (leads total, new 7d, qualified, avg score), funnel by status, line chart new leads/day, table of last runs with status (with a campaign column while all are shown), and an "At work right now" card polling `/system/work` every 5 s: what the workers are doing, what is queued, and how many collected records are still waiting to become leads |
 | Campaign wizard | 5 steps. Step 2 shows LLM suggestions as chips (approve/reject/add). Step 3 region: Bundesland select **or** map click + radius slider |
-| Leads | Material table: name, category, city, score (badge + tooltip breakdown), signals icon, status. Filters in a side panel. Toggle to map (clustered markers coloured by score) |
+| Campaigns | Table with status chip, schedule, and per row: run now, schedule, run history, edit, archive (second click confirms). "Show archived" brings archived ones back into the list. The edit dialog is where a running campaign's **search parameters** are seen and changed: region, search terms, OSM tags, excluded words (typed freely, not only what the model suggested) and its categories (S3-17) |
+| Review | Two tabs with the open count: the categorisation queue as a table with an inline category picker and a search box, and the possible duplicates compared field by field, with the rows both companies agree on marked (S3-17) |
+| Leads | Material table: name, category, city, score (badge + tooltip breakdown), signals icon, status. Filters: campaign, text, city, status, category (of that campaign), minimum score, "only with a signal" (S3-17). Toggle to map (clustered markers coloured by score, a colour legend, and the company on hover) |
 | Organization | Header with score and status dropdown. Tabs as listed above. Every field shows a small source icon (hover: source + date + evidence quote). "Similar companies" list |
-| Review | Side-by-side comparison of two orgs with the match reasons, buttons Merge / Keep apart |
 | Settings | Suppression list CRUD (S3-03), subject requests (S3-05: find by name and optional email, download the answer as JSON, delete per company or by email with a second click), LLM health card |
 
 Fonts: Roboto and Material Symbols are self-hosted from npm (`@fontsource/roboto`, `material-symbols`), never loaded

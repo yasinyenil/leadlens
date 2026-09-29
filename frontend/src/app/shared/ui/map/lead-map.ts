@@ -118,6 +118,8 @@ export class LeadMap implements AfterViewInit, OnDestroy {
         }),
         title: feature.properties?.name ?? '',
       });
+      // Hovering says which company this is without leaving the map; clicking opens its profile (S3-17).
+      marker.bindTooltip(this.describe(feature), { direction: 'top', offset: [0, -8] });
       marker.on('click', () => this.organizationSelected.emit(organizationId));
       group.addLayer(marker);
     }
@@ -130,4 +132,28 @@ export class LeadMap implements AfterViewInit, OnDestroy {
       map.fitBounds(group.getBounds().pad(0.15));
     }
   }
+
+  /** The tooltip of one marker: who they are, where, and how they scored. */
+  private describe(feature: LeadMapFeature): string {
+    const name = feature.properties?.name ?? '';
+    const city = feature.properties?.city;
+    const score = feature.properties?.score;
+    const lines = [escapeHtml(name)];
+    if (city) {
+      lines.push(escapeHtml(city));
+    }
+    lines.push(
+      score ? $localize`Score ${score}` : $localize`Not scored yet`,
+    );
+    return `<strong>${lines[0]}</strong><br>${lines.slice(1).join(' · ')}`;
+  }
+}
+
+/** Leaflet takes HTML here, and a company name can contain anything. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
