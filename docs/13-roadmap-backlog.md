@@ -695,7 +695,12 @@ three different things were behind those three numbers
 - [x] The client read timeout per host must outlast the timeout we ask that host for (`host-read-timeout`, Overpass
   180 s against `[timeout:120]`). Abandoning a query the instance is still computing is what filled all four of our
   slots with dead work and turned the run into `HttpConnectTimeoutException`
-- [x] 504 is no longer retried anywhere: a gateway timeout means the upstream gave up on this exact work
+- [x] A 504 is retried, but never sooner than the host's own delay. Measured over an hour, the same statement answered
+  200 in 23 s, 200 in 18 s and 504 in 12 s with every slot free: the dispatcher timeout says "contended just now", not
+  "this query is impossible"
+- [x] `overpass-api.de` is two servers (`lambert`, 4 slots; `gall`, 2 slots) with separate budgets. The connector now
+  sends each query to the server whose `/api/status` it just read, instead of to whichever one the next connection
+  reaches — and only when that host is already an ADR-0014 API host
 - [x] The Overpass connector stops after two refusals in a row instead of grinding through the rest and making it worse
 - [x] Wikidata: the industry (P452) was required, so a company could never be found by its name alone — 4,672 of the
   6,301 companies Wikidata puts in Baden-Wurttemberg were unreachable. It is OPTIONAL now. "0 of 0" for that campaign is

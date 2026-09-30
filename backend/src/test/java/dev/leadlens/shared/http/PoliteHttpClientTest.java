@@ -271,17 +271,18 @@ class PoliteHttpClientTest {
     }
 
     @Test
-    void get_gatewayTimeout_isReturnedWithoutRetrying() {
+    void get_gatewayTimeout_isRetriedNoSoonerThanTheHostDelay() {
         stubRobots("User-agent: *\nAllow: /\n");
         server.stubFor(get(urlEqualTo("/busy")).willReturn(aResponse().withStatus(504)));
 
         FetchResponse response = client().get(uri("/busy"));
 
         assertThat(response.status()).isEqualTo(504);
-        // 504 says the upstream gave up on this exact work; asking three more times asks for the same work. On
-        // Overpass the queries keeping it busy were our own abandoned ones, and the run ended in connect timeouts
-        // instead of data (S3-19).
-        server.verify(1, getRequestedFor(urlEqualTo("/busy")));
+        // Overpass answers 504 "the server is probably too busy" for a statement it answers fine a minute later:
+        // measured over DE-BW, the same one gave 200 in 23 s, 200 in 18 s and 504 in 12 s with all slots free. So it
+        // is worth asking again, but never two seconds later -- the retry waits at least the host delay (S3-19).
+        server.verify(4, getRequestedFor(urlEqualTo("/busy")));
+        assertThat(sleeper.slept).allMatch(slept -> slept.compareTo(Duration.ofSeconds(5)) >= 0);
     }
 
     @Test

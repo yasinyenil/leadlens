@@ -148,14 +148,15 @@ class OverpassConnectorTest {
 
     @Test
     void fetch_twoRefusalsInARow_stopsInsteadOfAskingTheRest() {
+        // 400 rather than 504, so this is about the giving up and not about the retries a 504 earns first
         server.stubFor(
-                post(urlEqualTo("/api/interpreter")).willReturn(aResponse().withStatus(504)));
+                post(urlEqualTo("/api/interpreter")).willReturn(aResponse().withStatus(400)));
 
         assertThatThrownBy(this::fetchAll)
                 .isInstanceOf(OverpassException.class)
                 .hasMessageContaining("answered none of");
-        // Two in a row means the instance has stopped answering us, and the queries keeping it busy are the ones we
-        // abandoned. Grinding through the rest is what turned the Baden-Württemberg run into connect timeouts (S3-19).
+        // Two in a row is an instance that has stopped answering us, not one heavy tag. Grinding through the rest is
+        // what left the Baden-Württemberg run with connect timeouts on all twelve statements (S3-19).
         server.verify(2, postRequestedFor(urlEqualTo("/api/interpreter")));
     }
 
@@ -165,6 +166,20 @@ class OverpassConnectorTest {
                 + " /osm3s_osm_base Dispatcher_Client::request_read_and_idx::timeout.</p></body></html>");
 
         assertThatThrownBy(this::fetchAll).isInstanceOf(OverpassException.class).hasMessageContaining("runtime error");
+    }
+
+    @Test
+    void fetch_aServerOutsideTheApiHostList_isNotQueried() throws IOException {
+        stubOverpass(fixture());
+        // An instance names the server that answered, and the query follows it -- but only to a host ADR-0014 already
+        // covers. Anything else is a crawled site whose robots.txt nobody has asked (S3-19).
+        server.stubFor(get(urlEqualTo("/api/status"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withBody("Announced endpoint: somewhere.example.test/\n2 slots available now.\n")));
+
+        assertThat(fetchAll()).hasSize(3);
+        server.verify(3, postRequestedFor(urlEqualTo("/api/interpreter")));
     }
 
     @Test

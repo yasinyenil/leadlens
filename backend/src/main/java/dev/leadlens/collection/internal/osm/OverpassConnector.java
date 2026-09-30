@@ -91,8 +91,7 @@ class OverpassConnector implements SourceConnector {
         for (String query : queries) {
             oneQueryAtATime.lock();
             try {
-                awaitSlot();
-                for (JsonNode element : elementsOf(query, context)) {
+                for (JsonNode element : elementsOf(awaitSlot(), query, context)) {
                     RawDocumentDraft draft = toDraft(element);
                     if (draft != null) {
                         byExternalId.putIfAbsent(draft.externalId(), draft);
@@ -146,19 +145,30 @@ class OverpassConnector implements SourceConnector {
         return byExternalId.values().stream();
     }
 
-    /** Waits until the instance has a slot free, so the next query is answered instead of refused with 429. */
-    private void awaitSlot() {
+    /**
+     * Waits until the instance has a slot free, so the next query is answered instead of refused with 429.
+     *
+     * @return the interpreter to send the query to: the server that answered the status call, when it names itself.
+     *     {@code overpass-api.de} is two servers with separate slot budgets, so reading the slots of one and then
+     *     querying the other makes the wait meaningless (S3-19)
+     */
+    private String awaitSlot() {
         Duration wait;
+        String endpoint = properties.endpoint();
         try {
-            FetchResponse status = http.get(URI.create(OverpassSlots.statusEndpointOf(properties.endpoint())));
+            FetchResponse status = http.get(URI.create(OverpassSlots.statusEndpointOf(endpoint)));
             wait = status.isSuccess() ? OverpassSlots.waitFor(status.body()) : Duration.ZERO;
+            endpoint = OverpassSlots.announcedHost(status.body())
+                    .filter(http::isKnownApiHost) // never send a query somewhere robots.txt has not been asked about
+                    .map(host -> OverpassSlots.interpreterOn(properties.endpoint(), host))
+                    .orElse(endpoint);
         } catch (RuntimeException statusUnavailable) {
             // An instance that does not answer /api/status is asked anyway; its rate limit then applies as before.
             log.debug("Overpass status is unavailable: {}", statusUnavailable.getMessage());
-            return;
+            return endpoint;
         }
         if (wait.isZero()) {
-            return;
+            return endpoint;
         }
         if (wait.compareTo(properties.maxSlotWait()) > 0) {
             log.info(
@@ -169,11 +179,12 @@ class OverpassConnector implements SourceConnector {
         }
         log.info("Overpass has no free slot, waiting {}", wait);
         sleep.forDuration(wait);
+        return endpoint;
     }
 
-    private JsonNode elementsOf(String query, CampaignRunContext context) {
-        FetchResponse response = http.post(
-                URI.create(properties.endpoint()), "data=" + encode(query), "application/x-www-form-urlencoded");
+    private JsonNode elementsOf(String endpoint, String query, CampaignRunContext context) {
+        FetchResponse response =
+                http.post(URI.create(endpoint), "data=" + encode(query), "application/x-www-form-urlencoded");
         if (!response.isSuccess()) {
             throw new OverpassException("Overpass answered " + response.status() + " for campaign "
                     + context.campaignId() + ": " + reason(response.body()));

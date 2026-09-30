@@ -60,4 +60,26 @@ class OverpassSlotsTest {
         assertThat(OverpassSlots.statusEndpointOf("https://example.test/overpass"))
                 .isEqualTo("https://example.test/overpass");
     }
+
+    @Test
+    void announcedHost_theServerThatAnswered_isTheOneToQuery() {
+        // overpass-api.de is two servers with separate slot budgets, so the slots we just read belong to this one
+        assertThat(OverpassSlots.announcedHost(
+                        "Connected as: 1047744936\nAnnounced endpoint: lambert.openstreetmap.de/\nRate limit: 4\n"))
+                .contains("lambert.openstreetmap.de");
+    }
+
+    @Test
+    void announcedHost_anInstanceThatNamesNoServer_isEmpty() {
+        assertThat(OverpassSlots.announcedHost("Rate limit: 2\n2 slots available now.\n"))
+                .isEmpty();
+    }
+
+    @Test
+    void interpreterOn_anotherHost_keepsTheSchemePortAndPath() {
+        assertThat(OverpassSlots.interpreterOn("http://localhost:8123/api/interpreter", "gall.openstreetmap.de"))
+                .isEqualTo("http://gall.openstreetmap.de:8123/api/interpreter");
+        assertThat(OverpassSlots.interpreterOn("https://overpass-api.de/api/interpreter", "lambert.openstreetmap.de"))
+                .isEqualTo("https://lambert.openstreetmap.de/api/interpreter");
+    }
 }

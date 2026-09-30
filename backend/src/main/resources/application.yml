@@ -62,6 +62,9 @@ leadlens:
       "[rest.arbeitsagentur.de]": 1s
       "[nominatim.openstreetmap.org]": 1s
       "[overpass-api.de]": 10s
+      # overpass-api.de is these two servers behind one name; a query goes to the one whose slots we read (S3-19)
+      "[lambert.openstreetmap.de]": 10s
+      "[gall.openstreetmap.de]": 10s
       "[query.wikidata.org]": 2s    # Wikidata Query Service: one query at a time (S3-09)
       "[places.googleapis.com]": 1s # Google Places (New), paid per request (S3-10)
     # A query we abandon keeps running on the other side and keeps its slot busy, so the client must outlast the
@@ -69,6 +72,8 @@ leadlens:
     read-timeout: 30s
     host-read-timeout:
       "[overpass-api.de]": 180s
+      "[lambert.openstreetmap.de]": 180s
+      "[gall.openstreetmap.de]": 180s
       "[query.wikidata.org]": 90s
     max-retries: 3
     max-retry-after: 60s
@@ -78,6 +83,8 @@ leadlens:
     # is not consulted for these; the delays above, retries and the User-Agent still are. Never add a crawled site.
     api-hosts:
       - overpass-api.de             # OSMF Overpass: 1 query at a time, ≥ 10 s apart, ≤ 50 queries/day
+      - lambert.openstreetmap.de    # the two servers overpass-api.de announces itself as; same operator, same policy
+      - gall.openstreetmap.de
       - nominatim.openstreetmap.org # OSMF Nominatim usage policy: 1 req/s, cache results
       - rest.arbeitsagentur.de      # Bundesagentur für Arbeit Jobsuche API: documented key, 1 req/s
       - query.wikidata.org          # Wikimedia Query Service: User-Agent policy, one query at a time, 60 s limit

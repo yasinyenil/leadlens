@@ -77,10 +77,26 @@ Three rules follow, and all three are enforced in code:
 
 - the client's read timeout for a host must **exceed** the timeout it asks that host for (`leadlens.http.host-read-timeout`,
   180 s for Overpass against `[timeout:120]`) — abandoning work the server is still doing is worse than waiting;
-- **504 is never retried** (`PoliteHttpClient`): a gateway timeout says the upstream gave up on this exact work, so the
-  retry asks for the same work again;
+- a 504 **is** retried, but never sooner than the host's own delay. The dispatcher timeout is not a verdict on the
+  query: over one hour the same `building=warehouse` statement over DE-BW answered 200 in 23 s, 200 in 18 s and 504 in
+  12 s, with all slots free and nothing of ours running, while `industrial=logistics` went from 504 to 200 in 0.9 s.
+  It means "this server was contended just now", so the retry is right and a two-second retry is not;
 - after **two refusals in a row** the connector stops asking and reports what it has: two in a row is not one heavy tag,
   it is an instance that has stopped answering us.
+
+**`overpass-api.de` is two servers, and the slot check has to follow the query** (S3-19). The name resolves to four
+addresses belonging to two independent instances, which `/api/status` names in its `Announced endpoint:` line:
+
+| server | rate limit |
+|---|---|
+| `lambert.openstreetmap.de` | 4 slots |
+| `gall.openstreetmap.de` | 2 slots |
+
+Each keeps its own slot budget and its own load, so reading the slots of one and then sending the query over a
+connection that reaches the other makes the wait meaningless. The connector therefore reads `/api/status`, takes the
+announced host, and sends that query to that host — but only when the host is already in `leadlens.http.api-hosts`, so a
+redirect to somewhere unexpected cannot make us query a site whose robots.txt nobody asked (ADR-0014). Both names are in
+the list, with the same 10 s delay and 180 s read timeout as `overpass-api.de`.
 
 The search terms are not lost. They are what Jobsuche, Wikidata and the website crawl search by; Overpass contributes
 the geography, which is what it is good at.

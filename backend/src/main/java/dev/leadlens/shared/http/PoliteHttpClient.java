@@ -105,6 +105,15 @@ public class PoliteHttpClient {
         return properties.userAgent();
     }
 
+    /**
+     * Whether this host is one of the documented APIs of ADR-0014. A caller that learns a host at runtime — Overpass
+     * names the server that answered — has to check before sending anything there, because a host outside the list is
+     * a crawled site whose robots.txt has not been asked (S3-19).
+     */
+    public boolean isKnownApiHost(String host) {
+        return properties.isApiHost(host);
+    }
+
     // --- internals ---------------------------------------------------------------
 
     /**
@@ -270,10 +279,7 @@ public class PoliteHttpClient {
     /** How long to wait before retrying, or null when the response is final. */
     private Duration retryDelay(HttpResponse<byte[]> response, int attempt) {
         int status = response.statusCode();
-        // 504 is deliberately not retryable. A gateway timeout says the upstream gave up on this exact piece of work;
-        // asking again asks for the same work, and on Overpass it is our own abandoned queries that made it too busy
-        // in the first place (S3-19). 429 and 503 are different: they say "later", and Retry-After says when.
-        boolean retryable = status != 504 && (status == 429 || status == 503 || (status >= 500 && status < 600));
+        boolean retryable = status == 429 || status == 503 || (status >= 500 && status < 600);
         if (!retryable) {
             return null;
         }
