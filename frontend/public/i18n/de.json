@@ -234,7 +234,6 @@
     "5352163207335684259": "Optional. Gefundene Firmen werden in diese Kategorien einsortiert; was in keine passt, landet unter „Prüfen“. Beurteilt wird anhand der Beschreibung – also angeben, was dazugehört und was nicht.",
     "535364339820559263": "UTF-8 oder Excel (Windows-1252), bis 10 MB",
     "5356100815926957883": "Nichts zu prüfen: Jede Firma dieser Kampagne passt in eine Kategorie.",
-    "5368425560754000760": "Gespeichert / abgerufen je Quelle",
     "5433782699501161466": "Zeitplan",
     "5437273395469724323": "Neue Leads pro Tag",
     "5462277678299227250": "{$PH} Datensätze gelöscht oder geschwärzt.",
@@ -423,6 +422,8 @@
     "936641618245751855": "Kampagnen werden geladen",
     "960997925767390098": "Umsatzsteuer-Identifikationsnummer",
     "966975180773840600": "Domain",
-    "988403218498560915": "Gesehen"
+    "988403218498560915": "Gesehen",
+    "3853850046367756651": "Ergebnis pro Quelle",
+    "8153419647353124928": "{$stored} neu von {$fetched} geholt"
   }
 }

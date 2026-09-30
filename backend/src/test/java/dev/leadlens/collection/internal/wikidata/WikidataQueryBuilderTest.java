@@ -40,8 +40,8 @@ class WikidataQueryBuilderTest {
                 WikidataQueryBuilder.build(context(Region.adminArea("DE-NW")), List.of("Kühlhaus", "Logistik"), 500);
 
         assertThat(query)
-                .contains("CONTAINS(LCASE(?industryName), \"kühlhaus\") || CONTAINS(LCASE(?name), \"kühlhaus\")")
-                .contains("CONTAINS(LCASE(?industryName), \"logistik\")");
+                .contains("CONTAINS(LCASE(?industryLabel), \"kühlhaus\") || CONTAINS(LCASE(?name), \"kühlhaus\")")
+                .contains("CONTAINS(LCASE(?industryLabel), \"logistik\")");
     }
 
     @Test

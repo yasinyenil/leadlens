@@ -63,6 +63,7 @@ class OverpassConnectorTest {
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(30),
+                Map.of(),
                 Set.of("localhost"));
         PoliteHttpClient http = new PoliteHttpClient(properties, new SimpleMeterRegistry());
         OsmTagCatalog catalog = new OsmTagCatalog();
@@ -143,6 +144,19 @@ class OverpassConnectorTest {
                 .willReturn(aResponse().withStatus(504)));
 
         assertThat(fetchAll()).hasSize(3);
+    }
+
+    @Test
+    void fetch_twoRefusalsInARow_stopsInsteadOfAskingTheRest() {
+        server.stubFor(
+                post(urlEqualTo("/api/interpreter")).willReturn(aResponse().withStatus(504)));
+
+        assertThatThrownBy(this::fetchAll)
+                .isInstanceOf(OverpassException.class)
+                .hasMessageContaining("answered none of");
+        // Two in a row means the instance has stopped answering us, and the queries keeping it busy are the ones we
+        // abandoned. Grinding through the rest is what turned the Baden-Württemberg run into connect timeouts (S3-19).
+        server.verify(2, postRequestedFor(urlEqualTo("/api/interpreter")));
     }
 
     @Test

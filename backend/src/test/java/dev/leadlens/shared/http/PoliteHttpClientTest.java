@@ -271,6 +271,20 @@ class PoliteHttpClientTest {
     }
 
     @Test
+    void get_gatewayTimeout_isReturnedWithoutRetrying() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlEqualTo("/busy")).willReturn(aResponse().withStatus(504)));
+
+        FetchResponse response = client().get(uri("/busy"));
+
+        assertThat(response.status()).isEqualTo(504);
+        // 504 says the upstream gave up on this exact work; asking three more times asks for the same work. On
+        // Overpass the queries keeping it busy were our own abandoned ones, and the run ended in connect timeouts
+        // instead of data (S3-19).
+        server.verify(1, getRequestedFor(urlEqualTo("/busy")));
+    }
+
+    @Test
     void get_notFound_isReturnedToTheCallerWithoutRetrying() {
         stubRobots("User-agent: *\nAllow: /\n");
         server.stubFor(get(urlEqualTo("/gone")).willReturn(aResponse().withStatus(404)));
@@ -402,6 +416,7 @@ class PoliteHttpClientTest {
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(30),
+                Map.of(),
                 apiHosts);
     }
 

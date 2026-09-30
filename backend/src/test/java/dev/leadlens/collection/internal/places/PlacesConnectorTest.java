@@ -155,6 +155,7 @@ class PlacesConnectorTest {
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(10),
+                Map.of(),
                 Set.of("localhost")); // a documented API, like the real host (ADR-0014)
         WebsiteCrawls crawls = (organizationId, campaignId, websiteUrl) -> crawled.add(campaignId + " " + websiteUrl);
         return new PlacesConnector(

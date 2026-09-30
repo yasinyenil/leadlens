@@ -64,6 +64,12 @@ leadlens:
       "[overpass-api.de]": 10s
       "[query.wikidata.org]": 2s    # Wikidata Query Service: one query at a time (S3-09)
       "[places.googleapis.com]": 1s # Google Places (New), paid per request (S3-10)
+    # A query we abandon keeps running on the other side and keeps its slot busy, so the client must outlast the
+    # timeout it asks the service for: Overpass is asked for 120 s, the Wikidata Query Service stops at 60 s (S3-19).
+    read-timeout: 30s
+    host-read-timeout:
+      "[overpass-api.de]": 180s
+      "[query.wikidata.org]": 90s
     max-retries: 3
     max-retry-after: 60s
     max-crawl-delay: 30s          # a robots.txt Crawl-delay is honoured up to here, then capped

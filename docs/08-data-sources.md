@@ -59,6 +59,32 @@ and earned 429 and 504 from each other.
 
 Rules: a name regex is always combined with a primary tag (`office`, `shop`, `craft`, `industrial`, `building`, `amenity`, `plant:source`) because a bare name regex over a whole Bundesland times out.
 
+**A name regex is only asked of a radius, never of a Bundesland** (S3-19). Pairing it with a primary tag is not enough:
+Overpass has no index on `name`, so it has to scan every element carrying the key. Measured against the public instance
+on `DE-BW` with five search terms:
+
+| statement | answer |
+|---|---|
+| `nwr["building"="warehouse"](area.DE-BW)` | 200, 788 KB, 23 s |
+| `nwr["name"~"…",i]["industrial"](area.DE-BW)` | 200, 339 bytes, **110 s** |
+| the same with `["office"]`, `["shop"]`, `["craft"]`, `["building"]` | **504** `Dispatcher_Client::request_read_and_idx::timeout` |
+
+Those 504s were retried three times each, and that is what broke the run: a query the client abandons keeps running on
+the instance for the full `[timeout:120]`, holding one of the four slots it grants us, so within a minute all four
+slots held our own dead queries and the instance stopped completing TLS handshakes from this address at all — the run
+ended with `HttpConnectTimeoutException` on all twelve statements, which reads like a network outage and is not one.
+Three rules follow, and all three are enforced in code:
+
+- the client's read timeout for a host must **exceed** the timeout it asks that host for (`leadlens.http.host-read-timeout`,
+  180 s for Overpass against `[timeout:120]`) — abandoning work the server is still doing is worse than waiting;
+- **504 is never retried** (`PoliteHttpClient`): a gateway timeout says the upstream gave up on this exact work, so the
+  retry asks for the same work again;
+- after **two refusals in a row** the connector stops asking and reports what it has: two in a row is not one heavy tag,
+  it is an instance that has stopped answering us.
+
+The search terms are not lost. They are what Jobsuche, Wikidata and the website crawl search by; Overpass contributes
+the geography, which is what it is good at.
+
 **Renewable power plants.** `plant:source=solar|wind|biogas|biomass|hydro` selects wind farms and solar parks (only
 power plants carry that key; `power=generator`, which tags every rooftop panel, is deliberately not in the catalog).
 A park is a place, not a company, so it is found for its `operator`: the statement requires `["operator"]`, the
@@ -103,10 +129,19 @@ Raw documents collected while the app spoke v4 are still read, by falling back t
   apply instead of robots.txt. Data is CC0; exports still name it ("Wikidata (CC0)").
 - The query (`WikidataQueryBuilder`) starts from the region, because every business in Wikidata is too many for 60 s:
   places inside the Bundesland (`?state wdt:P300 "DE-NW"`, `?hq wdt:P131+ ?state`) or around the centre
-  (`wikibase:around` on the places' P625), then companies with that headquarters (P159) and an industry (P452), not
-  dissolved (P576). A company matches when the German or English label of an industry, or its own name, contains a
-  search term (case-insensitive; at most `leadlens.wikidata.max-terms` terms, default 10). At most
-  `max-results` (500) companies.
+  (`wikibase:around` on the places' P625), then companies with that headquarters (P159), not dissolved (P576). A company
+  matches when the German or English label of an industry, or its own name, contains a search term (case-insensitive; at
+  most `leadlens.wikidata.max-terms` terms, default 10). At most `max-results` (500) companies.
+- **The industry (P452) is OPTIONAL, not required** (S3-19). Requiring it contradicted the filter, which promises a
+  match on the name *or* the industry: of the 6,301 companies Wikidata places in Baden-Württemberg only 1,629 carry an
+  industry at all, so a name match was impossible for the other 4,672. "Müller – Die lila Logistik", "Rüdinger
+  Spedition" and "AGS Car Logistik" are among the ones a search for "Logistik" now finds and did not before. Because
+  `?industryName` can be unbound, the filter reads `BIND(COALESCE(?industryName, "") AS ?industryLabel)`, placed *after*
+  the OPTIONAL — a BIND only sees what is bound above it.
+- An empty result is a normal answer, not a fault. The Baden-Württemberg campaign searched for "Business Central",
+  "Dynamics NAV" and "Navision": ERP product names that appear in no Wikidata industry label and in no company name, so
+  the correct answer is nothing. Wikidata pays off for sector words ("Logistik", "Spedition", "Kühlhaus"), not for
+  product names — those belong to Jobsuche and the website crawl.
 - Per company: German name (English as fallback), official website (P856), employees (P1128, the largest value), the
   headquarters' name as city, postal code (P281), street address (P6375), coordinates (P625, only the company's own:
   a headquarters city's centre would put the pin in the wrong place), legal form (P1454, abbreviated to GmbH, AG, KG,

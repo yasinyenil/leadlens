@@ -686,6 +686,24 @@ right, and there was no way to say so
 - [x] Every correction is written to the provenance trail as MANUAL, and a later crawl no longer overwrites it: a
   renamed company keeps the crawler's name as an alias instead of arguing with the person
 - [x] 12 integration tests and 9 frontend tests
+**S3-19 — Why the Baden-Wurttemberg run came back empty** · reported as "OSM 0/0, JOBSUCHE 0/773, WIKIDATA 0/0", and
+three different things were behind those three numbers
+- [x] OSM: the name-regex statements over a Bundesland are refused by the public instance (measured: 504
+  `Dispatcher_Client::request_read_and_idx::timeout` for four of five primary keys, 110 s for the fifth). They are now
+  asked only of a radius; an admin area gets the approved tags, and the search terms are left to the sources that can
+  search text
+- [x] The client read timeout per host must outlast the timeout we ask that host for (`host-read-timeout`, Overpass
+  180 s against `[timeout:120]`). Abandoning a query the instance is still computing is what filled all four of our
+  slots with dead work and turned the run into `HttpConnectTimeoutException`
+- [x] 504 is no longer retried anywhere: a gateway timeout means the upstream gave up on this exact work
+- [x] The Overpass connector stops after two refusals in a row instead of grinding through the rest and making it worse
+- [x] Wikidata: the industry (P452) was required, so a company could never be found by its name alone — 4,672 of the
+  6,301 companies Wikidata puts in Baden-Wurttemberg were unreachable. It is OPTIONAL now. "0 of 0" for that campaign is
+  still the right answer: "Business Central" and "Navision" are product names Wikidata does not model
+- [x] JOBSUCHE "0/773" was never a failure — it means 773 job postings were fetched and all 773 were already known. The
+  dashboard says "0 new of 773 fetched" now
+- [x] 2 new unit tests, and the five source tests follow the new per-host timeout
+
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

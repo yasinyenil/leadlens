@@ -136,7 +136,7 @@ public class PoliteHttpClient {
         while (true) {
             awaitSlot(uri);
             HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
-                    .timeout(properties.readTimeout())
+                    .timeout(properties.readTimeoutFor(host))
                     .header("User-Agent", userAgent)
                     .header("Accept-Encoding", "gzip, deflate");
             headers.forEach((name, value) -> {
@@ -179,7 +179,9 @@ public class PoliteHttpClient {
                     attempt++;
                     meters.counter("leadlens.http.retries", "host", host, "status", "io")
                             .increment();
-                    sleeper.sleep(backoff(attempt));
+                    // Never sooner than the host's own delay. Two seconds after a refused connection is not a retry,
+                    // it is the same request again, and a service that stopped answering us stays that way (S3-19).
+                    sleeper.sleep(atLeastHostDelay(backoff(attempt), host));
                     continue;
                 }
                 record(sample, host, "failed");
@@ -268,7 +270,10 @@ public class PoliteHttpClient {
     /** How long to wait before retrying, or null when the response is final. */
     private Duration retryDelay(HttpResponse<byte[]> response, int attempt) {
         int status = response.statusCode();
-        boolean retryable = status == 429 || status == 503 || (status >= 500 && status < 600);
+        // 504 is deliberately not retryable. A gateway timeout says the upstream gave up on this exact piece of work;
+        // asking again asks for the same work, and on Overpass it is our own abandoned queries that made it too busy
+        // in the first place (S3-19). 429 and 503 are different: they say "later", and Retry-After says when.
+        boolean retryable = status != 504 && (status == 429 || status == 503 || (status >= 500 && status < 600));
         if (!retryable) {
             return null;
         }
@@ -279,9 +284,7 @@ public class PoliteHttpClient {
         if (afterHeader == null) {
             // Without a Retry-After, wait at least the host's own delay: retrying a busy Overpass after two seconds
             // only earns another 429, which is how the first NRW runs failed (S3-14).
-            Duration backoff = backoff(attempt + 1);
-            Duration hostDelay = properties.delayFor(response.uri().getHost());
-            return backoff.compareTo(hostDelay) > 0 ? backoff : hostDelay;
+            return atLeastHostDelay(backoff(attempt + 1), response.uri().getHost());
         }
         if (afterHeader.compareTo(properties.maxRetryAfter()) > 0) {
             return null; // the server asked for longer than we are willing to hold a worker
@@ -306,6 +309,11 @@ public class PoliteHttpClient {
 
     private static Duration backoff(int attempt) {
         return Duration.ofSeconds((long) Math.pow(2, attempt)); // 2s, 4s, 8s
+    }
+
+    private Duration atLeastHostDelay(Duration wait, String host) {
+        Duration hostDelay = properties.delayFor(host);
+        return wait.compareTo(hostDelay) > 0 ? wait : hostDelay;
     }
 
     private void record(Timer.Sample sample, String host, String outcome) {

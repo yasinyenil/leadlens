@@ -167,7 +167,7 @@
             <td mat-cell *matCellDef="let run"><app-status-chip [status]="run.status" /></td>
           </ng-container>
           <ng-container matColumnDef="sources">
-            <th mat-header-cell *matHeaderCellDef i18n>Stored / fetched per source</th>
+            <th mat-header-cell *matHeaderCellDef i18n>Result per source</th>
             <td mat-cell *matCellDef="let run">{{ sources(run) || '—' }}</td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="runColumns()"></tr>

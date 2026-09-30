@@ -128,6 +128,7 @@ class WebsiteCrawlerTest {
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(10),
+                Map.of(),
                 Set.of()); // company websites are never API hosts: robots.txt applies (ADR-0014)
         PoliteHttpClient client = new PoliteHttpClient(http, new SimpleMeterRegistry());
         return new WebsiteCrawler(client, new WebsiteCrawlProperties(true, maxPages, Duration.ofDays(30), 300));

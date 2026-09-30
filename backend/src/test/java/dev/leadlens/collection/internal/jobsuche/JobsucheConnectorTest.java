@@ -242,6 +242,7 @@ class JobsucheConnectorTest {
                 Duration.ofHours(24),
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(10),
+                Map.of(),
                 Set.of("localhost")); // a documented API, like the real host (ADR-0014)
         return new JobsucheConnector(
                 new PoliteHttpClient(http, new SimpleMeterRegistry()),

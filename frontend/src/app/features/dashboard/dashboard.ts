@@ -187,9 +187,17 @@ export class Dashboard implements OnInit {
     return statusLabel(status);
   }
 
+  /**
+   * "JOBSUCHE 0 new of 773 fetched" rather than "JOBSUCHE 0/773" (S3-19). The short form read like a failed source,
+   * while it says the opposite: every one of the 773 job postings was already known, so there was nothing to store.
+   */
   protected sources(run: CampaignRun): string {
     return (run.outcomes ?? [])
-      .map((o) => `${o.source} ${o.stored ?? 0}/${o.fetched ?? 0}`)
+      .map((o) => {
+        const stored = o.stored ?? 0;
+        const fetched = o.fetched ?? 0;
+        return `${o.source} ${$localize`${stored}:stored: new of ${fetched}:fetched: fetched`}`;
+      })
       .join(' · ');
   }
 }

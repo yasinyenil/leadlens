@@ -10,6 +10,10 @@ import java.util.stream.Collectors;
  * Builds the SPARQL query of docs/08 §7: companies whose headquarters (P159) lie in the campaign's region and whose
  * industry (P452) or name contains one of the search terms. Dissolved companies (P576) are left out.
  *
+ * <p>The industry is optional, not required. Requiring it meant a company could never be found by its name alone, which
+ * is half of what the filter promises: of the 6,301 companies Wikidata puts in Baden-Württemberg only 1,629 carry an
+ * industry, and "Müller – Die lila Logistik" is one of the ones that do not (S3-19).
+ *
  * <p>Starts from the region, not from "every business in Wikidata": the places in a Bundesland (P131+) or around a
  * point ({@code wikibase:around}) are a few thousand, the businesses of the world are millions, and the service stops
  * a query after 60 s.
@@ -36,15 +40,20 @@ final class WikidataQueryBuilder {
                        (GROUP_CONCAT(DISTINCT ?industryName; separator="|") AS ?industries)
                 WHERE {
                 %s
-                  ?company wdt:P159 ?hq ;
-                           wdt:P452 ?industry .
+                  ?company wdt:P159 ?hq .
                   FILTER NOT EXISTS { ?company wdt:P576 ?dissolved }
                   OPTIONAL { ?company rdfs:label ?nameDe FILTER(LANG(?nameDe) = "de") }
                   OPTIONAL { ?company rdfs:label ?nameEn FILTER(LANG(?nameEn) = "en") }
                   BIND(COALESCE(?nameDe, ?nameEn) AS ?name)
                   FILTER(BOUND(?name))
-                  ?industry rdfs:label ?industryName .
-                  FILTER(LANG(?industryName) IN ("de", "en"))
+                  OPTIONAL {
+                    ?company wdt:P452 ?industry .
+                    ?industry rdfs:label ?industryName .
+                    FILTER(LANG(?industryName) IN ("de", "en"))
+                  }
+                  # BIND only sees what is bound above it, so this has to stand after the OPTIONAL, not before:
+                  # a company without an industry must reach the filter with an empty label, not with an error.
+                  BIND(COALESCE(?industryName, "") AS ?industryLabel)
                   FILTER(%s)
                   OPTIONAL { ?company wdt:P856 ?site }
                   OPTIONAL { ?company wdt:P1128 ?staff }
@@ -87,7 +96,7 @@ final class WikidataQueryBuilder {
     private static String termFilter(List<String> terms) {
         return terms.stream()
                 .map(term -> "\"" + literal(term.trim().toLowerCase(Locale.GERMAN)) + "\"")
-                .map(term -> "CONTAINS(LCASE(?industryName), " + term + ") || CONTAINS(LCASE(?name), " + term + ")")
+                .map(term -> "CONTAINS(LCASE(?industryLabel), " + term + ") || CONTAINS(LCASE(?name), " + term + ")")
                 .collect(Collectors.joining(" || "));
     }
 

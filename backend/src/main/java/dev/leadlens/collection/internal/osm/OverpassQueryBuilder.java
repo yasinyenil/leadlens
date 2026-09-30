@@ -67,15 +67,29 @@ class OverpassQueryBuilder {
                     + area
                     + ";");
         }
-        nameFilter(context.seedTerms()).ifPresent(regex -> {
-            for (String key : catalog.primaryKeys().stream().sorted().toList()) {
-                statements.add("nwr[\"name\"~\"" + regex + "\",i][\"" + key + "\"]"
-                        + (OsmTagCatalog.PLANT_SOURCE_KEY.equals(key) ? "[\"operator\"]" : "")
-                        + exclude
-                        + area
-                        + ";");
-            }
-        });
+        // A name regex is only asked of a radius. Over a Bundesland the public instance answers every one of these
+        // with "Dispatcher_Client::request_read_and_idx::timeout. The server is probably too busy", because it has no
+        // index on name and has to scan every element carrying the primary key: measured on DE-BW, ["industrial"] took
+        // 110 s and ["office"], ["shop"], ["craft"] and ["building"] were refused outright (S3-19). Retrying them was
+        // what saturated our four slots and left the whole run with connect timeouts. The terms are not lost: they are
+        // what Jobsuche, Wikidata and the website crawl search by.
+        if (context.region().type() == RegionType.RADIUS) {
+            nameFilter(context.seedTerms()).ifPresent(regex -> {
+                for (String key : catalog.primaryKeys().stream().sorted().toList()) {
+                    statements.add("nwr[\"name\"~\"" + regex + "\",i][\"" + key + "\"]"
+                            + (OsmTagCatalog.PLANT_SOURCE_KEY.equals(key) ? "[\"operator\"]" : "")
+                            + exclude
+                            + area
+                            + ";");
+                }
+            });
+        } else if (nameFilter(context.seedTerms()).isPresent()) {
+            log.info(
+                    "Overpass is asked for the {} approved tags only: a name regex over {} is refused by the public "
+                            + "instance, so the search terms are left to the other sources",
+                    tags.size(),
+                    context.region().adminCode());
+        }
 
         String header = "[out:json][timeout:" + TIMEOUT_SECONDS + "];\n" + areaDefinition;
         return statements.stream()

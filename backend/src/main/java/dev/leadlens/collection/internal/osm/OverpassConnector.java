@@ -42,6 +42,7 @@ class OverpassConnector implements SourceConnector {
 
     private static final Logger log = LoggerFactory.getLogger(OverpassConnector.class);
     private static final Pattern ERROR_LINE = Pattern.compile("Error</strong>:\\s*([^<]+)");
+    private static final int GIVE_UP_AFTER_FAILURES_IN_A_ROW = 2;
 
     /**
      * docs/08 §1: one query at a time. The rate limit in {@link PoliteHttpClient} only spaces out when queries
@@ -84,6 +85,8 @@ class OverpassConnector implements SourceConnector {
         // An element found by two statements (a warehouse that is also named "…Logistik") is stored once.
         Map<String, RawDocumentDraft> byExternalId = new LinkedHashMap<>();
         int failed = 0;
+        int succeeded = 0;
+        int failedInARow = 0;
         String firstFailure = null;
         for (String query : queries) {
             oneQueryAtATime.lock();
@@ -95,9 +98,12 @@ class OverpassConnector implements SourceConnector {
                         byExternalId.putIfAbsent(draft.externalId(), draft);
                     }
                 }
+                succeeded++;
+                failedInARow = 0;
             } catch (RuntimeException refused) {
                 // One tag the instance would not answer must not cost the campaign its other tags.
                 failed++;
+                failedInARow++;
                 if (firstFailure == null) {
                     firstFailure = refused.getMessage();
                 }
@@ -109,6 +115,15 @@ class OverpassConnector implements SourceConnector {
             } finally {
                 oneQueryAtATime.unlock();
             }
+            // Two in a row is not one heavy tag, it is an instance that has stopped answering us — and every further
+            // query makes that worse, because the queries keeping it busy are our own (S3-19).
+            if (failedInARow >= GIVE_UP_AFTER_FAILURES_IN_A_ROW) {
+                log.warn(
+                        "Overpass refused {} queries in a row for campaign {}; the remaining ones are not asked",
+                        failedInARow,
+                        context.campaignId());
+                break;
+            }
             if (byExternalId.size() >= properties.maxElements()) {
                 log.warn(
                         "Overpass reached the maximum of {} elements for campaign {}; the remaining queries are skipped",
@@ -118,7 +133,7 @@ class OverpassConnector implements SourceConnector {
             }
         }
 
-        if (failed == queries.size()) {
+        if (succeeded == 0) {
             throw new OverpassException("Overpass answered none of the " + queries.size() + " queries for campaign "
                     + context.campaignId() + ": " + firstFailure);
         }

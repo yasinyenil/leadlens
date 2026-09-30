@@ -37,11 +37,9 @@ class OverpassQueryBuilderTest {
 
         String query = queries(context);
 
-        // "Solar" in a name also finds tanning studios; the exclusion has to sit on every line of the union
+        // "Solar" in a name also finds tanning studios; the exclusion has to sit on every statement
         assertThat(query)
-                .contains("nwr[\"craft\"=\"electrician\"][\"name\"!~\"Solarium|Sonnenstudio\",i](area.searchArea);")
-                .contains(
-                        "nwr[\"name\"~\"Solartechnik\",i][\"shop\"][\"name\"!~\"Solarium|Sonnenstudio\",i](area.searchArea);");
+                .contains("nwr[\"craft\"=\"electrician\"][\"name\"!~\"Solarium|Sonnenstudio\",i](area.searchArea);");
     }
 
     @Test
@@ -68,27 +66,39 @@ class OverpassQueryBuilderTest {
     }
 
     @Test
-    void build_seedTerms_combinesTheNameRegexWithEveryPrimaryKey() {
-        String query = queries(
-                context(Region.adminArea("DE-NW"), List.of("building=warehouse"), List.of("Logistik", "Spedition")));
+    void build_seedTermsInARadius_combineTheNameRegexWithEveryPrimaryKey() {
+        String query = queries(context(
+                Region.radius(48.7758, 9.1829, 30), List.of("building=warehouse"), List.of("Logistik", "Spedition")));
 
-        // docs/08: a bare name regex over a Bundesland times out, so it is always paired with a primary tag
-        assertThat(query).contains("nwr[\"name\"~\"Logistik|Spedition\",i][\"office\"](area.searchArea);");
-        assertThat(query).contains("nwr[\"name\"~\"Logistik|Spedition\",i][\"shop\"](area.searchArea);");
+        // docs/08: a bare name regex times out, so it is always paired with a primary tag
+        assertThat(query)
+                .contains("nwr[\"name\"~\"Logistik|Spedition\",i][\"office\"](around:30000,48.775800,9.182900);");
         assertThat(query).contains("[\"craft\"]").contains("[\"industrial\"]").contains("[\"building\"]");
     }
 
     @Test
+    void build_seedTermsInAnAdminArea_areLeftToTheOtherSources() {
+        String query =
+                queries(context(Region.adminArea("DE-BW"), List.of("building=warehouse"), List.of("Lagerlogistik")));
+
+        // Measured on DE-BW (S3-19): the instance answers a name regex over a Bundesland with a dispatcher timeout for
+        // every primary key but one, and retrying them is what left the whole run with connect timeouts.
+        assertThat(query).doesNotContain("[\"name\"~");
+        assertThat(query).contains("nwr[\"building\"=\"warehouse\"](area.searchArea);");
+    }
+
+    @Test
     void build_shortSeedTerm_isIgnored() {
-        String query = queries(context(Region.adminArea("DE-NW"), List.of("building=warehouse"), List.of("AG")));
+        String query =
+                queries(context(Region.radius(48.7758, 9.1829, 30), List.of("building=warehouse"), List.of("AG")));
 
         assertThat(query).doesNotContain("name");
     }
 
     @Test
     void build_seedTermWithRegexCharacters_isEscaped() {
-        String query = queries(
-                context(Region.adminArea("DE-NW"), List.of("building=warehouse"), List.of("Lager\"]|.*(evil)")));
+        String query = queries(context(
+                Region.radius(48.7758, 9.1829, 30), List.of("building=warehouse"), List.of("Lager\"]|.*(evil)")));
 
         assertThat(query).contains("nwr[\"name\"~\"Lagerevil\",i]");
     }
@@ -111,7 +121,9 @@ class OverpassQueryBuilderTest {
     @Test
     void build_severalTagsAndSeedTerms_asksOneQueryPerStatement() {
         List<String> queries = builder.build(context(
-                Region.adminArea("DE-NW"), List.of("building=warehouse", "industrial=warehouse"), List.of("Logistik")));
+                Region.radius(48.7758, 9.1829, 30),
+                List.of("building=warehouse", "industrial=warehouse"),
+                List.of("Logistik")));
 
         // two tags plus one name search per primary key: the public instance refuses them as one union (S3-14)
         assertThat(queries).hasSize(2 + catalog.primaryKeys().size());

@@ -141,7 +141,7 @@ describe('Dashboard page', () => {
     const { http } = await renderDashboard();
     await flushOverall(http);
 
-    expect(await screen.findByText('OSM 38/40')).toBeTruthy();
+    expect(await screen.findByText('OSM 38 new of 40 fetched')).toBeTruthy();
     expect(screen.getByText('Succeeded')).toBeTruthy();
   });
 
