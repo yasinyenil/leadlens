@@ -225,4 +225,64 @@ describe('Leads page', () => {
       }),
     );
   });
+
+  it('asks for one exact day as the same day at both ends', async () => {
+    const { http } = await renderLeads();
+    http.expectOne(leadsRequest).flush(leadPage);
+
+    await userEvent.click(screen.getByRole('combobox', { name: /first seen/i }));
+    await userEvent.click(await screen.findByRole('option', { name: 'On one day' }));
+    await userEvent.type(await screen.findByLabelText(/^day$/i), '2026-09-20');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    const request = await vi.waitFor(() => http.expectOne(leadsRequest));
+    expect(request.request.params.get('seenFrom')).toBe('2026-09-20');
+    expect(request.request.params.get('seenTo')).toBe('2026-09-20');
+    request.flush(leadPage);
+  });
+
+  it('asks for a range, and lets one end stay open', async () => {
+    const { http } = await renderLeads();
+    http.expectOne(leadsRequest).flush(leadPage);
+
+    await userEvent.click(screen.getByRole('combobox', { name: /first seen/i }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Between two days' }));
+    await userEvent.type(await screen.findByLabelText(/^from$/i), '2026-09-01');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    const request = await vi.waitFor(() => http.expectOne(leadsRequest));
+    expect(request.request.params.get('seenFrom')).toBe('2026-09-01');
+    expect(request.request.params.has('seenTo')).toBe(false);
+    request.flush(leadPage);
+  });
+
+  it('refuses a range that ends before it begins instead of asking for nothing', async () => {
+    const { http } = await renderLeads();
+    http.expectOne(leadsRequest).flush(leadPage);
+
+    await userEvent.click(screen.getByRole('combobox', { name: /first seen/i }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Between two days' }));
+    await userEvent.type(await screen.findByLabelText(/^from$/i), '2026-09-21');
+    await userEvent.type(await screen.findByLabelText(/^to$/i), '2026-09-20');
+
+    expect(await screen.findByText(/first day is after the last day/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Apply' })).toHaveProperty('disabled', true);
+    http.expectNone(leadsRequest);
+  });
+
+  it('drops the day again when the mode goes back to any time', async () => {
+    const { http } = await renderLeads();
+    http.expectOne(leadsRequest).flush(leadPage);
+
+    await userEvent.click(screen.getByRole('combobox', { name: /first seen/i }));
+    await userEvent.click(await screen.findByRole('option', { name: 'On one day' }));
+    await userEvent.type(await screen.findByLabelText(/^day$/i), '2026-09-20');
+    await userEvent.click(screen.getByRole('combobox', { name: /first seen/i }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Any time' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    const request = await vi.waitFor(() => http.expectOne(leadsRequest));
+    expect(request.request.params.has('seenFrom')).toBe(false);
+    request.flush(leadPage);
+  });
 });

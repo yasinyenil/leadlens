@@ -184,7 +184,10 @@ paths:
         \ §7). Filters: q (full text over name and description, plus semantically\
         \ close companies), city, status, minScore, category (a category code of this\
         \ campaign), hasSignal (only companies with a reason to call now), similarTo\
-        \ (only the companies most similar to that organization). Cursor pagination."
+        \ (only the companies most similar to that organization), seenFrom and seenTo\
+        \ (when the lead was first seen, as calendar days in Europe/Berlin, both ends\
+        \ inclusive; the same day in both is one exact day and one side alone is an\
+        \ open-ended range). Cursor pagination."
       operationId: listLeads
       parameters:
       - in: path
@@ -242,6 +245,18 @@ paths:
         schema:
           type: boolean
           default: false
+      - in: query
+        name: seenFrom
+        required: false
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: seenTo
+        required: false
+        schema:
+          type: string
+          format: date
       responses:
         "200":
           content:
@@ -305,6 +320,18 @@ paths:
         schema:
           type: boolean
           default: false
+      - in: query
+        name: seenFrom
+        required: false
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: seenTo
+        required: false
+        schema:
+          type: string
+          format: date
       responses:
         "200":
           content:
@@ -368,6 +395,18 @@ paths:
         schema:
           type: boolean
           default: false
+      - in: query
+        name: seenFrom
+        required: false
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: seenTo
+        required: false
+        schema:
+          type: string
+          format: date
       responses:
         "200":
           content:

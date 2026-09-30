@@ -5,6 +5,7 @@ import dev.leadlens.shared.api.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import java.security.Principal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -61,10 +62,13 @@ class LeadController {
             @RequestParam(required = false) @Nullable UUID similarTo,
             @RequestParam(required = false) @Nullable String category,
             @RequestParam(defaultValue = "false") boolean hasSignal,
+            // last, so the generated client's positional arguments stay where they were (S3-20)
+            @RequestParam(required = false) @Nullable LocalDate seenFrom,
+            @RequestParam(required = false) @Nullable LocalDate seenTo,
             Principal principal) {
         LeadExportService.Export export = exports.export(
                 campaignId,
-                new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal),
+                new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal, seenFrom, seenTo),
                 user(principal));
         return ResponseEntity.ok()
                 .header("Content-Type", "text/csv; charset=UTF-8")
@@ -148,7 +152,9 @@ class LeadController {
                     "Each lead carries its score and the score's breakdown (docs/09 §7). Filters: q (full text over name and "
                             + "description, plus semantically close companies), city, status, minScore, category (a category code of "
                             + "this campaign), hasSignal (only companies with a reason to call now), similarTo (only the "
-                            + "companies most similar to that organization). Cursor pagination.")
+                            + "companies most similar to that organization), seenFrom and seenTo (when the lead was "
+                            + "first seen, as calendar days in Europe/Berlin, both ends inclusive; the same day in both "
+                            + "is one exact day and one side alone is an open-ended range). Cursor pagination.")
     PageResponse<LeadListItem> list(
             @PathVariable UUID campaignId,
             @RequestParam(required = false) @Nullable String q,
@@ -160,10 +166,13 @@ class LeadController {
             // last, so the generated client's positional arguments stay where they were
             @RequestParam(required = false) @Nullable UUID similarTo,
             @RequestParam(required = false) @Nullable String category,
-            @RequestParam(defaultValue = "false") boolean hasSignal) {
+            @RequestParam(defaultValue = "false") boolean hasSignal,
+            // last, so the generated client's positional arguments stay where they were (S3-20)
+            @RequestParam(required = false) @Nullable LocalDate seenFrom,
+            @RequestParam(required = false) @Nullable LocalDate seenTo) {
         return leads.list(
                 campaignId,
-                new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal),
+                new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal, seenFrom, seenTo),
                 cursor,
                 PageResponse.sanitiseLimit(limit));
     }
@@ -182,10 +191,13 @@ class LeadController {
             @RequestParam(required = false) @Nullable Integer minScore,
             @RequestParam(required = false) @Nullable UUID similarTo,
             @RequestParam(required = false) @Nullable String category,
-            @RequestParam(defaultValue = "false") boolean hasSignal) {
+            @RequestParam(defaultValue = "false") boolean hasSignal,
+            // last, so the generated client's positional arguments stay where they were (S3-20)
+            @RequestParam(required = false) @Nullable LocalDate seenFrom,
+            @RequestParam(required = false) @Nullable LocalDate seenTo) {
         return leads.map(
                 campaignId,
-                new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal),
+                new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal, seenFrom, seenTo),
                 MAX_MAP_POINTS);
     }
 }

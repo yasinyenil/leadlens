@@ -709,6 +709,16 @@ three different things were behind those three numbers
   dashboard says "0 new of 773 fetched" now
 - [x] 2 new unit tests, and the five source tests follow the new per-host timeout
 
+**S3-20 — When a lead turned up** · asked for after the campaign started producing leads in batches: the list had no
+way to ask about a day
+- [x] `seenFrom` and `seenTo` on the leads list, the map and the CSV export, as calendar days in Europe/Berlin — the
+  same zone the dashboard's chart counts in, so "30 September" means the same day on both screens
+- [x] Both ends inclusive. One exact day is the same day at both ends, so there is one code path and not two; one side
+  alone is an open-ended range; `seenFrom` after `seenTo` is a 400 with a message that says why
+- [x] The filter panel asks it as "any time", "on one day" or "between two days", with native date inputs — no date
+  adapter, no locale parsing, and the browser's own picker. A backwards range is refused in the panel
+- [x] 4 integration tests and 4 frontend tests
+
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

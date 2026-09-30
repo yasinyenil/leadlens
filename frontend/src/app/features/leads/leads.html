@@ -55,12 +55,45 @@
       <mat-hint i18n>0–100</mat-hint>
     </mat-form-field>
 
+    <mat-form-field>
+      <mat-label i18n>First seen</mat-label>
+      <mat-select formControlName="dateMode">
+        <mat-option value="" i18n>Any time</mat-option>
+        <mat-option value="on" i18n>On one day</mat-option>
+        <mat-option value="range" i18n>Between two days</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    @if (dateMode() === 'on') {
+      <mat-form-field floatLabel="always">
+        <mat-label i18n>Day</mat-label>
+        <input matInput type="date" formControlName="seenFrom" />
+      </mat-form-field>
+    }
+
+    @if (dateMode() === 'range') {
+      <mat-form-field floatLabel="always">
+        <mat-label i18n>From</mat-label>
+        <input matInput type="date" formControlName="seenFrom" />
+        <mat-hint i18n>Leave empty for "any day up to"</mat-hint>
+      </mat-form-field>
+      <mat-form-field floatLabel="always">
+        <mat-label i18n>To</mat-label>
+        <input matInput type="date" formControlName="seenTo" />
+        @if (dateError(); as message) {
+          <mat-hint class="leads-filter-error">{{ message }}</mat-hint>
+        } @else {
+          <mat-hint i18n>Leave empty for "any day from"</mat-hint>
+        }
+      </mat-form-field>
+    }
+
     <mat-checkbox class="leads-filter-signal" formControlName="hasSignal" i18n
       >Only with a signal</mat-checkbox
     >
 
     <div class="leads-filter-actions">
-      <button matButton="filled" type="submit" i18n>Apply</button>
+      <button matButton="filled" type="submit" [disabled]="dateError() !== null" i18n>Apply</button>
       <button matButton type="button" [disabled]="!store.hasFilters()" (click)="reset()" i18n>
         Reset
       </button>

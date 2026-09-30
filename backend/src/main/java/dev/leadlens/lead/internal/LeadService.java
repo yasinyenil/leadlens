@@ -3,6 +3,7 @@ package dev.leadlens.lead.internal;
 import dev.leadlens.lead.internal.LeadDtos.LeadListItem;
 import dev.leadlens.organization.OrganizationSearch;
 import dev.leadlens.shared.api.PageResponse;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -47,6 +48,8 @@ class LeadService {
                 matching,
                 filter.status(),
                 filter.minScore(),
+                filter.seenFrom(),
+                filter.seenTo(),
                 LeadCursor.decode(cursor).orElse(null),
                 limit + 1);
         boolean hasMore = rows.size() > limit;
@@ -86,8 +89,15 @@ class LeadService {
             return MapDtos.FeatureCollection.of(List.of(), false);
         }
 
-        List<LeadRepository.LeadRow> rows =
-                leads.page(campaignId, matching, filter.status(), filter.minScore(), null, maxPoints + 1);
+        List<LeadRepository.LeadRow> rows = leads.page(
+                campaignId,
+                matching,
+                filter.status(),
+                filter.minScore(),
+                filter.seenFrom(),
+                filter.seenTo(),
+                null,
+                maxPoints + 1);
         boolean truncated = rows.size() > maxPoints;
         List<LeadRepository.LeadRow> capped = truncated ? rows.subList(0, maxPoints) : rows;
 
@@ -144,6 +154,9 @@ class LeadService {
     /**
      * @param category a category code of this campaign (S3-17)
      * @param hasSignal only leads whose company has a signal, i.e. a reason to call now (S3-17)
+     * @param seenFrom only leads first seen on this calendar day or later (S3-20)
+     * @param seenTo only leads first seen on this calendar day or earlier. The same day in both is how the UI asks for
+     *     one exact day; one side alone is an open-ended range
      */
     record LeadFilter(
             @Nullable String text,
@@ -152,7 +165,16 @@ class LeadService {
             @Nullable Integer minScore,
             @Nullable UUID similarTo,
             @Nullable String category,
-            boolean hasSignal) {
+            boolean hasSignal,
+            @Nullable LocalDate seenFrom,
+            @Nullable LocalDate seenTo) {
+
+        LeadFilter {
+            if (seenFrom != null && seenTo != null && seenFrom.isAfter(seenTo)) {
+                throw new IllegalArgumentException(
+                        "seenFrom " + seenFrom + " is after seenTo " + seenTo + ": no lead can be first seen in both");
+            }
+        }
 
         LeadFilter(
                 @Nullable String text,
@@ -160,7 +182,18 @@ class LeadService {
                 @Nullable String status,
                 @Nullable Integer minScore,
                 @Nullable UUID similarTo) {
-            this(text, city, status, minScore, similarTo, null, false);
+            this(text, city, status, minScore, similarTo, null, false, null, null);
+        }
+
+        LeadFilter(
+                @Nullable String text,
+                @Nullable String city,
+                @Nullable String status,
+                @Nullable Integer minScore,
+                @Nullable UUID similarTo,
+                @Nullable String category,
+                boolean hasSignal) {
+            this(text, city, status, minScore, similarTo, category, hasSignal, null, null);
         }
 
         OrganizationSearch.Filter organizationFilter(UUID campaignId) {

@@ -18,6 +18,9 @@ export interface LeadFilters {
   minScore: number | null;
   category: string;
   hasSignal: boolean;
+  /** When the lead was first seen, as yyyy-MM-dd calendar days, both ends inclusive (S3-20). */
+  seenFrom: string;
+  seenTo: string;
 }
 
 const NO_FILTERS: LeadFilters = {
@@ -27,6 +30,8 @@ const NO_FILTERS: LeadFilters = {
   minScore: null,
   category: '',
   hasSignal: false,
+  seenFrom: '',
+  seenTo: '',
 };
 
 /**
@@ -70,6 +75,8 @@ export class LeadsStore {
           undefined,
           filters.category || undefined,
           filters.hasSignal || undefined,
+          filters.seenFrom || undefined,
+          filters.seenTo || undefined,
         ),
       );
     },
@@ -90,7 +97,9 @@ export class LeadsStore {
       filters.status !== '' ||
       filters.minScore !== null ||
       filters.category !== '' ||
-      filters.hasSignal
+      filters.hasSignal ||
+      filters.seenFrom !== '' ||
+      filters.seenTo !== ''
     );
   });
 
@@ -157,6 +166,8 @@ export class LeadsStore {
           undefined,
           filters.category || undefined,
           filters.hasSignal || undefined,
+          filters.seenFrom || undefined,
+          filters.seenTo || undefined,
         ),
       );
       this.features.set(map.features ?? []);
@@ -187,6 +198,8 @@ export class LeadsStore {
         undefined,
         filters.category || undefined,
         filters.hasSignal || undefined,
+        filters.seenFrom || undefined,
+        filters.seenTo || undefined,
         'response',
       ),
     );

@@ -66,8 +66,10 @@ export interface LeadControllerServiceInterface {
      * @param similarTo 
      * @param category 
      * @param hasSignal 
+     * @param seenFrom 
+     * @param seenTo 
      */
-    exportLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, category?: string, hasSignal?: boolean, extraHttpRequestParams?: any): Observable<Blob>;
+    exportLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, category?: string, hasSignal?: boolean, seenFrom?: string, seenTo?: string, extraHttpRequestParams?: any): Observable<Blob>;
 
     /**
      * The leads of a campaign as GeoJSON.
@@ -81,8 +83,10 @@ export interface LeadControllerServiceInterface {
      * @param similarTo 
      * @param category 
      * @param hasSignal 
+     * @param seenFrom 
+     * @param seenTo 
      */
-    leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, category?: string, hasSignal?: boolean, extraHttpRequestParams?: any): Observable<LeadMap>;
+    leadMap(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, similarTo?: string, category?: string, hasSignal?: boolean, seenFrom?: string, seenTo?: string, extraHttpRequestParams?: any): Observable<LeadMap>;
 
     /**
      * The leads of one organization, one per campaign that found it (S3-01).
@@ -102,7 +106,7 @@ export interface LeadControllerServiceInterface {
 
     /**
      * Lists the leads of a campaign, highest score first.
-     * Each lead carries its score and the score\&#39;s breakdown (docs/09 §7). Filters: q (full text over name and description, plus semantically close companies), city, status, minScore, category (a category code of this campaign), hasSignal (only companies with a reason to call now), similarTo (only the companies most similar to that organization). Cursor pagination.
+     * Each lead carries its score and the score\&#39;s breakdown (docs/09 §7). Filters: q (full text over name and description, plus semantically close companies), city, status, minScore, category (a category code of this campaign), hasSignal (only companies with a reason to call now), similarTo (only the companies most similar to that organization), seenFrom and seenTo (when the lead was first seen, as calendar days in Europe/Berlin, both ends inclusive; the same day in both is one exact day and one side alone is an open-ended range). Cursor pagination.
      * @endpoint get /api/v1/campaigns/{campaignId}/leads
      * @param campaignId 
      * @param q 
@@ -114,8 +118,10 @@ export interface LeadControllerServiceInterface {
      * @param similarTo 
      * @param category 
      * @param hasSignal 
+     * @param seenFrom 
+     * @param seenTo 
      */
-    listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, similarTo?: string, category?: string, hasSignal?: boolean, extraHttpRequestParams?: any): Observable<PageResponseLeadListItem>;
+    listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, similarTo?: string, category?: string, hasSignal?: boolean, seenFrom?: string, seenTo?: string, extraHttpRequestParams?: any): Observable<PageResponseLeadListItem>;
 
     /**
      * The dashboard KPIs across every campaign.

@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import dev.leadlens.shared.Uuids;
 import java.util.Locale;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ class LeadsApiIT {
 
     private UUID campaignId;
     private UUID krefeld;
+    private UUID duesseldorf;
 
     LeadsApiIT(MockMvcTester mvc, JdbcTemplate jdbc) {
         this.mvc = mvc;
@@ -62,7 +64,7 @@ class LeadsApiIT {
                 """, campaignId);
 
         krefeld = organization("Rheinlager GmbH & Co. KG", "Kontraktlogistik am Niederrhein", "Krefeld", "47809");
-        UUID duesseldorf = organization("Rheinische Spedition AG", "Stückgut und Teilladungen", "Düsseldorf", "40213");
+        duesseldorf = organization("Rheinische Spedition AG", "Stückgut und Teilladungen", "Düsseldorf", "40213");
         lead(krefeld);
         lead(duesseldorf);
     }
@@ -96,6 +98,76 @@ class LeadsApiIT {
                 .extractingPath("$.items[*].city")
                 .asArray()
                 .containsExactly("Düsseldorf");
+    }
+
+    @Test
+    void leads_oneExactDay_returnsOnlyWhatWasFirstSeenThatDay() {
+        firstSeenOn(krefeld, "2026-09-20");
+        firstSeenOn(duesseldorf, "2026-09-21");
+
+        // one exact day is the same day at both ends, which is all the UI sends for it (S3-20)
+        MvcTestResult result = mvc.get()
+                .uri("/api/v1/campaigns/" + campaignId + "/leads")
+                .param("seenFrom", "2026-09-20")
+                .param("seenTo", "2026-09-20")
+                .exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[*].name")
+                .asArray()
+                .containsExactly("Rheinlager GmbH & Co. KG");
+    }
+
+    @Test
+    void leads_aRange_includesBothEnds() {
+        // both leads get a day, so the assertions do not depend on what today happens to be
+        firstSeenOn(krefeld, "2026-09-20");
+        firstSeenOn(duesseldorf, "2026-10-05");
+
+        assertThat(range("2026-09-20", "2026-09-20"))
+                .bodyJson()
+                .extractingPath("$.items[*].name")
+                .asArray()
+                .containsExactly("Rheinlager GmbH & Co. KG");
+        assertThat(range("2026-09-19", "2026-09-21"))
+                .bodyJson()
+                .extractingPath("$.items[*].name")
+                .asArray()
+                .containsExactly("Rheinlager GmbH & Co. KG");
+        assertThat(range("2026-09-21", "2026-09-30"))
+                .bodyJson()
+                .extractingPath("$.items")
+                .asArray()
+                .isEmpty();
+    }
+
+    @Test
+    void leads_onlyOneEnd_isAnOpenEndedRange() {
+        firstSeenOn(krefeld, "2026-01-05");
+        firstSeenOn(duesseldorf, "2026-06-17");
+
+        assertThat(range("2026-01-05", null))
+                .bodyJson()
+                .extractingPath("$.items")
+                .asArray()
+                .hasSize(2);
+        assertThat(range(null, "2026-01-05"))
+                .bodyJson()
+                .extractingPath("$.items[*].name")
+                .asArray()
+                .containsExactly("Rheinlager GmbH & Co. KG");
+    }
+
+    @Test
+    void leads_aRangeThatEndsBeforeItBegins_isRefused() {
+        assertThat(mvc.get()
+                        .uri("/api/v1/campaigns/" + campaignId + "/leads")
+                        .param("seenFrom", "2026-09-21")
+                        .param("seenTo", "2026-09-20")
+                        .exchange())
+                .hasStatus(400);
     }
 
     @Test
@@ -217,6 +289,18 @@ class LeadsApiIT {
 
     // --- helpers ---------------------------------------------------------------
 
+    /** The list for a date range; either end may be null, which asks an open-ended one. */
+    private MvcTestResult range(@Nullable String from, @Nullable String to) {
+        var request = mvc.get().uri("/api/v1/campaigns/" + campaignId + "/leads");
+        if (from != null) {
+            request = request.param("seenFrom", from);
+        }
+        if (to != null) {
+            request = request.param("seenTo", to);
+        }
+        return request.exchange();
+    }
+
     private MvcTestResult leads(String query) {
         return mvc.get()
                 .uri("/api/v1/campaigns/" + campaignId + "/leads" + query)
@@ -262,5 +346,14 @@ class LeadsApiIT {
                                   first_seen_at, last_scored_at)
                 values (?, ?, ?, 0, '{}'::jsonb, now(), now())
                 """, Uuids.v7(), campaignId, organizationId);
+    }
+
+    /** Moves a lead's first sighting to noon of that day in Berlin, which is the day the filter asks about. */
+    private void firstSeenOn(UUID organizationId, String day) {
+        jdbc.update(
+                "update lead set first_seen_at = (?::date + time '12:00') at time zone 'Europe/Berlin' "
+                        + "where organization_id = ?",
+                day,
+                organizationId);
     }
 }

@@ -104,7 +104,15 @@ class LeadExportService {
         List<UUID> matching = organizationFilter.isEmpty() ? null : search.matching(organizationFilter);
         List<LeadRepository.LeadRow> rows = matching != null && matching.isEmpty()
                 ? List.of()
-                : leads.page(campaignId, matching, filter.status(), filter.minScore(), null, MAX_ROWS + 1);
+                : leads.page(
+                        campaignId,
+                        matching,
+                        filter.status(),
+                        filter.minScore(),
+                        filter.seenFrom(),
+                        filter.seenTo(),
+                        null,
+                        MAX_ROWS + 1);
         if (rows.size() > MAX_ROWS) {
             throw new IllegalArgumentException(
                     "More than " + MAX_ROWS + " leads match. Narrow the filter, e.g. by status or minimum score");

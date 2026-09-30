@@ -82,3 +82,13 @@
 .leads-filter-signal {
   align-self: center;
 }
+
+// A native date input reserves room for the whole dd.mm.yyyy pattern plus the browser's own picker button, and
+// collapses to a few pixels of it inside a flexible row without a floor (S3-20).
+.leads-filters input[type='date'] {
+  min-width: 8.5rem;
+}
+
+.leads-filter-error {
+  color: var(--mat-sys-error);
+}

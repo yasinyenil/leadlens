@@ -424,6 +424,15 @@
     "966975180773840600": "Domain",
     "988403218498560915": "Gesehen",
     "3853850046367756651": "Ergebnis pro Quelle",
-    "8153419647353124928": "{$stored} neu von {$fetched} geholt"
+    "8153419647353124928": "{$stored} neu von {$fetched} geholt",
+    "29233944778737411": "Zuerst gesehen",
+    "4273540718975580158": "Jederzeit",
+    "8322176342378734544": "An einem Tag",
+    "787792875876165114": "Zwischen zwei Tagen",
+    "5203279511751768967": "Von",
+    "8825043113656044608": "Leer lassen für alle Tage bis zum Endtag",
+    "1640609344969975994": "Bis",
+    "6950223329801054085": "Leer lassen für alle Tage ab dem Starttag",
+    "7540162166220804960": "Der erste Tag liegt nach dem letzten Tag."
   }
 }
