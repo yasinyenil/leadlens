@@ -51,14 +51,14 @@ export interface CampaignControllerServiceInterface {
     get(id: string, extraHttpRequestParams?: any): Observable<CampaignView>;
 
     /**
-     * Lists campaigns, newest last. Cursor pagination; archived ones are hidden by default.
+     * Lists campaigns, newest last. Paged by page number, counted from 1; archived ones are hidden by default.
      * 
      * @endpoint get /api/v1/campaigns
-     * @param cursor 
+     * @param page 
      * @param limit 
      * @param includeArchived 
      */
-    list(cursor?: string, limit?: number, includeArchived?: boolean, extraHttpRequestParams?: any): Observable<PageResponseCampaignView>;
+    list(page?: number, limit?: number, includeArchived?: boolean, extraHttpRequestParams?: any): Observable<PageResponseCampaignView>;
 
     /**
      * Updates the given fields only; null means unchanged.

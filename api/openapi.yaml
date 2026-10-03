@@ -52,10 +52,11 @@ paths:
       operationId: list
       parameters:
       - in: query
-        name: cursor
+        name: page
         required: false
         schema:
-          type: string
+          type: integer
+          format: int32
       - in: query
         name: limit
         required: false
@@ -75,8 +76,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/PageResponseCampaignView"
           description: OK
-      summary: "Lists campaigns, newest last. Cursor pagination; archived ones are\
-        \ hidden by default."
+      summary: "Lists campaigns, newest last. Paged by page number, counted from 1;\
+        \ archived ones are hidden by default."
       tags:
       - campaign-controller
     post:
@@ -187,7 +188,8 @@ paths:
         \ (only the companies most similar to that organization), seenFrom and seenTo\
         \ (when the lead was first seen, as calendar days in Europe/Berlin, both ends\
         \ inclusive; the same day in both is one exact day and one side alone is an\
-        \ open-ended range). Cursor pagination."
+        \ open-ended range). Paged by page number, counted from 1; the response carries\
+        \ the total so the UI can offer page numbers."
       operationId: listLeads
       parameters:
       - in: path
@@ -218,10 +220,11 @@ paths:
           type: integer
           format: int32
       - in: query
-        name: cursor
+        name: page
         required: false
         schema:
-          type: string
+          type: integer
+          format: int32
       - in: query
         name: limit
         required: false
@@ -2019,8 +2022,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CampaignView"
-        nextCursor:
-          type: string
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
     PageResponseLeadListItem:
       type: object
       properties:
@@ -2028,8 +2041,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LeadListItem"
-        nextCursor:
-          type: string
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
     PatchCampaign:
       type: object
       properties:

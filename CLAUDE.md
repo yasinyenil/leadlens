@@ -58,7 +58,8 @@ classes are not on the classpath. Activate them with `LEADLENS_LLM_PROFILE=fake`
 - Use Java `record`s for DTOs, commands and events. Entities are JPA classes in `internal`.
 - Constructor injection only. No field `@Autowired`. No Lombok.
 - `@Transactional` only on application services, never on controllers or repositories.
-- REST: `/api/v1/...`, RFC 9457 `ProblemDetail` for errors, cursor pagination for large lists.
+- REST: `/api/v1/...`, RFC 9457 `ProblemDetail` for errors, `?page=&limit=` pagination returning
+  `{items, page, pageSize, total, totalPages}` for lists (S3-21; it was a cursor until the UI needed page numbers).
 - Every outbound HTTP call goes through `shared.http.PoliteHttpClient` (rate limit, robots.txt for crawled sites, UA).
 - Every LLM call goes through `extraction.llm.LlmGateway` (logging to `llm_call`, timeouts, schema validation).
 - Never log personal data (names, emails, phones) at INFO or above.

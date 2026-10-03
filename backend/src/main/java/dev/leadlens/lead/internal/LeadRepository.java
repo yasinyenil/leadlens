@@ -20,14 +20,15 @@ class LeadRepository {
     }
 
     /**
-     * Cursor pagination over {@code (score desc, id desc)}. The row comparison is what makes it a real cursor: it
-     * uses the index and cannot skip or repeat a row when another lead is scored between two pages, which an
-     * OFFSET would.
+     * One page over {@code (score desc, id desc)}, by offset (S3-21). The list shows page numbers and a total, and
+     * neither is something a keyset cursor can answer, so the page is taken by OFFSET instead. The order is the
+     * full sort key including the id, so two leads with the same score keep a stable order between pages.
      *
      * @param organizationIds restricts the result to these organizations; null means no restriction
      * @param seenFrom only leads first seen on this day or later, as a calendar day in {@link LeadStatsRepository#ZONE}
      * @param seenTo only leads first seen on this day or earlier; the same day in both means exactly that day (S3-20)
-     * @param limit how many rows to read; the caller asks for one more than it needs to detect the next page
+     * @param offset how many rows to skip; 0 is the first page
+     * @param limit how many rows to read
      */
     List<LeadRow> page(
             UUID campaignId,
@@ -36,12 +37,59 @@ class LeadRepository {
             @Nullable Integer minScore,
             @Nullable LocalDate seenFrom,
             @Nullable LocalDate seenTo,
-            @Nullable Cursor cursor,
+            int offset,
             int limit) {
-        return jdbc.sql("""
+        return filtered("""
                         select id, organization_id, score, score_breakdown::text as breakdown, status, first_seen_at
                           from lead
-                         where campaign_id = :campaignId
+                         where %s
+                         order by score desc, id desc
+                         offset :offset
+                         limit :limit
+                        """, campaignId, organizationIds, status, minScore, seenFrom, seenTo)
+                .param("offset", offset)
+                .param("limit", limit)
+                .query((rs, rowNum) -> new LeadRow(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("organization_id", UUID.class),
+                        rs.getInt("score"),
+                        rs.getString("breakdown"),
+                        rs.getString("status"),
+                        rs.getObject("first_seen_at", java.time.OffsetDateTime.class)
+                                .toInstant()))
+                .list();
+    }
+
+    /** How many leads the same filters match, for the page count the list shows (S3-21). */
+    long count(
+            UUID campaignId,
+            @Nullable List<UUID> organizationIds,
+            @Nullable String status,
+            @Nullable Integer minScore,
+            @Nullable LocalDate seenFrom,
+            @Nullable LocalDate seenTo) {
+        return filtered(
+                        "select count(*) from lead where %s",
+                        campaignId, organizationIds, status, minScore, seenFrom, seenTo)
+                .query(Long.class)
+                .single();
+    }
+
+    /**
+     * The one where clause both queries share, so a filter can never apply to the page but not to the count.
+     *
+     * @param sql the statement with a single {@code %s} where the conditions go
+     */
+    private JdbcClient.StatementSpec filtered(
+            String sql,
+            UUID campaignId,
+            @Nullable List<UUID> organizationIds,
+            @Nullable String status,
+            @Nullable Integer minScore,
+            @Nullable LocalDate seenFrom,
+            @Nullable LocalDate seenTo) {
+        return jdbc.sql(sql.formatted("""
+                        campaign_id = :campaignId
                            and (:filtered = false or organization_id in (:organizationIds))
                            and (:status::text is null or status = :status)
                            and (:minScore::int is null or score >= :minScore)
@@ -49,10 +97,7 @@ class LeadRepository {
                                 or (first_seen_at at time zone :zone)::date >= :seenFrom::date)
                            and (:seenTo::date is null
                                 or (first_seen_at at time zone :zone)::date <= :seenTo::date)
-                           and (:hasCursor = false or (score, id) < (:cursorScore, :cursorId))
-                         order by score desc, id desc
-                         limit :limit
-                        """)
+                        """))
                 .param("campaignId", campaignId)
                 .param("filtered", organizationIds != null)
                 .param(
@@ -65,20 +110,7 @@ class LeadRepository {
                 .param("seenFrom", seenFrom)
                 .param("seenTo", seenTo)
                 // The same zone as the dashboard's chart, so "30 September" means the same day on both screens.
-                .param("zone", LeadStatsRepository.ZONE)
-                .param("hasCursor", cursor != null)
-                .param("cursorScore", cursor == null ? 0 : cursor.score())
-                .param("cursorId", cursor == null ? new UUID(0, 0) : cursor.id())
-                .param("limit", limit)
-                .query((rs, rowNum) -> new LeadRow(
-                        rs.getObject("id", UUID.class),
-                        rs.getObject("organization_id", UUID.class),
-                        rs.getInt("score"),
-                        rs.getString("breakdown"),
-                        rs.getString("status"),
-                        rs.getObject("first_seen_at", java.time.OffsetDateTime.class)
-                                .toInstant()))
-                .list();
+                .param("zone", LeadStatsRepository.ZONE);
     }
 
     /**
@@ -127,7 +159,4 @@ class LeadRepository {
 
     /** @param breakdownJson {@code score_breakdown} as stored: a JSON array of components, {@code {}} before S2-06 */
     record LeadRow(UUID id, UUID organizationId, int score, String breakdownJson, String status, Instant firstSeenAt) {}
-
-    /** Where the previous page stopped. */
-    record Cursor(int score, UUID id) {}
 }

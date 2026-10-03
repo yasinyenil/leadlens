@@ -111,7 +111,7 @@ class LeadExportService {
                         filter.minScore(),
                         filter.seenFrom(),
                         filter.seenTo(),
-                        null,
+                        0,
                         MAX_ROWS + 1);
         if (rows.size() > MAX_ROWS) {
             throw new IllegalArgumentException(

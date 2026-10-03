@@ -15,3 +15,4 @@ frontend/playwright-report/
 frontend/.vitest/
 .dev/
 scripts/.regions-raw/
+backend/bin/

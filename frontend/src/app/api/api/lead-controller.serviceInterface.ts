@@ -106,14 +106,14 @@ export interface LeadControllerServiceInterface {
 
     /**
      * Lists the leads of a campaign, highest score first.
-     * Each lead carries its score and the score\&#39;s breakdown (docs/09 §7). Filters: q (full text over name and description, plus semantically close companies), city, status, minScore, category (a category code of this campaign), hasSignal (only companies with a reason to call now), similarTo (only the companies most similar to that organization), seenFrom and seenTo (when the lead was first seen, as calendar days in Europe/Berlin, both ends inclusive; the same day in both is one exact day and one side alone is an open-ended range). Cursor pagination.
+     * Each lead carries its score and the score\&#39;s breakdown (docs/09 §7). Filters: q (full text over name and description, plus semantically close companies), city, status, minScore, category (a category code of this campaign), hasSignal (only companies with a reason to call now), similarTo (only the companies most similar to that organization), seenFrom and seenTo (when the lead was first seen, as calendar days in Europe/Berlin, both ends inclusive; the same day in both is one exact day and one side alone is an open-ended range). Paged by page number, counted from 1; the response carries the total so the UI can offer page numbers.
      * @endpoint get /api/v1/campaigns/{campaignId}/leads
      * @param campaignId 
      * @param q 
      * @param city 
      * @param status 
      * @param minScore 
-     * @param cursor 
+     * @param page 
      * @param limit 
      * @param similarTo 
      * @param category 
@@ -121,7 +121,7 @@ export interface LeadControllerServiceInterface {
      * @param seenFrom 
      * @param seenTo 
      */
-    listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, cursor?: string, limit?: number, similarTo?: string, category?: string, hasSignal?: boolean, seenFrom?: string, seenTo?: string, extraHttpRequestParams?: any): Observable<PageResponseLeadListItem>;
+    listLeads(campaignId: string, q?: string, city?: string, status?: string, minScore?: number, page?: number, limit?: number, similarTo?: string, category?: string, hasSignal?: boolean, seenFrom?: string, seenTo?: string, extraHttpRequestParams?: any): Observable<PageResponseLeadListItem>;
 
     /**
      * The dashboard KPIs across every campaign.

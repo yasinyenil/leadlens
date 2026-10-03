@@ -719,6 +719,20 @@ way to ask about a day
   adapter, no locale parsing, and the browser's own picker. A backwards range is refused in the panel
 - [x] 4 integration tests and 4 frontend tests
 
+**S3-21 — Page numbers, and how many there are** · asked for because the lists only walked one page at a time and
+never said how big the result was
+- [x] The campaigns and leads lists page by `?page=` instead of `?cursor=`, and the response carries
+  `{items, page, pageSize, total, totalPages}`. A keyset cursor cannot count what it has not walked and cannot jump,
+  so it was the wrong shape for a list with page numbers; the price is the one OFFSET always pays, a row that can be
+  skipped or repeated when the data changes between two page loads
+- [x] `app-pager` shows the total, every page as a button with the first and last always reachable and a gap for the
+  jumps in between, a box to jump to a page by number, and the page size. Out-of-range numbers are pulled into range
+  rather than refused: the number comes from a text field
+- [x] Every list shows the pager above and below the table, so a long table needs no scrolling to change page
+- [x] `CursorPages` became `ListPages`; the review queue and the duplicates list, which the page slices itself, use
+  the same component by passing their own totals
+- [x] 6 integration tests, 23 frontend tests
+
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

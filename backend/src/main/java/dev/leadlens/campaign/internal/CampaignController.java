@@ -34,12 +34,14 @@ class CampaignController {
     }
 
     @GetMapping
-    @Operation(summary = "Lists campaigns, newest last. Cursor pagination; archived ones are hidden by default.")
+    @Operation(
+            summary = "Lists campaigns, newest last. Paged by page number, counted from 1; archived ones are "
+                    + "hidden by default.")
     PageResponse<CampaignView> list(
-            @RequestParam(required = false) @Nullable String cursor,
+            @RequestParam(required = false) @Nullable Integer page,
             @RequestParam(required = false) @Nullable Integer limit,
             @RequestParam(defaultValue = "false") boolean includeArchived) {
-        return campaigns.list(cursor, limit, includeArchived);
+        return campaigns.list(page, limit, includeArchived);
     }
 
     @PostMapping

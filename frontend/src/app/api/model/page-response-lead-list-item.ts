@@ -12,6 +12,9 @@ import { LeadListItem } from './lead-list-item';
 
 export interface PageResponseLeadListItem { 
     items?: Array<LeadListItem>;
-    nextCursor?: string;
+    page?: number;
+    pageSize?: number;
+    total?: number;
+    totalPages?: number;
 }
 

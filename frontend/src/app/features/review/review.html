@@ -50,6 +50,17 @@
         <mat-icon matSuffix>search</mat-icon>
       </mat-form-field>
 
+      <app-pager
+        label="Companies to categorize"
+        i18n-label
+        [count]="visibleQueue().length"
+        [page]="queuePage()"
+        [pageSize]="queuePageSize()"
+        [total]="matching().length"
+        (pageChange)="queuePage.set($event)"
+        (pageSizeChange)="queuePageSize.set($event); queuePage.set(1)"
+      />
+
       <table mat-table [dataSource]="visibleQueue()" class="review-table">
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef i18n>Company</th>
@@ -112,10 +123,7 @@
         [page]="queuePage()"
         [pageSize]="queuePageSize()"
         [total]="matching().length"
-        [hasNext]="queuePage() * queuePageSize() < matching().length"
-        [hasPrevious]="queuePage() > 1"
-        (next)="queuePage.set(queuePage() + 1)"
-        (previous)="queuePage.set(queuePage() - 1)"
+        (pageChange)="queuePage.set($event)"
         (pageSizeChange)="queuePageSize.set($event); queuePage.set(1)"
       />
     }
@@ -139,6 +147,17 @@
         These pairs look like one company, but not certainly enough to merge by themselves. Rows that agree are
         marked; a merge keeps both companies' data and every source.
       </p>
+
+      <app-pager
+        label="Possible duplicates"
+        i18n-label
+        [count]="visibleDuplicates().length"
+        [page]="duplicatesPage()"
+        [pageSize]="duplicatesPageSize()"
+        [total]="duplicates().length"
+        (pageChange)="duplicatesPage.set($event)"
+        (pageSizeChange)="duplicatesPageSize.set($event); duplicatesPage.set(1)"
+      />
 
       @for (candidate of visibleDuplicates(); track candidate.id) {
         <mat-card
@@ -218,10 +237,7 @@
         [page]="duplicatesPage()"
         [pageSize]="duplicatesPageSize()"
         [total]="duplicates().length"
-        [hasNext]="duplicatesPage() * duplicatesPageSize() < duplicates().length"
-        [hasPrevious]="duplicatesPage() > 1"
-        (next)="duplicatesPage.set(duplicatesPage() + 1)"
-        (previous)="duplicatesPage.set(duplicatesPage() - 1)"
+        (pageChange)="duplicatesPage.set($event)"
         (pageSizeChange)="duplicatesPageSize.set($event); duplicatesPage.set(1)"
       />
     }

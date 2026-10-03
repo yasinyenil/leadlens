@@ -223,26 +223,26 @@ export class CampaignControllerService extends BaseService implements CampaignCo
     }
 
     /**
-     * Lists campaigns, newest last. Cursor pagination; archived ones are hidden by default.
+     * Lists campaigns, newest last. Paged by page number, counted from 1; archived ones are hidden by default.
      * @endpoint get /api/v1/campaigns
-     * @param cursor 
+     * @param page 
      * @param limit 
      * @param includeArchived 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public list(cursor?: string, limit?: number, includeArchived?: boolean, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<PageResponseCampaignView>;
-    public list(cursor?: string, limit?: number, includeArchived?: boolean, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PageResponseCampaignView>>;
-    public list(cursor?: string, limit?: number, includeArchived?: boolean, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PageResponseCampaignView>>;
-    public list(cursor?: string, limit?: number, includeArchived?: boolean, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public list(page?: number, limit?: number, includeArchived?: boolean, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<PageResponseCampaignView>;
+    public list(page?: number, limit?: number, includeArchived?: boolean, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PageResponseCampaignView>>;
+    public list(page?: number, limit?: number, includeArchived?: boolean, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PageResponseCampaignView>>;
+    public list(page?: number, limit?: number, includeArchived?: boolean, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
         localVarQueryParameters = this.addToHttpParams(
             localVarQueryParameters,
-            'cursor',
-            <any>cursor,
+            'page',
+            <any>page,
             QueryParamStyle.Form,
             true,
         );

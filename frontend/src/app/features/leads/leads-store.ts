@@ -7,7 +7,7 @@ import { CampaignView } from '../../api/model/campaign-view';
 import { LeadListItem } from '../../api/model/lead-list-item';
 import { LeadMapFeature } from '../../api/model/lead-map-feature';
 import { TaxonomyCategory } from '../../api/model/taxonomy-category';
-import { CursorPages } from '../../shared/ui/pager/cursor-pages';
+import { ListPages } from '../../shared/ui/pager/list-pages';
 import { saveFile } from '../../shared/save-file';
 
 /** The filters of docs/10, as the page holds them. Empty strings mean "not filtered". */
@@ -55,12 +55,12 @@ export class LeadsStore {
   readonly categories = signal<TaxonomyCategory[]>([]);
   readonly filters = signal<LeadFilters>(NO_FILTERS);
 
-  /** One page of leads, walked by the shared pager (S3-17). */
-  readonly pages = new CursorPages<LeadListItem>(
-    (cursor, limit) => {
+  /** One page of leads, paged by the shared pager (S3-17, page numbers in S3-21). */
+  readonly pages = new ListPages<LeadListItem>(
+    (page, limit) => {
       const campaignId = this.campaignId();
       if (campaignId === null) {
-        return Promise.resolve({ items: [], nextCursor: null });
+        return Promise.resolve({ items: [], page: 1, total: 0 });
       }
       const filters = this.filters();
       return firstValueFrom(
@@ -70,7 +70,7 @@ export class LeadsStore {
           filters.city || undefined,
           filters.status || undefined,
           filters.minScore ?? undefined,
-          cursor,
+          page,
           limit,
           undefined,
           filters.category || undefined,

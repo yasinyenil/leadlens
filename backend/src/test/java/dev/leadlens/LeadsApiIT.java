@@ -191,23 +191,32 @@ class LeadsApiIT {
     }
 
     @Test
-    void leads_limitSmallerThanTheResult_returnsACursorThatContinuesTheList() throws Exception {
-        MvcTestResult firstPage = leads("?limit=1");
-        assertThat(firstPage).bodyJson().extractingPath("$.items").asArray().hasSize(1);
-        String cursor = new tools.jackson.databind.ObjectMapper()
-                .readTree(firstPage.getResponse().getContentAsString())
-                .get("nextCursor")
-                .stringValue();
+    void leads_limitSmallerThanTheResult_pagesByNumberAndReportsTheTotal() {
+        assertThat(leads("?limit=1")).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.items").asArray().hasSize(1);
+            assertThat(json).extractingPath("$.page").isEqualTo(1);
+            assertThat(json).extractingPath("$.total").isEqualTo(2);
+            assertThat(json).extractingPath("$.totalPages").isEqualTo(2);
+        });
 
-        MvcTestResult secondPage = leads("?limit=1&cursor=" + cursor);
-
-        assertThat(secondPage).bodyJson().extractingPath("$.items").asArray().hasSize(1);
-        assertThat(secondPage).bodyJson().extractingPath("$.nextCursor").isNull();
+        assertThat(leads("?limit=1&page=2")).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.items").asArray().hasSize(1);
+            assertThat(json).extractingPath("$.page").isEqualTo(2);
+            assertThat(json).extractingPath("$.total").isEqualTo(2);
+        });
     }
 
     @Test
-    void leads_invalidCursor_isABadRequest() {
-        assertThat(leads("?cursor=not-a-cursor")).hasStatus(400);
+    void leads_totalCountsTheWholeFilteredResult_notJustThePage() {
+        assertThat(leads("?limit=1&minScore=0"))
+                .bodyJson()
+                .extractingPath("$.total")
+                .isEqualTo(2);
+    }
+
+    @Test
+    void leads_pageBelowOne_isReadAsTheFirstPage() {
+        assertThat(leads("?limit=1&page=0")).bodyJson().extractingPath("$.page").isEqualTo(1);
     }
 
     @Test

@@ -35,25 +35,24 @@ class LeadService {
         this.organizations = organizations;
     }
 
-    PageResponse<LeadListItem> list(UUID campaignId, LeadFilter filter, @Nullable String cursor, int limit) {
+    PageResponse<LeadListItem> list(UUID campaignId, LeadFilter filter, int pageNumber, int limit) {
         OrganizationSearch.Filter organizationFilter = filter.organizationFilter(campaignId);
         List<UUID> matching = organizationFilter.isEmpty() ? null : organizations.matching(organizationFilter);
         if (matching != null && matching.isEmpty()) {
-            return new PageResponse<>(List.of(), null);
+            return PageResponse.empty(pageNumber, limit);
         }
 
-        // One row more than asked for: if it comes back, there is another page.
-        List<LeadRepository.LeadRow> rows = leads.page(
+        long total = leads.count(
+                campaignId, matching, filter.status(), filter.minScore(), filter.seenFrom(), filter.seenTo());
+        List<LeadRepository.LeadRow> page = leads.page(
                 campaignId,
                 matching,
                 filter.status(),
                 filter.minScore(),
                 filter.seenFrom(),
                 filter.seenTo(),
-                LeadCursor.decode(cursor).orElse(null),
-                limit + 1);
-        boolean hasMore = rows.size() > limit;
-        List<LeadRepository.LeadRow> page = hasMore ? rows.subList(0, limit) : rows;
+                PageResponse.offset(pageNumber, limit),
+                limit);
 
         Map<UUID, OrganizationSearch.Summary> summaries =
                 organizations
@@ -72,8 +71,7 @@ class LeadService {
                 .filter(row -> summaries.containsKey(row.organizationId()))
                 .map(row -> toItem(row, summaries.get(row.organizationId()), categories.get(row.organizationId())))
                 .toList();
-        LeadRepository.LeadRow last = page.isEmpty() ? null : page.getLast();
-        return new PageResponse<>(items, hasMore && last != null ? LeadCursor.encode(last.score(), last.id()) : null);
+        return new PageResponse<>(items, PageResponse.sanitisePage(pageNumber), limit, total);
     }
 
     /**
@@ -96,7 +94,7 @@ class LeadService {
                 filter.minScore(),
                 filter.seenFrom(),
                 filter.seenTo(),
-                null,
+                0,
                 maxPoints + 1);
         boolean truncated = rows.size() > maxPoints;
         List<LeadRepository.LeadRow> capped = truncated ? rows.subList(0, maxPoints) : rows;

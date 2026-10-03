@@ -12,6 +12,9 @@ import { CampaignView } from './campaign-view';
 
 export interface PageResponseCampaignView { 
     items?: Array<CampaignView>;
-    nextCursor?: string;
+    page?: number;
+    pageSize?: number;
+    total?: number;
+    totalPages?: number;
 }
 

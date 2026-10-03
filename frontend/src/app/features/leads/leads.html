@@ -171,6 +171,18 @@
     No leads yet. A campaign produces leads once it has run and the sources have been read.
   </p>
 } @else {
+  <app-pager
+    label="Leads"
+    i18n-label
+    [count]="store.items().length"
+    [page]="store.pages.page()"
+    [pageSize]="store.pages.pageSize()"
+    [total]="store.pages.total()"
+    [busy]="store.loading()"
+    (pageChange)="store.pages.goTo($event)"
+    (pageSizeChange)="store.pages.setPageSize($event)"
+  />
+
   <table mat-table [dataSource]="store.items()" class="leads-table">
     <ng-container matColumnDef="name">
       <th mat-header-cell *matHeaderCellDef i18n>Company</th>
@@ -223,11 +235,9 @@
     [count]="store.items().length"
     [page]="store.pages.page()"
     [pageSize]="store.pages.pageSize()"
-    [hasNext]="store.pages.hasNext()"
-    [hasPrevious]="store.pages.hasPrevious()"
+    [total]="store.pages.total()"
     [busy]="store.loading()"
-    (next)="store.pages.nextPage()"
-    (previous)="store.pages.previousPage()"
+    (pageChange)="store.pages.goTo($event)"
     (pageSizeChange)="store.pages.setPageSize($event)"
   />
 }

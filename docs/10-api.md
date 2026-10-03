@@ -1,7 +1,10 @@
 # 10 — REST API (v1)
 
 Base `/api/v1`, JSON, session cookie auth, CSRF header `X-XSRF-TOKEN` on mutations.
-Errors use RFC 9457 `application/problem+json`. Lists use `?cursor=&limit=` (default 50, max 200) and return `{items, nextCursor}`.
+Errors use RFC 9457 `application/problem+json`. Lists use `?page=&limit=` (page counted from 1, limit default 50,
+max 200) and return `{items, page, pageSize, total, totalPages}` (S3-21). Offset, not a cursor: the lists show page
+numbers and how many rows match, and a keyset cursor can answer neither. A page number below 1 is read as the first
+page, one beyond the end is an empty page that still reports the total.
 The contract is `api/openapi.yaml`, generated from code by springdoc and committed.
 
 | Method | Path | Purpose |

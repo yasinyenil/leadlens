@@ -208,7 +208,6 @@
     "4974987996477114234": "Dauer",
     "5017616151619006897": "{$PH} läuft. Die Leads erscheinen auf der Leads-Seite, sobald sie eintreffen.",
     "5021774649710358855": "Fertig in 24 h",
-    "5048957535073058856": "Seite {$INTERPOLATION}",
     "5065641370795171764": "Was hierher gehört",
     "5069218629470441093": "Ähnliche Firmen",
     "5094764549911850473": "{$PH} {$PH_1} ist ab jetzt gesperrt.",
@@ -327,7 +326,6 @@
     "7256395947475975935": "Fehlgeschlagen",
     "7269036678748381807": "Umkreis in km",
     "727310260821422069": "Import",
-    "7336657379381062853": "vielen",
     "7364508848400872024": "Das Sprachmodell wird gefragt",
     "7377075480929137236": "Neue Leads pro Tag in den letzten {$PH} Tagen: {$PH_1} insgesamt, {$PH_2} heute.",
     "7430680760319628492": "Prüfen",
@@ -433,6 +431,8 @@
     "8825043113656044608": "Leer lassen für alle Tage bis zum Endtag",
     "1640609344969975994": "Bis",
     "6950223329801054085": "Leer lassen für alle Tage ab dem Starttag",
-    "7540162166220804960": "Der erste Tag liegt nach dem letzten Tag."
+    "7540162166220804960": "Der erste Tag liegt nach dem letzten Tag.",
+    "1286034572431173427": "Gehe zu Seite",
+    "4501475847356105242": "Seite {$PH}"
   }
 }

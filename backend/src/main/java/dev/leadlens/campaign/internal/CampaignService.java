@@ -15,7 +15,9 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,26 +74,17 @@ class CampaignService {
     }
 
     @Transactional(readOnly = true)
-    PageResponse<CampaignView> list(@Nullable String cursor, @Nullable Integer limit, boolean includeArchived) {
+    PageResponse<CampaignView> list(@Nullable Integer page, @Nullable Integer limit, boolean includeArchived) {
         int pageSize = PageResponse.sanitiseLimit(limit);
-        Limit fetch = Limit.of(pageSize + 1); // one extra row tells us whether another page exists
-        UUID after = cursor == null || cursor.isBlank() ? null : UUID.fromString(cursor);
+        int pageNumber = PageResponse.sanitisePage(page);
+        PageRequest request = PageRequest.of(pageNumber - 1, pageSize, Sort.by(Sort.Direction.ASC, "id"));
 
-        List<CampaignEntity> found;
-        if (includeArchived) {
-            found = after == null
-                    ? campaigns.findByOrderByIdAsc(fetch)
-                    : campaigns.findByIdGreaterThanOrderByIdAsc(after, fetch);
-        } else {
-            found = after == null
-                    ? campaigns.findByStatusNotOrderByIdAsc(CampaignStatus.ARCHIVED, fetch)
-                    : campaigns.findByStatusNotAndIdGreaterThanOrderByIdAsc(CampaignStatus.ARCHIVED, after, fetch);
-        }
+        Page<CampaignEntity> found = includeArchived
+                ? campaigns.findAll(request)
+                : campaigns.findByStatusNot(CampaignStatus.ARCHIVED, request);
 
-        boolean hasMore = found.size() > pageSize;
-        List<CampaignEntity> page = hasMore ? found.subList(0, pageSize) : found;
-        String nextCursor = hasMore ? page.getLast().getId().toString() : null;
-        return new PageResponse<>(page.stream().map(this::toView).toList(), nextCursor);
+        return new PageResponse<>(
+                found.getContent().stream().map(this::toView).toList(), pageNumber, pageSize, found.getTotalElements());
     }
 
     @Transactional(readOnly = true)

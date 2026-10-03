@@ -219,24 +219,34 @@ class CampaignApiIT {
     }
 
     @Test
-    void list_moreThanOnePage_returnsACursor() throws Exception {
+    void list_moreThanOnePage_countsEveryMatchAndServesTheAskedForPage() throws Exception {
         for (int i = 0; i < 3; i++) {
             createNrwCampaign();
         }
 
-        MvcTestResult firstPage = mvc.get().uri("/api/v1/campaigns?limit=2").exchange();
-        assertThat(firstPage).bodyJson().extractingPath("$.items").asArray().hasSize(2);
-        String cursor = firstPage
-                .getResponse()
-                .getContentAsString()
-                .split("\"nextCursor\":\"")[1]
-                .split("\"")[0];
+        assertThat(mvc.get().uri("/api/v1/campaigns?limit=2")).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.items").asArray().hasSize(2);
+            assertThat(json).extractingPath("$.page").isEqualTo(1);
+            assertThat(json).extractingPath("$.pageSize").isEqualTo(2);
+            assertThat(json).extractingPath("$.total").isEqualTo(3);
+            assertThat(json).extractingPath("$.totalPages").isEqualTo(2);
+        });
 
-        assertThat(mvc.get().uri("/api/v1/campaigns?limit=2&cursor=" + cursor))
-                .bodyJson()
-                .extractingPath("$.items")
-                .asArray()
-                .hasSize(1);
+        assertThat(mvc.get().uri("/api/v1/campaigns?limit=2&page=2")).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.items").asArray().hasSize(1);
+            assertThat(json).extractingPath("$.page").isEqualTo(2);
+            assertThat(json).extractingPath("$.total").isEqualTo(3);
+        });
+    }
+
+    @Test
+    void list_pageBeyondTheEnd_isEmptyButStillCountsTheTotal() throws Exception {
+        createNrwCampaign();
+
+        assertThat(mvc.get().uri("/api/v1/campaigns?limit=2&page=9")).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.items").asArray().isEmpty();
+            assertThat(json).extractingPath("$.total").isEqualTo(1);
+        });
     }
 
     @Test

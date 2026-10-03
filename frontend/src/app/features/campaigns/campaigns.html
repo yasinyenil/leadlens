@@ -28,6 +28,18 @@
     No campaigns yet. A campaign says what to look for and where; create one to get leads.
   </p>
 } @else if (campaigns().length > 0) {
+  <app-pager
+    label="Campaigns"
+    i18n-label
+    [count]="campaigns().length"
+    [page]="pages.page()"
+    [pageSize]="pages.pageSize()"
+    [total]="pages.total()"
+    [busy]="loading()"
+    (pageChange)="pages.goTo($event)"
+    (pageSizeChange)="pages.setPageSize($event)"
+  />
+
   <table mat-table [dataSource]="campaigns()" class="campaigns-table">
     <ng-container matColumnDef="name">
       <th mat-header-cell *matHeaderCellDef i18n>Name</th>
@@ -142,11 +154,9 @@
     [count]="campaigns().length"
     [page]="pages.page()"
     [pageSize]="pages.pageSize()"
-    [hasNext]="pages.hasNext()"
-    [hasPrevious]="pages.hasPrevious()"
+    [total]="pages.total()"
     [busy]="loading()"
-    (next)="pages.nextPage()"
-    (previous)="pages.previousPage()"
+    (pageChange)="pages.goTo($event)"
     (pageSizeChange)="pages.setPageSize($event)"
   />
 }

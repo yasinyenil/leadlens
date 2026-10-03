@@ -154,14 +154,15 @@ class LeadController {
                             + "this campaign), hasSignal (only companies with a reason to call now), similarTo (only the "
                             + "companies most similar to that organization), seenFrom and seenTo (when the lead was "
                             + "first seen, as calendar days in Europe/Berlin, both ends inclusive; the same day in both "
-                            + "is one exact day and one side alone is an open-ended range). Cursor pagination.")
+                            + "is one exact day and one side alone is an open-ended range). Paged by page number, "
+                            + "counted from 1; the response carries the total so the UI can offer page numbers.")
     PageResponse<LeadListItem> list(
             @PathVariable UUID campaignId,
             @RequestParam(required = false) @Nullable String q,
             @RequestParam(required = false) @Nullable String city,
             @RequestParam(required = false) @Nullable String status,
             @RequestParam(required = false) @Nullable Integer minScore,
-            @RequestParam(required = false) @Nullable String cursor,
+            @RequestParam(required = false) @Nullable Integer page,
             @RequestParam(required = false) @Nullable Integer limit,
             // last, so the generated client's positional arguments stay where they were
             @RequestParam(required = false) @Nullable UUID similarTo,
@@ -173,9 +174,10 @@ class LeadController {
         return leads.list(
                 campaignId,
                 new LeadService.LeadFilter(q, city, status, minScore, similarTo, category, hasSignal, seenFrom, seenTo),
-                cursor,
+                PageResponse.sanitisePage(page),
                 PageResponse.sanitiseLimit(limit));
     }
+
     /** docs/10: one point per location with coordinates, for the map view of docs/11. */
     @GetMapping("/api/v1/campaigns/{campaignId}/map")
     @Operation(

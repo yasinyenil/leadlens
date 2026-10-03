@@ -23,9 +23,11 @@ frontend/src/app/
 ```
 
 ## Screens and key interactions
-Every list pages through `app-pager` (S3-17): a page size, forwards and backwards, and which rows are on screen. The
-lists are cursor-paged (docs/10), so there is no jumping to page seven and no total — the pager says "of many" rather
-than inventing a number. `CursorPages` keeps the cursors. Every status — of a lead, a campaign, a run or an import —
+Every list pages through `app-pager` (S3-17, numbered pages in S3-21): how many rows match in total, which rows are
+on screen, every page as a button, a box to jump to a page by number, and the page size. Long lists get the pager
+above and below the table, so changing page needs no scrolling. The strip keeps the first and last page reachable and
+draws a gap for the jumps in between (`pageSlots`). `ListPages` holds the page number, the page size and the total for
+a list the backend pages; a list the page slices itself passes its own three numbers to the same component. Every status — of a lead, a campaign, a run or an import —
 is shown by `app-status-chip`, which colours it by meaning: in progress, good, needs attention, failed, closed.
 
 | Screen | Must have |

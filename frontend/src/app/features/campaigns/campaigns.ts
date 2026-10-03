@@ -16,7 +16,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { CursorPages } from '../../shared/ui/pager/cursor-pages';
+import { ListPages } from '../../shared/ui/pager/list-pages';
 import { Pager } from '../../shared/ui/pager/pager';
 import { StatusChip } from '../../shared/ui/status-chip/status-chip';
 import { RouterLink } from '@angular/router';
@@ -73,9 +73,8 @@ export class Campaigns implements OnInit {
   protected readonly confirmingArchive = signal<string | null>(null);
 
   /** One page of campaigns, paged by the shared pager (S3-17). */
-  protected readonly pages = new CursorPages<CampaignView>(
-    (cursor, limit) =>
-      firstValueFrom(this.campaignsApi.list(cursor, limit, this.includeArchived())),
+  protected readonly pages = new ListPages<CampaignView>(
+    (page, limit) => firstValueFrom(this.campaignsApi.list(page, limit, this.includeArchived())),
     $localize`The campaigns could not be loaded.`,
   );
 
