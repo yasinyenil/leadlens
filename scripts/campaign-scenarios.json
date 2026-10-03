@@ -1,0 +1,1327 @@
+{
+  "version": "2026-10-03",
+  "source": "docs/campaign-scenarios.md. Every OSM_TAG is taken from backend/src/main/resources/osm-tag-catalog.json.",
+  "note": "Approved SEED+EXPANDED terms are capped at 10 per campaign on purpose: Jobsuche, Wikidata and Places take the first 10 approved terms ordered by term (CampaignKeywordRepository.findApproved + maxTerms=10), so an 11th term would be dropped silently. Extra terms are kept with approved=false as a backlog.",
+  "scenarios": [
+    {
+      "key": "nw-logistik",
+      "campaign": {
+        "name": "Kontraktlogistik & Fulfillment NRW",
+        "description": "Betreiber von Lager-, Distributions- und Fulfillment-Standorten in Nordrhein-Westfalen: Rhein-Ruhr-Korridor, Duisburger Hafen, E-Commerce-Versandzentren in Westfalen. Gesucht sind Betriebe, die Fläche und Personal aufbauen.",
+        "regionType": "ADMIN_AREA",
+        "regionCode": "DE-NW",
+        "sources": [
+          "OSM",
+          "JOBSUCHE",
+          "WEBSITE",
+          "WIKIDATA"
+        ],
+        "scheduleCron": "0 2 * * *"
+      },
+      "scoringWeights": {
+        "categoryFit": 30,
+        "jobPostings": 30,
+        "expansion": 15,
+        "region": 10,
+        "size": 10,
+        "reachability": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=logistics",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=warehouse",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=distributor",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=depot",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=port",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=logistics",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "amenity=post_depot",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "shop=wholesale",
+          "approved": false
+        },
+        {
+          "kind": "SEED",
+          "term": "Logistik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Lagerlogistik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Spedition",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Fulfillment",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Kontraktlogistik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Distributionszentrum",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Kommissionierer",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Lagerleiter",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Staplerfahrer",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Disponent Spedition",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Umschlaglager",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Versandzentrum",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Warehouse",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Lagerverkauf",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Selfstorage",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Self Storage",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Lagerraum",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "3pl",
+          "label": "3PL / Kontraktlogistik",
+          "description": "Führt Lager und Distribution als Dienstleister für andere Unternehmen, oft mit mehreren Standorten und Ausschreibungsgeschäft."
+        },
+        {
+          "code": "ecom",
+          "label": "E-Commerce-Fulfillment",
+          "description": "Lagert, kommissioniert, verpackt und bearbeitet Retouren für Onlineshops; saisonale Personalspitzen."
+        },
+        {
+          "code": "kep",
+          "label": "KEP / Paketdepot",
+          "description": "Kurier-, Express- und Paketdienst oder ein Zustelldepot; Umschlag statt Lagerhaltung."
+        },
+        {
+          "code": "hafen",
+          "label": "Hafen- und Terminalumschlag",
+          "description": "Umschlag zwischen Schiff, Bahn und Lkw, Containerterminal, Schwergut, Hafenlogistik."
+        },
+        {
+          "code": "kuehl",
+          "label": "Temperaturgeführte Logistik",
+          "description": "Kühl- oder Tiefkühllager und -transport für Lebensmittel oder Pharma."
+        },
+        {
+          "code": "werkslager",
+          "label": "Werkslager eines Herstellers",
+          "description": "Produzierendes Unternehmen, das überwiegend eigene Waren lagert und verteilt."
+        }
+      ],
+      "radiusVariant": {
+        "name": "Lagerflächen Rhein-Ruhr (Tiefensuche)",
+        "description": "Radius-Variante: nur bei RADIUS stellt der OverpassQueryBuilder den Namensfilter auch an Overpass, deshalb sind hier die Gebäudetags vertretbar.",
+        "regionType": "RADIUS",
+        "centerLatitude": 51.435,
+        "centerLongitude": 6.762,
+        "radiusKm": 60,
+        "extraOsmTags": [
+          "building=warehouse",
+          "building=industrial"
+        ],
+        "scheduleCron": "0 4 * * 2"
+      }
+    },
+    {
+      "key": "nw-erneuerbare",
+      "campaign": {
+        "name": "Erneuerbare-Betreiber & Versorger NRW",
+        "description": "Betreiber von Wind-, Freiflaechen-PV-, Biogas- und Biomasseanlagen sowie Stadtwerke und Energieversorger in NRW: Windkorridor Soest/Paderborn/Hochsauerland, Konversionsflächen im Ruhrgebiet, Bürgerenergiegenossenschaften.",
+        "regionType": "ADMIN_AREA",
+        "regionCode": "DE-NW",
+        "sources": [
+          "OSM",
+          "JOBSUCHE",
+          "WEBSITE",
+          "WIKIDATA"
+        ],
+        "scheduleCron": "0 3 * * *"
+      },
+      "scoringWeights": {
+        "categoryFit": 35,
+        "jobPostings": 20,
+        "expansion": 15,
+        "region": 15,
+        "size": 10,
+        "reachability": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=wind",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=solar",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=biogas",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=biomass",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=energy_supplier",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=engineer",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Photovoltaik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Solarpark",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Windpark",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Windenergie",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Biogas",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Energiepark",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Bürgerenergie",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Projektentwicklung Wind",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Batteriespeicher",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Netzanschluss",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Repowering",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Direktvermarktung Strom",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Solarium",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Sonnenstudio",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Sonnenbank",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "wind-betreiber",
+          "label": "Windpark-Betreiber",
+          "description": "Betreibt Windenergieanlagen, oft als Betreibergesellschaft je Park; Themen sind Repowering, Wartung und Direktvermarktung."
+        },
+        {
+          "code": "pv-freiflaeche",
+          "label": "Freiflaechen-PV-Betreiber",
+          "description": "Betreibt oder entwickelt Solarparks auf Freiflächen, Konversions- oder Deponieflächen."
+        },
+        {
+          "code": "projektierer",
+          "label": "Projektierer / EPC",
+          "description": "Entwickelt, plant und baut Anlagen für Dritte: Flächensicherung, Genehmigung, Netzanschluss, Bau."
+        },
+        {
+          "code": "buergerenergie",
+          "label": "Bürgerenergie / Genossenschaft",
+          "description": "Genossenschaft oder Bürgergesellschaft, die Anlagen gemeinschaftlich finanziert und betreibt."
+        },
+        {
+          "code": "bioenergie",
+          "label": "Bioenergie & Wärme",
+          "description": "Biogas- oder Biomasseanlage, Nahwärme- und Wärmenetzbetrieb."
+        },
+        {
+          "code": "versorger",
+          "label": "Stadtwerk / Energieversorger",
+          "description": "Kommunaler oder regionaler Versorger mit eigener Erzeugung, Netz oder Vertrieb."
+        },
+        {
+          "code": "speicher",
+          "label": "Speicher & Netzdienstleistung",
+          "description": "Batteriegroßspeicher, Regelenergie, Netz- und Umspannwerksdienstleistungen."
+        }
+      ],
+      "radiusVariant": {
+        "name": "PV- und Wärmehandwerk Ruhrgebiet (Tiefensuche)",
+        "description": "Installateursseite. Landesweit würden craft=* Tags tausende Treffer und entsprechendes Crawl-Volumen erzeugen, im Radius bleibt es beherrschbar.",
+        "regionType": "RADIUS",
+        "centerLatitude": 51.512,
+        "centerLongitude": 7.463,
+        "radiusKm": 45,
+        "extraOsmTags": [
+          "craft=electrician",
+          "craft=roofer",
+          "craft=hvac",
+          "craft=heating_engineer"
+        ],
+        "scheduleCron": "0 5 * * 3"
+      }
+    },
+    {
+      "key": "he-logistik",
+      "campaign": {
+        "name": "Luftfracht & Pharmalogistik Rhein-Main",
+        "description": "Logistikbetriebe in Hessen entlang A3/A5 und am Frachtdrehkreuz Frankfurt: Luftfracht und Zolllager im Umfeld der CargoCity, GDP-konforme Pharmalogistik, Distributionszentren Hanau/Erlensee/Bad Hersfeld, GVZ Kassel.",
+        "regionType": "ADMIN_AREA",
+        "regionCode": "DE-HE",
+        "sources": [
+          "OSM",
+          "JOBSUCHE",
+          "WEBSITE",
+          "WIKIDATA"
+        ],
+        "scheduleCron": "30 2 * * *"
+      },
+      "scoringWeights": {
+        "categoryFit": 30,
+        "jobPostings": 30,
+        "expansion": 15,
+        "region": 10,
+        "size": 10,
+        "reachability": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=logistics",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=warehouse",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=distributor",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=depot",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=logistics",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "amenity=post_depot",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "shop=wholesale",
+          "approved": false
+        },
+        {
+          "kind": "SEED",
+          "term": "Luftfracht",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Air Cargo",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Spedition",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Logistik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Zolllager",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Pharmalogistik",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Luftfrachtabfertigung",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Lagerlogistik",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Kommissionierer",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Zolldeklarant",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Güterverkehrszentrum",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Kontraktlogistik",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Lagerverkauf",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Selfstorage",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Lagerraum",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Reisebüro",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "luftfracht",
+          "label": "Luftfracht & Zoll",
+          "description": "Luftfrachtspedition, Handling-Agent oder Zolllager; Themen sind Abfertigung, bekannter Versender, Zollverfahren."
+        },
+        {
+          "code": "pharma",
+          "label": "Pharma- & GDP-Logistik",
+          "description": "Temperaturgeführte, GDP-konforme Lagerung und Distribution von Arznei- oder Medizinprodukten."
+        },
+        {
+          "code": "3pl",
+          "label": "3PL / Kontraktlogistik",
+          "description": "Führt Lager und Distribution als Dienstleister für andere Unternehmen."
+        },
+        {
+          "code": "ecom",
+          "label": "E-Commerce-Fulfillment",
+          "description": "Lagert, kommissioniert und versendet für Onlineshops, inklusive Retourenbearbeitung."
+        },
+        {
+          "code": "kep",
+          "label": "KEP / Paketdepot",
+          "description": "Kurier-, Express- und Paketdienst oder Zustelldepot."
+        },
+        {
+          "code": "werkslager",
+          "label": "Werkslager eines Herstellers",
+          "description": "Produzierendes Unternehmen mit eigenem Zentrallager."
+        }
+      ],
+      "radiusVariant": {
+        "name": "Frachtdrehkreuz Frankfurt (Tiefensuche)",
+        "description": "Radius um das Rhein-Main-Drehkreuz; hier wirkt der Namensfilter auch in Overpass.",
+        "regionType": "RADIUS",
+        "centerLatitude": 50.037,
+        "centerLongitude": 8.562,
+        "radiusKm": 40,
+        "extraOsmTags": [
+          "building=warehouse",
+          "building=industrial"
+        ],
+        "scheduleCron": "30 4 * * 2"
+      }
+    },
+    {
+      "key": "he-erneuerbare",
+      "campaign": {
+        "name": "Wind-Repowering & Wärmenetze Hessen",
+        "description": "Erneuerbare in Hessen mit Schwerpunkt Nordhessen und Vogelsberg: Windparks im Repowering-Alter, Bürgerenergiegenossenschaften, Biogas und Nahwärme im Schwalm-Eder-Kreis, Planungs- und Ingenieurbüros im Umfeld des Kasseler Energietechnik-Clusters.",
+        "regionType": "ADMIN_AREA",
+        "regionCode": "DE-HE",
+        "sources": [
+          "OSM",
+          "JOBSUCHE",
+          "WEBSITE",
+          "WIKIDATA"
+        ],
+        "scheduleCron": "30 3 * * *"
+      },
+      "scoringWeights": {
+        "categoryFit": 35,
+        "jobPostings": 20,
+        "expansion": 15,
+        "region": 15,
+        "size": 10,
+        "reachability": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=wind",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=solar",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=biogas",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=biomass",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=hydro",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=energy_supplier",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=engineer",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Windpark",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Repowering",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Photovoltaik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Freiflächenanlage",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Biogas",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Nahwärme",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Energiegenossenschaft",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Wärmenetz",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Anlagenbetrieb Wind",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Betriebsführung Windenergie",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Solarpark",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Umspannwerk",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Solarium",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Sonnenstudio",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "wind-repowering",
+          "label": "Windpark mit Repowering-Potenzial",
+          "description": "Betreibergesellschaft älterer Windenergieanlagen; Anlass ist Ersatz, Leistungserhöhung oder Weiterbetrieb nach der EEG-Förderung."
+        },
+        {
+          "code": "betriebsfuehrung",
+          "label": "Betriebsführung & Wartung",
+          "description": "Technische oder kaufmännische Betriebsführung, Service und Instandhaltung von Anlagen Dritter."
+        },
+        {
+          "code": "buergerenergie",
+          "label": "Bürgerenergie / Genossenschaft",
+          "description": "Genossenschaft oder Bürgergesellschaft, die Anlagen gemeinschaftlich finanziert und betreibt."
+        },
+        {
+          "code": "pv-freiflaeche",
+          "label": "Freiflaechen-PV-Betreiber",
+          "description": "Betreibt oder entwickelt Solarparks auf Freiflächen oder Konversionsflächen."
+        },
+        {
+          "code": "waerme",
+          "label": "Bioenergie & Nahwärme",
+          "description": "Biogas, Biomasse, Nahwärmenetz oder Wärmecontracting für Dörfer und Quartiere."
+        },
+        {
+          "code": "planung",
+          "label": "Planung & Gutachten",
+          "description": "Ingenieur- oder Planungsbüro für Genehmigung, Netzanschluss, Schall-, Schatten- und Artenschutzgutachten."
+        },
+        {
+          "code": "versorger",
+          "label": "Stadtwerk / Energieversorger",
+          "description": "Kommunaler oder regionaler Versorger mit eigener Erzeugung, Netz oder Vertrieb."
+        }
+      ],
+      "radiusVariant": {
+        "name": "Energietechnik Nordhessen (Tiefensuche)",
+        "description": "Radius um Kassel. Namensfilter wirkt hier auch in Overpass, deshalb kommen Handwerk und Metallbau als Zulieferer dazu.",
+        "regionType": "RADIUS",
+        "centerLatitude": 51.316,
+        "centerLongitude": 9.498,
+        "radiusKm": 60,
+        "extraOsmTags": [
+          "craft=electrician",
+          "craft=metal_construction",
+          "office=research"
+        ],
+        "scheduleCron": "30 5 * * 3"
+      }
+    },
+    {
+      "key": "bw-logistik",
+      "campaign": {
+        "name": "Automotive- & Ersatzteillogistik Baden-Württemberg",
+        "description": "Logistik für die BW-Industrie: JIT/JIS-Zulieferlogistik im Raum Stuttgart/Neckar, Ersatzteil- und Aftermarket-Lager, Gefahrgut- und Zolllager, Rheinhäfen Karlsruhe und Mannheim sowie Intralogistik-Anlagenbauer als Partnerseite.",
+        "regionType": "ADMIN_AREA",
+        "regionCode": "DE-BW",
+        "sources": [
+          "OSM",
+          "JOBSUCHE",
+          "WEBSITE",
+          "WIKIDATA"
+        ],
+        "scheduleCron": "0 1 * * *"
+      },
+      "scoringWeights": {
+        "categoryFit": 30,
+        "jobPostings": 30,
+        "expansion": 15,
+        "region": 10,
+        "size": 10,
+        "reachability": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=logistics",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=warehouse",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=distributor",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=depot",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=port",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=logistics",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "shop=wholesale",
+          "approved": false
+        },
+        {
+          "kind": "SEED",
+          "term": "Logistik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Spedition",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Kontraktlogistik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Ersatzteillogistik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Intralogistik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Gefahrgutlager",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Lagerlogistik",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Kommissionierer",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Behältermanagement",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Just-in-Sequence",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Zolllager",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Werkslogistik",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Lagerverkauf",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Selfstorage",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Lagerraum",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "automotive-jit",
+          "label": "Automotive JIT/JIS",
+          "description": "Zulieferlogistik direkt an Werken: Sequenzierung, Vormontage, Behälterverkehr, enge Taktbindung."
+        },
+        {
+          "code": "ersatzteil",
+          "label": "Ersatzteil- & Aftermarket-Lager",
+          "description": "Lager mit vielen Artikelnummern und kleinen Mengen für Service und Aftermarket."
+        },
+        {
+          "code": "3pl",
+          "label": "3PL / Kontraktlogistik",
+          "description": "Führt Lager und Distribution als Dienstleister für andere Unternehmen."
+        },
+        {
+          "code": "intralogistik",
+          "label": "Intralogistik-Anlagenbau",
+          "description": "Baut oder integriert Lagertechnik: Regale, Fördertechnik, Shuttle, AGV, Lagerverwaltungssoftware."
+        },
+        {
+          "code": "gefahrgut",
+          "label": "Gefahrgut & Zoll",
+          "description": "Lagerung und Transport gefährlicher Güter oder Betrieb von Zollverfahren und Zolllagern."
+        },
+        {
+          "code": "werkslager",
+          "label": "Werkslager eines Herstellers",
+          "description": "Produzierendes Unternehmen mit eigenem Zentral- oder Distributionslager."
+        }
+      ],
+      "radiusVariant": {
+        "name": "Lagerflächen Region Stuttgart (Tiefensuche)",
+        "description": "Radius um Stuttgart; hier wirkt der Namensfilter auch in Overpass.",
+        "regionType": "RADIUS",
+        "centerLatitude": 48.783,
+        "centerLongitude": 9.183,
+        "radiusKm": 50,
+        "extraOsmTags": [
+          "building=warehouse",
+          "building=industrial",
+          "industrial=factory"
+        ],
+        "scheduleCron": "0 4 * * 4"
+      }
+    },
+    {
+      "key": "bw-erneuerbare",
+      "campaign": {
+        "name": "PV, Wasserkraft & Contracting Baden-Württemberg",
+        "description": "Erneuerbare in BW: Gewerbedach- und Freiflaechen-PV beim Mittelstand, die vielen kleinen Wasserkraftwerke an Rhein, Neckar, Donau und im Schwarzwald, Wind auf Alb und Schwarzwaldhöhen, dazu Energiecontracting und Effizienzdienstleister.",
+        "regionType": "ADMIN_AREA",
+        "regionCode": "DE-BW",
+        "sources": [
+          "OSM",
+          "JOBSUCHE",
+          "WEBSITE",
+          "WIKIDATA"
+        ],
+        "scheduleCron": "0 2 * * 1,3,5"
+      },
+      "scoringWeights": {
+        "categoryFit": 35,
+        "jobPostings": 20,
+        "expansion": 15,
+        "region": 15,
+        "size": 10,
+        "reachability": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=solar",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=hydro",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=wind",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=biogas",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=energy_supplier",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=engineer",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Photovoltaik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Solarpark",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Wasserkraft",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Windpark",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Energiecontracting",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Energieeffizienz",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Bürgerenergie",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Batteriespeicher",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Wärmepumpe",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Agri-Photovoltaik",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Laufwasserkraftwerk",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Quartierskonzept",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Solarium",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Sonnenstudio",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Sonnenbank",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "pv-gewerbedach",
+          "label": "Gewerbedach-PV",
+          "description": "Plant, baut oder betreibt Aufdachanlagen auf Gewerbe- und Industriehallen, oft mit Eigenverbrauchskonzept."
+        },
+        {
+          "code": "pv-freiflaeche",
+          "label": "Freiflächen- & Agri-PV",
+          "description": "Solarparks auf Freiflächen oder in Doppelnutzung mit Landwirtschaft."
+        },
+        {
+          "code": "wasserkraft",
+          "label": "Wasserkraft-Betreiber",
+          "description": "Betreibt eine oder mehrere Klein- oder Laufwasserkraftanlagen; Themen sind Modernisierung, Ökologie und Wasserrecht."
+        },
+        {
+          "code": "wind",
+          "label": "Windpark-Betreiber & Projektierer",
+          "description": "Betreibt oder entwickelt Windparks, in BW vor allem auf Alb und Schwarzwaldhöhen."
+        },
+        {
+          "code": "contracting",
+          "label": "Contracting & Effizienz",
+          "description": "Liefert Energie oder Wärme als Dienstleistung, macht Energieaudits, Effizienzmaßnahmen und Monitoring."
+        },
+        {
+          "code": "buergerenergie",
+          "label": "Bürgerenergie / Genossenschaft",
+          "description": "Genossenschaft oder Bürgergesellschaft, die Anlagen gemeinschaftlich finanziert und betreibt."
+        },
+        {
+          "code": "versorger",
+          "label": "Stadtwerk / Energieversorger",
+          "description": "Kommunaler oder regionaler Versorger mit eigener Erzeugung, Netz oder Vertrieb."
+        }
+      ],
+      "radiusVariant": {
+        "name": "Solarhandwerk Oberrhein (Tiefensuche)",
+        "description": "Radius um Freiburg: Installateurs- und Dachdeckerseite des Oberrhein-Solarclusters.",
+        "regionType": "RADIUS",
+        "centerLatitude": 47.999,
+        "centerLongitude": 7.842,
+        "radiusKm": 50,
+        "extraOsmTags": [
+          "craft=electrician",
+          "craft=roofer",
+          "craft=hvac"
+        ],
+        "scheduleCron": "0 5 * * 4"
+      }
+    },
+    {
+      "key": "dach-pv-kombi",
+      "campaign": {
+        "name": "Dach-PV-Potenzial auf Logistikhallen NRW",
+        "description": "Kreuzung beider Themen: Hallenbetreiber mit großer, zusammenhängender Dachfläche als Zielgruppe für Aufdach-PV, Speicher und Lkw-Ladeinfrastruktur. Vorlage zum Klonen für Hessen und Baden-Württemberg, dort nur Mittelpunkt und Namen ändern.",
+        "regionType": "RADIUS",
+        "centerLatitude": 51.435,
+        "centerLongitude": 6.762,
+        "radiusKm": 70,
+        "sources": [
+          "OSM",
+          "JOBSUCHE",
+          "WEBSITE"
+        ],
+        "scheduleCron": "0 6 * * 6"
+      },
+      "scoringWeights": {
+        "categoryFit": 35,
+        "size": 20,
+        "region": 15,
+        "expansion": 15,
+        "jobPostings": 10,
+        "reachability": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "building=warehouse",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "building=industrial",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=warehouse",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=logistics",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=distributor",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "amenity=charging_station",
+          "approved": false
+        },
+        {
+          "kind": "SEED",
+          "term": "Logistikzentrum",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Lagerhalle",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Distributionszentrum",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Logistikimmobilie",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Eigenverbrauch",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Dachsanierung",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Ladeinfrastruktur",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Photovoltaik Aufdach",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Lagerverkauf",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Selfstorage",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Lagerraum",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Solarium",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "eigentuemer-nutzer",
+          "label": "Eigentümer und Nutzer",
+          "description": "Nutzt die Halle und besitzt sie selbst, kann also über das Dach entscheiden."
+        },
+        {
+          "code": "mieter",
+          "label": "Mieter einer Logistikimmobilie",
+          "description": "Nutzt die Halle als Mieter; die Entscheidung über das Dach liegt beim Eigentümer oder Fonds."
+        },
+        {
+          "code": "bestandshalter",
+          "label": "Bestandshalter / Projektentwickler",
+          "description": "Hält oder entwickelt Logistikimmobilien als Portfolio und vermietet sie weiter."
+        },
+        {
+          "code": "pv-vorhanden",
+          "label": "PV schon vorhanden",
+          "description": "Auf dem Dach ist bereits eine Anlage erkennbar oder die Website nennt eine; Anlass wäre Erweiterung, Speicher oder Ladepark."
+        },
+        {
+          "code": "flotte-laden",
+          "label": "Eigene Flotte mit Ladebedarf",
+          "description": "Betreibt eigene Lkw oder Transporter, ist also Kandidat für Depotladen und Lastmanagement."
+        }
+      ]
+    }
+  ]
+}
