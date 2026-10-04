@@ -16,7 +16,7 @@ because openapi-generator is a Java tool (docs/05 installs Temurin 25).
 | Lint | `npm run lint` |
 | Format / check | `npm run format` · `npm run format:check` |
 | Production build | `npm run build` |
-| E2E (Playwright, starts `ng serve` itself) | `npm run e2e` |
+| E2E (Playwright, starts `ng serve` itself) | `npm run e2e` in `../e2e` (shared with the React frontend, ADR-0015) |
 | Regenerate the API client from `api/openapi.yaml` | `npm run gen:api` |
 
 ## Layout

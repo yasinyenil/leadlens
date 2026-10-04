@@ -10,7 +10,6 @@
     "lint": "ng lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "e2e": "playwright test",
     "gen:api": "openapi-generator-cli generate -i ../api/openapi.yaml -g typescript-angular -o src/app/api --additional-properties=providedIn=root,withInterfaces=true,fileNaming=kebab-case",
     "i18n:extract": "ng extract-i18n --format=json --output-path=src/locale",
     "i18n:check": "node scripts/check-i18n.mjs"
@@ -40,7 +39,6 @@
     "@angular/compiler-cli": "^22.2.0",
     "@eslint/js": "^10.0.1",
     "@openapitools/openapi-generator-cli": "^2.41.0",
-    "@playwright/test": "^1.63.0",
     "@testing-library/angular": "^19.5.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/user-event": "^14.6.7",

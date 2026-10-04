@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, unique } from './support';
+import { login, unique } from '../support';
 
 /** Settings (S3-03, S3-05): suppress a domain, then look up a person nobody stored. */
 test('suppress a domain and remove it again', async ({ page }) => {

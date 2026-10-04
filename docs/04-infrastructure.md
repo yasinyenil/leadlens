@@ -62,10 +62,12 @@ Day-to-day development: only the default profile runs in Docker. The backend run
 Full-stack demo: `docker compose --profile app --profile observability up -d`.
 
 Images (S3-07): `cd backend && ./gradlew bootBuildImage` (Paketo buildpacks, JRE 25, no Dockerfile) and
-`docker build -t leadlens-frontend frontend`. CI pushes both to GHCR from `main`. End-to-end tests run against the
+`docker build -t leadlens-frontend frontend`. CI pushes both to GHCR from `main`. While the React frontend is on
+trial (ADR-0015) there is a second one, `docker build -t leadlens-frontend-react frontend-react`, and compose serves
+it instead when `LEADLENS_FRONTEND_IMAGE=leadlens-frontend-react` is set. End-to-end tests run against the
 same images: `docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --profile app up -d --wait`
 with `E2E_ADMIN_PASSWORD_HASH` set to the bcrypt hash of a password, then `E2E_BASE_URL=http://localhost
-E2E_PASSWORD=<it> npm run e2e` in `frontend`. The e2e override uses the fake LLM and switches crawling and geocoding
+E2E_PASSWORD=<it> npm run e2e` in `e2e`. The e2e override uses the fake LLM and switches crawling and geocoding
 off, so the flows need no network and no Ollama.
 
 Metrics (S3-06): set `LEADLENS_METRICS_TOKEN` in `.env` (e.g. `openssl rand -hex 32`); the backend accepts it as a

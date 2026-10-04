@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # LeadLens development orchestrator.
 #
-#   ./scripts/dev.sh start    Postgres + backend + frontend. Ctrl+C stops all of them.
-#   ./scripts/dev.sh stop     stops anything left running (containers and ports 8080/4200)
+#   ./scripts/dev.sh start [react|angular]
+#                             Postgres + backend + frontend. Ctrl+C stops all of them.
+#   ./scripts/dev.sh stop     stops anything left running (containers and ports 8080/5173/4200)
 #   ./scripts/dev.sh status   what is up right now
 #   ./scripts/dev.sh logs     tail the backend and frontend logs of the last run
+#
+# Two frontends exist while the React one is on trial (ADR-0015). `start` runs the React one (frontend-react,
+# port 5173) unless told otherwise: `start angular`, or LEADLENS_FRONTEND=angular, runs frontend/ on 4200.
 #
 # The backend runs natively when a JDK 25+ is on the PATH, otherwise in the
 # gradle:9.7.1-jdk25 container. Logs are written to .dev/ (git-ignored).
@@ -19,7 +23,16 @@ LOG_DIR="$ROOT/.dev"
 BACKEND_LOG="$LOG_DIR/backend.log"
 FRONTEND_LOG="$LOG_DIR/frontend.log"
 BACKEND_PORT=8080
-FRONTEND_PORT=4200
+ANGULAR_PORT=4200
+REACT_PORT=5173
+
+# Which frontend: the second argument, else LEADLENS_FRONTEND, else React.
+FRONTEND="${2:-${LEADLENS_FRONTEND:-react}}"
+case "$FRONTEND" in
+  react)   FRONTEND_DIR=frontend-react; FRONTEND_PORT=$REACT_PORT ;;
+  angular) FRONTEND_DIR=frontend;       FRONTEND_PORT=$ANGULAR_PORT ;;
+  *) printf '[dev] bilinmeyen frontend "%s" (react veya angular)\n' "$FRONTEND" >&2; exit 1 ;;
+esac
 
 info() { printf '\033[1;36m[dev]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[dev]\033[0m %s\n' "$*"; }
@@ -133,9 +146,9 @@ start() {
       | tee "$BACKEND_LOG" | sed 's/^/[backend] /' ) &
   fi
 
-  [ -d frontend/node_modules ] || ( info "npm ci çalıştırılıyor (ilk kurulum)"; cd frontend && npm ci --no-audit --no-fund >/dev/null )
-  info "frontend başlatılıyor"
-  ( cd frontend && npm start 2>&1 | tee "$FRONTEND_LOG" | sed 's/^/[frontend] /' ) &
+  [ -d "$FRONTEND_DIR/node_modules" ] || ( info "npm ci çalıştırılıyor (ilk kurulum)"; cd "$FRONTEND_DIR" && npm ci --no-audit --no-fund >/dev/null )
+  info "frontend başlatılıyor ($FRONTEND, $FRONTEND_DIR)"
+  ( cd "$FRONTEND_DIR" && npm start 2>&1 | tee "$FRONTEND_LOG" | sed 's/^/[frontend] /' ) &
 
   wait_for "http://localhost:$BACKEND_PORT/actuator/health" 300 "backend"
   wait_for "http://localhost:$FRONTEND_PORT" 180 "frontend"
@@ -144,7 +157,7 @@ start() {
   password="$(grep -o "Using a generated password for user '[^']*': [^ ]*" "$BACKEND_LOG" | tail -1 | awk '{print $NF}')"
 
   printf '\n  \033[1;32mLeadLens hazır\033[0m\n'
-  printf '    Uygulama       http://localhost:%s\n' "$FRONTEND_PORT"
+  printf '    Uygulama       http://localhost:%s  (%s)\n' "$FRONTEND_PORT" "$FRONTEND"
   printf '    API / Swagger  http://localhost:%s/swagger-ui.html\n' "$BACKEND_PORT"
   printf '    JobRunr        http://localhost:8000\n'
   printf '    Health         http://localhost:%s/actuator/health\n' "$BACKEND_PORT"
@@ -162,7 +175,7 @@ start() {
 stop() {
   info "durduruluyor..."
   docker rm -f "$BACKEND_CONTAINER" >/dev/null 2>&1 || true
-  kill_port "$FRONTEND_PORT"
+  kill_port "$REACT_PORT"; kill_port "$ANGULAR_PORT"   # whichever frontend was left running
   kill_port "$BACKEND_PORT"
   "${COMPOSE[@]}" stop >/dev/null 2>&1 || true
   info "tamam"
@@ -179,7 +192,8 @@ status() {
   services="$("${COMPOSE[@]}" ps --status running --services 2>/dev/null | tr '\n' ' ' | sed 's/[[:space:]]*$//')"
   printf 'Postgres   : %s\n' "${services:-kapalı}"
   printf 'Backend    : %s\n' "$(http_status "http://localhost:$BACKEND_PORT/actuator/health")"
-  printf 'Frontend   : %s\n' "$(http_status "http://localhost:$FRONTEND_PORT")"
+  printf 'React      : %s\n' "$(http_status "http://localhost:$REACT_PORT")"
+  printf 'Angular    : %s\n' "$(http_status "http://localhost:$ANGULAR_PORT")"
   printf 'Ollama     : %s\n' "$(http_status http://localhost:11434/api/tags)"
 }
 
@@ -188,5 +202,5 @@ case "${1:-start}" in
   stop) stop ;;
   status) status ;;
   logs) tail -n 50 -f "$BACKEND_LOG" "$FRONTEND_LOG" ;;
-  *) fail "kullanım: $0 [start|stop|status|logs]" ;;
+  *) fail "kullanım: $0 [start [react|angular]|stop|status|logs]" ;;
 esac

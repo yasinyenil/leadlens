@@ -74,6 +74,47 @@ class CampaignRunApiIT {
     }
 
     @Test
+    void list_campaignThatHasRun_carriesItsNewestRun() {
+        // S3-23: the campaign list says when each campaign last ran and how that ended
+        jdbc.update("""
+                insert into campaign_run (id, campaign_id, status, triggered_by, started_at, finished_at)
+                values (?, ?, 'FAILED', 'admin', now() - interval '2 days', now() - interval '2 days'),
+                       (?, ?, 'SUCCEEDED', 'schedule', now() - interval '1 hour', now() - interval '50 minutes')
+                """, Uuids.v7(), campaignId, Uuids.v7(), campaignId);
+
+        MvcTestResult result = mvc.get().uri("/api/v1/campaigns").exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.items[0].lastRunStatus").isEqualTo("SUCCEEDED");
+        assertThat(result).bodyJson().extractingPath("$.items[0].lastRunAt").isNotNull();
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0].lastRunFinishedAt")
+                .isNotNull();
+    }
+
+    @Test
+    void get_campaignThatIsRunning_saysSoAndHasNoEnd() {
+        jdbc.update("""
+                insert into campaign_run (id, campaign_id, status, triggered_by, started_at)
+                values (?, ?, 'RUNNING', 'admin', now())
+                """, Uuids.v7(), campaignId);
+
+        MvcTestResult result = mvc.get().uri("/api/v1/campaigns/" + campaignId).exchange();
+
+        assertThat(result).bodyJson().extractingPath("$.lastRunStatus").isEqualTo("RUNNING");
+        assertThat(result).bodyJson().extractingPath("$.lastRunFinishedAt").isNull();
+    }
+
+    @Test
+    void list_campaignThatNeverRan_hasNoLastRun() {
+        MvcTestResult result = mvc.get().uri("/api/v1/campaigns").exchange();
+
+        assertThat(result).bodyJson().extractingPath("$.items[0].lastRunAt").isNull();
+        assertThat(result).bodyJson().extractingPath("$.items[0].lastRunStatus").isNull();
+    }
+
+    @Test
     void start_withoutApprovedKeywords_isRefused() {
         // an empty query would match every named thing in the Bundesland (docs/08)
         MvcTestResult result = mvc.post()

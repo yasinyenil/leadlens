@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { login } from './support';
+import { login } from '../support';
 
 /**
  * The main flow of docs/13 S3-07 against the real backend with the fake LLM profile: create a campaign, import a list
@@ -78,7 +78,13 @@ test('qualify a lead, note a call and export the campaign', async ({ page }) => 
   await page.getByRole('combobox', { name: 'Type' }).click();
   await page.getByRole('option', { name: 'Call', exact: true }).click();
   await page.getByLabel('What happened').fill('Asked about cold storage capacity');
-  await page.getByRole('button', { name: 'Add' }).click();
+  // The profile has more than one "Add" since the corrections of S3-18 (and "Add address", "Remove the address"),
+  // so the button is looked for in the form the note was typed into.
+  await page
+    .locator('form')
+    .filter({ has: page.getByLabel('What happened') })
+    .getByRole('button', { name: 'Add', exact: true })
+    .click();
   await expect(page.getByRole('list', { name: 'History' })).toContainText(
     'Asked about cold storage capacity',
   );

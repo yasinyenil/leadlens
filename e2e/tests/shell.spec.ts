@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login } from './support';
+import { login } from '../support';
 
 test('an anonymous visitor is sent to the login page', async ({ page }) => {
   await page.goto('/leads');

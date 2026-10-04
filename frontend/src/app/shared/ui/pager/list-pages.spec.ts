@@ -65,6 +65,27 @@ describe('ListPages', () => {
     expect(pages.totalPages()).toBe(3);
   });
 
+  it('refreshes the page on screen without the busy state and keeps the rows when that fails', async () => {
+    let rows = ['a'];
+    let fail = false;
+    const pages = new ListPages<string>(
+      () => (fail ? Promise.reject(new Error('down')) : Promise.resolve({ items: rows, total: rows.length })),
+      'failed',
+    );
+    await pages.reload();
+
+    rows = ['a', 'b'];
+    const refreshing = pages.refresh();
+    expect(pages.busy()).toBe(false);
+    await refreshing;
+    expect(pages.items()).toEqual(['a', 'b']);
+
+    fail = true;
+    await pages.refresh();
+    expect(pages.items()).toEqual(['a', 'b']);
+    expect(pages.error()).toBeNull();
+  });
+
   it('shows the message when a page cannot be loaded', async () => {
     const pages = new ListPages(async () => {
       throw new Error('offline');

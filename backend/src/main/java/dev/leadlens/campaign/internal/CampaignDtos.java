@@ -50,6 +50,9 @@ final class CampaignDtos {
     /**
      * @param scheduleCron standard cron in German time, e.g. {@code 0 2 * * *}; null = manual only (S2-08)
      * @param nextRunAt when the schedule fires next; null when manual only or not ACTIVE
+     * @param lastRunAt when the newest run started; null when the campaign has never run (S3-23)
+     * @param lastRunFinishedAt when that run ended; null while it is still running
+     * @param lastRunStatus RUNNING, SUCCEEDED, PARTIAL or FAILED; RUNNING is how the list sees what is at work
      */
     record CampaignView(
             UUID id,
@@ -64,6 +67,9 @@ final class CampaignDtos {
             List<SourceType> sources,
             @Nullable String scheduleCron,
             @Nullable Instant nextRunAt,
+            @Nullable Instant lastRunAt,
+            @Nullable Instant lastRunFinishedAt,
+            @Nullable String lastRunStatus,
             CampaignStatus status,
             Instant createdAt,
             Instant updatedAt) {}

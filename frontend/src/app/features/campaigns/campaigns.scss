@@ -32,3 +32,40 @@
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
 }
+
+/* A campaign that is running right now (S3-23): the row is tinted and edged, and the badge turns. */
+.campaigns-running {
+  background: var(--mat-sys-secondary-container);
+  box-shadow: inset 3px 0 0 0 var(--mat-sys-primary);
+}
+
+.campaigns-running-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.375rem;
+  border-radius: 1rem;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-medium);
+  white-space: nowrap;
+
+  mat-icon {
+    font-size: 1rem;
+    width: 1rem;
+    height: 1rem;
+    animation: campaigns-spin 1.2s linear infinite;
+  }
+}
+
+@keyframes campaigns-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campaigns-running-badge mat-icon {
+    animation: none;
+  }
+}

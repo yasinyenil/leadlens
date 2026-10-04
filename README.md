@@ -69,6 +69,9 @@ That brings up Postgres, the backend and the frontend together, prints the URLs 
 and **Ctrl+C stops all of them**. The backend runs natively when a JDK 25+ is on the PATH, otherwise in a
 container. Other subcommands: `stop` (clean up leftovers), `status`, `logs`.
 
+The UI exists twice while the React one is on trial next to the Angular one (ADR-0015). `start` runs the React
+frontend (`frontend-react/`, http://localhost:5173); `start angular` runs the Angular one (`frontend/`, port 4200).
+
 On Windows, use the wrapper from PowerShell or cmd:
 ```powershell
 .\scripts\dev.cmd start

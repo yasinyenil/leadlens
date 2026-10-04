@@ -46,9 +46,10 @@ Coverage gate: JaCoCo ≥ 70 % line coverage on `dev.leadlens.*` excluding `*Con
 | `detect` | every run | finds out what the repository contains (today: whether `frontend/Dockerfile` exists) for the jobs below; `hashFiles()` is not allowed in a job-level `if:` |
 | `backend` | PR + push main | JDK 25 setup, Gradle cache, `./gradlew check integrationTest jacocoTestReport` |
 | `frontend` | PR + push main | Node 24, `npm ci`, lint, test, build |
+| `frontend-react` | PR + push main | the React frontend on trial (ADR-0015): Node 24, `npm ci`, lint, test, build, and fails if `src/api/schema.d.ts` or the German translation is stale |
 | `api-contract` | PR | exports OpenAPI and fails if `api/openapi.yaml` differs (forgotten regeneration) |
-| `images` | push to `main` | build and push `leadlens-backend` (Boot buildpacks `bootBuildImage`, JRE 25) + `leadlens-frontend` (`frontend/Dockerfile`: Angular build served by nginx) to GHCR, tagged `sha` + `latest` |
-| `e2e` | PR, nightly + manual (S3-07) | builds both images in the job (not pushed), starts the compose `app` profile with `infra/docker-compose.e2e.yml` (fake LLM, no crawling or geocoding, a bcrypt hash of a per-run password), waits for the frontend's health check (nginx → backend), runs the Playwright flows in `frontend/e2e`; on failure uploads the report and the container logs |
+| `images` | push to `main` | build and push `leadlens-backend` (Boot buildpacks `bootBuildImage`, JRE 25) + `leadlens-frontend` (`frontend/Dockerfile`: Angular build served by nginx) and `leadlens-frontend-react` (`frontend-react/Dockerfile`, ADR-0015) to GHCR, tagged `sha` + `latest` |
+| `e2e` | PR, nightly + manual (S3-07) | once per frontend (matrix `angular`, `react`; ADR-0015): builds both images in the job (not pushed), starts the compose `app` profile with `infra/docker-compose.e2e.yml` (fake LLM, no crawling or geocoding, a bcrypt hash of a per-run password), waits for the frontend's health check (nginx → backend), runs the Playwright flows in `e2e/`, the same specs for both frontends; on failure uploads the report and the container logs |
 
 Release: tag `vX.Y.Z` on main at the end of each phase and write GitHub release notes from the commits.
 Deploy to the PC: `docker compose --profile app pull && docker compose --profile app up -d`.

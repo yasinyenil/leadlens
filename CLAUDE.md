@@ -19,6 +19,8 @@ explaining the .NET equivalent (e.g. "`@Transactional` ≈ `TransactionScope`").
 ```
 backend/   Spring Boot app (Gradle Kotlin DSL, single Gradle module, Modulith modules as packages)
 frontend/  Angular 22 workspace (standalone components, signals, zoneless)
+frontend-react/  the same UI in React 19 + shadcn/ui, on trial next to Angular (ADR-0015); see its README
+e2e/       Playwright flows, run against either frontend (`E2E_FRONTEND=angular|react`)
 infra/     docker-compose.yml, Postgres image, observability config
 docs/      All documentation + ADRs
 api/       openapi.yaml — generated from backend, committed; frontend client is generated from it
@@ -36,6 +38,8 @@ prompts/   Reusable prompts for Claude Code sessions
 | Frontend install | `cd frontend && npm ci` |
 | Frontend lint / test / build | `npm run lint` · `npm test -- --watch=false` · `npm run build` |
 | Regenerate API client | `cd frontend && npm run gen:api` |
+| React frontend (ADR-0015) | `cd frontend-react && npm ci` · `npm start` (port 5173) · `npm run lint` · `npm test -- --watch=false` · `npm run build` · `npm run gen:api` · `npm run i18n:check` |
+| End-to-end tests | `cd e2e && npm ci && npm run e2e` (`E2E_FRONTEND=react` for the React frontend) |
 | Local infra | `docker compose -f infra/docker-compose.yml up -d` |
 
 If Docker is not available in your environment (e.g. Claude Code on the web), run only unit tests
@@ -67,6 +71,9 @@ classes are not on the classpath. Activate them with `LEADLENS_LLM_PROFILE=fake`
   Unit tests: `*Test.java`. Integration tests (Testcontainers): `*IT.java`, tagged `integration`.
 
 ## Coding rules — frontend
+These are the rules of `frontend/` (Angular). While the React frontend is on trial (ADR-0015) a UI change is made in
+both, `frontend-react/README.md` holds the React counterparts of these rules, and the flows in `e2e/` must pass
+against both. Do not share source between the two: the loser is deleted as a folder.
 - Standalone components, `ChangeDetectionStrategy.OnPush`, signals for state, `inject()` for DI.
 - Feature folders under `src/app/features/<feature>`; shared UI in `src/app/shared/ui`.
 - Only call the backend through the generated client in `src/app/api` (never hand-write HTTP URLs).
@@ -90,7 +97,7 @@ classes are not on the classpath. Activate them with `LEADLENS_LLM_PROFILE=fake`
 - [ ] Story acceptance criteria in `docs/13-roadmap-backlog.md` are met; tick them in the doc
 - [ ] Unit tests for new logic; integration test for new repository queries / migrations
 - [ ] `./gradlew check` and `npm run lint && npm test` pass (or explain what could not run)
-- [ ] OpenAPI exported and frontend client regenerated if the API changed
+- [ ] OpenAPI exported and the frontend clients regenerated (`frontend` and `frontend-react`) if the API changed
 - [ ] Docs updated (data model, API, ADR) if behaviour or schema changed
 - [ ] Conventional Commit message, e.g. `feat(collection): add Overpass connector (S1-04)`
 

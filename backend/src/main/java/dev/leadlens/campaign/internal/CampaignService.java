@@ -11,6 +11,7 @@ import dev.leadlens.shared.Uuids;
 import dev.leadlens.shared.api.PageResponse;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -31,16 +32,19 @@ class CampaignService {
 
     private final CampaignRepository campaigns;
     private final CampaignGeometryRepository geometry;
+    private final CampaignRunRepository runs;
     private final RegionCatalog regions;
     private final ApplicationEventPublisher events;
 
     CampaignService(
             CampaignRepository campaigns,
             CampaignGeometryRepository geometry,
+            CampaignRunRepository runs,
             RegionCatalog regions,
             ApplicationEventPublisher events) {
         this.campaigns = campaigns;
         this.geometry = geometry;
+        this.runs = runs;
         this.regions = regions;
         this.events = events;
     }
@@ -83,8 +87,17 @@ class CampaignService {
                 ? campaigns.findAll(request)
                 : campaigns.findByStatusNot(CampaignStatus.ARCHIVED, request);
 
+        // one query for the newest run of every campaign on the page, not one per row
+        Map<UUID, CampaignRunRepository.RunRow> lastRuns = runs.findLatest(
+                found.getContent().stream().map(CampaignEntity::getId).toList());
+
         return new PageResponse<>(
-                found.getContent().stream().map(this::toView).toList(), pageNumber, pageSize, found.getTotalElements());
+                found.getContent().stream()
+                        .map(entity -> toView(entity, lastRuns.get(entity.getId())))
+                        .toList(),
+                pageNumber,
+                pageSize,
+                found.getTotalElements());
     }
 
     @Transactional(readOnly = true)
@@ -223,6 +236,10 @@ class CampaignService {
     }
 
     private CampaignView toView(CampaignEntity entity) {
+        return toView(entity, runs.findLatest(List.of(entity.getId())).get(entity.getId()));
+    }
+
+    private CampaignView toView(CampaignEntity entity, CampaignRunRepository.@Nullable RunRow lastRun) {
         Optional<CampaignGeometryRepository.Centre> centre =
                 entity.getRegionType() == RegionType.RADIUS ? geometry.findCentre(entity.getId()) : Optional.empty();
         String regionName = entity.getRegionCode() == null
@@ -246,6 +263,9 @@ class CampaignService {
                 entity.getStatus() == CampaignStatus.ACTIVE
                         ? CampaignSchedules.nextRun(entity.getScheduleCron(), Instant.now())
                         : null,
+                lastRun == null ? null : lastRun.startedAt(),
+                lastRun == null ? null : lastRun.finishedAt(),
+                lastRun == null ? null : lastRun.status(),
                 entity.getStatus(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt());

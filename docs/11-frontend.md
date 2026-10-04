@@ -54,4 +54,13 @@ either file is stale. Messages from the backend (ProblemDetail texts) stay Engli
 `proxy.conf.json`: `/api` → `http://localhost:8080` (secure false, changeOrigin true). In production nginx does the same, so everything stays same-origin and cookies + XSRF work without CORS.
 
 ## Scripts (`package.json`)
-`start` (ng serve --proxy-config), `build`, `test` (vitest), `lint`, `e2e` (playwright), `gen:api` (openapi-generator-cli from `../api/openapi.yaml` into `src/app/api`).
+`start` (ng serve --proxy-config), `build`, `test` (vitest), `lint`, `gen:api` (openapi-generator-cli from `../api/openapi.yaml` into `src/app/api`).
+The Playwright flows live in the top-level `e2e/` (`npm run e2e` there starts `ng serve` itself).
+
+## The React frontend on trial (ADR-0015)
+`frontend-react/` holds the same UI built with React 19, Vite, shadcn/ui (Radix + Tailwind) and TanStack Query. It is
+a separate project that shares nothing with `frontend/` except `api/openapi.yaml`, runs on port 5173 against the same
+backend, and passes the same Playwright flows (`E2E_FRONTEND=react npm run e2e` in `e2e/`). Everything on this page
+describes what both do; `frontend-react/README.md` says how the React one is organised and what each Angular
+concept became. One of the two is deleted before feature work continues, and this page is then rewritten for the
+one that stays.

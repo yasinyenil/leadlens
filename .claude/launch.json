@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend-react",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend-react", "start"],
+      "port": 5173
+    },
+    {
+      "name": "frontend-angular",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "start"],
+      "port": 4200
+    }
+  ]
+}

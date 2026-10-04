@@ -15,6 +15,9 @@ export interface CampaignView {
     createdAt?: string;
     description?: string;
     id?: string;
+    lastRunAt?: string;
+    lastRunFinishedAt?: string;
+    lastRunStatus?: string;
     name?: string;
     nextRunAt?: string;
     radiusKm?: number;

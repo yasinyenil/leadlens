@@ -733,6 +733,43 @@ never said how big the result was
   the same component by passing their own totals
 - [x] 6 integration tests, 23 frontend tests
 
+**S3-22 — A React frontend next to the Angular one** · asked for to compare the two on this application before
+deciding which one to continue with (ADR-0015, which supersedes nothing yet: ADR-0005 stands until the trial ends)
+- [x] `frontend-react/`: a separate project (React 19, Vite, shadcn/ui on Radix + Tailwind, TanStack Query, React
+  Router) with every screen of `frontend/`: login, shell with language menu, dashboard, campaigns with the wizard and
+  the edit, schedule and run-history dialogs, leads with table, map and CSV export, the organization profile with the
+  sales panel and corrections, review, CSV import, settings with the suppression list and subject requests
+- [x] Only the contract is shared: the client is typed from `api/openapi.yaml` (`npm run gen:api`,
+  `openapi-typescript` + `openapi-fetch`), so a URL that is not in the contract does not compile
+- [x] German and English from one build, as in the Angular app; the English text is the key, 415 of the 441
+  translations were taken over from `frontend/public/i18n/de.json`, and `npm run i18n:check` fails on a missing one
+- [x] Both run side by side against one backend: Angular on 4200, React on 5173
+- [x] The Playwright flows moved from `frontend/e2e` to the top-level `e2e/` and run against either frontend
+  (`E2E_FRONTEND=angular|react`). All 9 pass against both, locally, against a backend with the fake LLM. One selector
+  was fixed on the way: `getByRole('button', { name: 'Add' })` on the profile also matches "Add address" and
+  "Remove the address in …" since S3-18, so the note's button is now looked for in its own form
+- [x] `frontend-react/Dockerfile` (same nginx template as `frontend/`), `LEADLENS_FRONTEND_IMAGE` in compose to pick
+  the image, a `frontend-react` CI job, the React image in `images`, and `e2e` as a matrix over both frontends
+- [x] 72 unit tests (Vitest + Testing Library)
+- [ ] Decide: an ADR that either supersedes ADR-0005 (React stays, `frontend/` is deleted, `frontend-react/` becomes
+  `frontend/`) or confirms it (`frontend-react/` is deleted). No feature work before that
+- *Not verified locally:* the React Docker image was not built on the development machine (its base images were not
+  there); the CI `e2e (react)` job is its first build. The map was checked without markers, because the e2e backend
+  runs with geocoding off
+
+**S3-23 — When a campaign last ran, and which one is running** · asked for because the campaign list said what
+exists but not what happened: the last run was two clicks away in the history dialog, and a running campaign looked
+like every other row
+- [x] `CampaignView` carries `lastRunAt`, `lastRunFinishedAt` and `lastRunStatus` (null when it never ran). The list
+  reads the newest run of every campaign on the page in one query (`distinct on (campaign_id)`), not one per row
+- [x] React campaigns page: a "Last run" column with the start and the status chip, "Never run" otherwise. A running
+  campaign is marked with a coloured row and a spinner badge "Running since 13:43", its Run button is disabled, and
+  the list asks again every 5 s while anything is running, so the row changes by itself when the run ends
+- [x] Long campaign names wrap, so the extra column does not push the row actions out of the window
+- [x] The Angular campaigns page shows the same column, row mark and refresh; `ListPages.refresh()` reads the page on
+  screen again without the busy state, so the progress bar does not flash every 5 s
+- [x] 3 integration tests, 4 React and 4 Angular tests; `api/openapi.yaml` exported and both clients regenerated
+
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

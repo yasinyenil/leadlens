@@ -2,9 +2,13 @@ package dev.leadlens.campaign.internal;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -80,6 +84,27 @@ class CampaignRunRepository {
                 .param("limit", limit)
                 .query(CampaignRunRepository::toRow)
                 .list();
+    }
+
+    /**
+     * The newest run of each of the given campaigns, in one query, for the campaign list (S3-23). A campaign that
+     * has never run is simply missing from the map.
+     *
+     * <p>{@code distinct on} is PostgreSQL's "first row per group" ≈ {@code ROW_NUMBER() OVER (PARTITION BY …) = 1}
+     * in T-SQL.
+     */
+    Map<UUID, RunRow> findLatest(Collection<UUID> campaignIds) {
+        if (campaignIds.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc.sql("""
+                        select distinct on (campaign_id)
+                               id, campaign_id, status, triggered_by, started_at, finished_at, outcomes, error
+                          from campaign_run
+                         where campaign_id in (:campaignIds)
+                         order by campaign_id, started_at desc
+                        """).param("campaignIds", campaignIds).query(CampaignRunRepository::toRow).list().stream()
+                .collect(Collectors.toMap(RunRow::campaignId, Function.identity()));
     }
 
     /** The newest runs of every campaign, for the overall dashboard (S3-16). */

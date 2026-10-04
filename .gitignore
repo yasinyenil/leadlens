@@ -13,6 +13,11 @@ infra/backups/
 frontend/test-results/
 frontend/playwright-report/
 frontend/.vitest/
+frontend-react/node_modules/
+frontend-react/dist/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
 .dev/
 scripts/.regions-raw/
 backend/bin/

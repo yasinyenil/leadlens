@@ -53,7 +53,9 @@ services:
 
   frontend:
     profiles: ["app"]
-    image: ghcr.io/${GITHUB_OWNER:-owner}/leadlens-frontend:latest
+    # Angular by default. LEADLENS_FRONTEND_IMAGE=leadlens-frontend-react serves the React build instead; both images
+    # are nginx with the same config and talk to the same backend (ADR-0015).
+    image: ghcr.io/${GITHUB_OWNER:-owner}/${LEADLENS_FRONTEND_IMAGE:-leadlens-frontend}:latest
     restart: unless-stopped
     ports: ["80:80"]
     depends_on: [backend]

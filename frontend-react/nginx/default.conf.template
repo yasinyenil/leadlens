@@ -1,0 +1,53 @@
+# nginx for the LeadLens SPA (S3-07). ${LEADLENS_BACKEND} is filled in at container start. Kept identical to
+# frontend/nginx/default.conf.template (ADR-0015).
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    # the SPA is a few MB at most; the CSV import allows 10 MB (docs/08), plus multipart overhead
+    client_max_body_size 12m;
+
+    # add_header in a location replaces the server's, so the locations that set Cache-Control repeat these
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy same-origin always;
+
+    location /api/ {
+        proxy_pass ${LEADLENS_BACKEND};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # exports and LLM-backed calls (keyword expansion, search) can take a while on a CPU-only machine
+        proxy_read_timeout 300s;
+    }
+
+    # health only; the metrics stay on the backend port for Prometheus (S3-06)
+    location /actuator/health {
+        proxy_pass ${LEADLENS_BACKEND};
+    }
+
+    # the container's own liveness, independent of the backend
+    location = /nginx-health {
+        access_log off;
+        return 200 "ok\n";
+    }
+
+    # hashed bundles never change; index.html always must be revalidated
+    location ~* \.(?:js|css|woff2?|svg|png|ico)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy same-origin always;
+        try_files $uri =404;
+    }
+
+    location / {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy same-origin always;
+        try_files $uri $uri/ /index.html;
+    }
+}

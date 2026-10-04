@@ -102,8 +102,7 @@
           "options": {
             "lintFilePatterns": [
               "src/**/*.ts",
-              "src/**/*.html",
-              "e2e/**/*.ts"
+              "src/**/*.html"
             ]
           }
         },

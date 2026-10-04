@@ -66,6 +66,22 @@
         }
       </td>
     </ng-container>
+    <ng-container matColumnDef="lastRun">
+      <th mat-header-cell *matHeaderCellDef i18n>Last run</th>
+      <td mat-cell *matCellDef="let campaign">
+        @if (!campaign.lastRunAt) {
+          <span class="campaigns-next" i18n>Never run</span>
+        } @else if (isRunning(campaign)) {
+          <span class="campaigns-running-badge">
+            <mat-icon aria-hidden="true">sync</mat-icon>
+            <ng-container i18n>Running since {{ campaign.lastRunAt | date: 'HH:mm' }}</ng-container>
+          </span>
+        } @else {
+          <div>{{ campaign.lastRunAt | date: 'dd.MM.yyyy HH:mm' }}</div>
+          <app-status-chip [status]="campaign.lastRunStatus" />
+        }
+      </td>
+    </ng-container>
     <ng-container matColumnDef="status">
       <th mat-header-cell *matHeaderCellDef i18n>Status</th>
       <td mat-cell *matCellDef="let campaign">
@@ -87,7 +103,7 @@
           [attr.aria-label]="labels.run(campaign.name)"
           matTooltip="Run now"
           i18n-matTooltip
-          [disabled]="campaign.status !== 'ACTIVE'"
+          [disabled]="campaign.status !== 'ACTIVE' || isRunning(campaign)"
           (click)="run(campaign)"
         >
           <mat-icon>play_arrow</mat-icon>
@@ -145,7 +161,12 @@
     </ng-container>
 
     <tr mat-header-row *matHeaderRowDef="columns"></tr>
-    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr
+      mat-row
+      *matRowDef="let row; columns: columns"
+      [class.campaigns-running]="isRunning(row)"
+      [attr.aria-busy]="isRunning(row) ? 'true' : null"
+    ></tr>
   </table>
 
   <app-pager

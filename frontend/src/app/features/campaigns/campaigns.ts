@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
@@ -28,6 +29,9 @@ import { EditDialog } from './edit-dialog';
 import { RunHistoryDialog } from './run-history-dialog';
 import { ScheduleDialog } from './schedule-dialog';
 import { describeSchedule } from './schedule';
+
+/** How often the list asks again while a campaign is running, so the row changes when the run ends (S3-23). */
+const RUNNING_REFRESH_MS = 5000;
 
 /**
  * The campaign list (S1-02): what exists, where it searches, and a button to run it now (S1-12).
@@ -56,12 +60,14 @@ export class Campaigns implements OnInit {
   private readonly campaignsApi = inject(CampaignControllerService);
   private readonly runsApi = inject(CampaignRunControllerService);
   private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly columns = [
     'name',
     'region',
     'sources',
     'schedule',
+    'lastRun',
     'status',
     'createdAt',
     'actions',
@@ -84,7 +90,19 @@ export class Campaigns implements OnInit {
   protected readonly error = computed(() => this.loadError() ?? this.pages.error());
 
   async ngOnInit(): Promise<void> {
+    // Keeps asking while something is running, and does nothing once nothing is.
+    const polling = setInterval(() => {
+      if (this.campaigns().some((campaign) => this.isRunning(campaign))) {
+        void this.pages.refresh();
+      }
+    }, RUNNING_REFRESH_MS);
+    this.destroyRef.onDestroy(() => clearInterval(polling));
     await this.pages.reload();
+  }
+
+  /** A run that is still going is the one thing on this page that is happening right now (S3-23). */
+  protected isRunning(campaign: CampaignView): boolean {
+    return campaign.lastRunStatus === 'RUNNING';
   }
 
   protected async showArchived(include: boolean): Promise<void> {
@@ -163,6 +181,8 @@ export class Campaigns implements OnInit {
       this.notice.set(
         $localize`${campaign.name} is running. Its leads appear on the leads page as they come in.`,
       );
+      // the row shows the run at once, and the list keeps itself up to date until it ends
+      await this.pages.refresh();
     } catch (e) {
       // 409 carries the reason: not active, no sources, no approved keyword, already running (S1-12)
       const detail = e instanceof HttpErrorResponse ? e.error?.detail : undefined;

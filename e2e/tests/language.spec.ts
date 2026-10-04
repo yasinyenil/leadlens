@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { E2E_PASSWORD, E2E_USER } from './support';
+import { E2E_PASSWORD, E2E_USER } from '../support';
 
 /** S3-11: a German browser gets the German UI; the language menu switches and remembers the choice. */
 test.describe('German UI', () => {

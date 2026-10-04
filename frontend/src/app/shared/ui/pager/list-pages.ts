@@ -72,6 +72,23 @@ export class ListPages<T> {
     }
   }
 
+  /**
+   * Reads the page on screen again without the busy state, for a list that keeps itself up to date while
+   * something is running (S3-23). A refresh that fails leaves what is shown: the next one tries again.
+   */
+  async refresh(): Promise<void> {
+    if (this.loading()) {
+      return;
+    }
+    try {
+      const result = await this.load(this.current(), this.size());
+      this.rows.set(result.items ?? []);
+      this.count.set(result.total ?? 0);
+    } catch {
+      // ignored on purpose
+    }
+  }
+
   async setPageSize(size: number): Promise<void> {
     if (size !== this.size()) {
       this.size.set(size);

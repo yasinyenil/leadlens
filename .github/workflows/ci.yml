@@ -64,9 +64,29 @@ jobs:
           git diff --exit-code src/locale/messages.json || (echo "::error::src/locale/messages.json is stale. Run npm run i18n:extract, translate new ids in public/i18n/de.json and commit." && exit 1)
           npm run i18n:check
 
+  frontend-react:
+    # The React frontend of the comparison (ADR-0015). Removed, with frontend-react/, when the trial ends.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend-react } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: npm, cache-dependency-path: frontend-react/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --watch=false
+      - run: npm run build
+      - name: API types are up to date
+        run: |
+          npm run gen:api
+          git diff --exit-code src/api/schema.d.ts || (echo "::error::src/api/schema.d.ts is stale. Run npm run gen:api in frontend-react and commit." && exit 1)
+      - name: German translation is complete (S3-11)
+        run: npm run i18n:check
+
   images:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect.outputs.images == 'true'
-    needs: [detect, backend, frontend]
+    needs: [detect, backend, frontend, frontend-react]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -87,15 +107,29 @@ jobs:
           IMG=ghcr.io/${{ github.repository_owner }}/leadlens-frontend
           docker build -t $IMG:${{ github.sha }} -t $IMG:latest frontend
           docker push $IMG:${{ github.sha }} && docker push $IMG:latest
+      - name: React frontend image (nginx, ADR-0015)
+        run: |
+          IMG=ghcr.io/${{ github.repository_owner }}/leadlens-frontend-react
+          docker build -t $IMG:${{ github.sha }} -t $IMG:latest frontend-react
+          docker push $IMG:${{ github.sha }} && docker push $IMG:latest
 
   e2e:
     # Every PR, nightly and on demand (S3-07): builds both images here, starts the compose `app` profile with the fake
     # LLM and a known login (infra/docker-compose.e2e.yml), then runs the Playwright flows against nginx on :80.
+    # Once per frontend (ADR-0015): the same specs must pass against the Angular and the React image.
     if: needs.detect.outputs.images == 'true'
     needs: [detect]
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { frontend: angular, dir: frontend, image: leadlens-frontend }
+          - { frontend: react, dir: frontend-react, image: leadlens-frontend-react }
+    name: e2e (${{ matrix.frontend }})
     env:
       E2E_PASSWORD: e2e-${{ github.run_id }}
+      LEADLENS_FRONTEND_IMAGE: ${{ matrix.image }}
       COMPOSE: docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --profile app
     steps:
       - uses: actions/checkout@v4
@@ -107,7 +141,7 @@ jobs:
           OWNER="${GITHUB_REPOSITORY_OWNER,,}"
           echo "GITHUB_OWNER=$OWNER" >> "$GITHUB_ENV"
           (cd backend && ./gradlew bootBuildImage --imageName=ghcr.io/$OWNER/leadlens-backend:latest --no-daemon)
-          docker build -t ghcr.io/$OWNER/leadlens-frontend:latest frontend
+          docker build -t ghcr.io/$OWNER/${{ matrix.image }}:latest ${{ matrix.dir }}
       - name: Start the app with the fake LLM
         run: |
           cp .env.example .env
@@ -116,9 +150,9 @@ jobs:
           export E2E_ADMIN_PASSWORD_HASH
           $COMPOSE up -d --wait --wait-timeout 300
       - uses: actions/setup-node@v4
-        with: { node-version: "24", cache: npm, cache-dependency-path: frontend/package-lock.json }
+        with: { node-version: "24", cache: npm, cache-dependency-path: e2e/package-lock.json }
       - name: Playwright
-        working-directory: frontend
+        working-directory: e2e
         env: { E2E_BASE_URL: "http://localhost" }
         run: npm ci && npx playwright install --with-deps chromium && npm run e2e
       - name: Container logs
@@ -127,8 +161,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.frontend }}
           path: |
-            frontend/playwright-report
-            frontend/test-results
+            e2e/playwright-report
+            e2e/test-results
             compose.log

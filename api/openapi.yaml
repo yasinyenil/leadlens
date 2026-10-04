@@ -1377,6 +1377,14 @@ components:
         id:
           type: string
           format: uuid
+        lastRunAt:
+          type: string
+          format: date-time
+        lastRunFinishedAt:
+          type: string
+          format: date-time
+        lastRunStatus:
+          type: string
         name:
           type: string
         nextRunAt:

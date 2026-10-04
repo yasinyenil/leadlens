@@ -433,6 +433,9 @@
     "6950223329801054085": "Leer lassen für alle Tage ab dem Starttag",
     "7540162166220804960": "Der erste Tag liegt nach dem letzten Tag.",
     "1286034572431173427": "Gehe zu Seite",
-    "4501475847356105242": "Seite {$PH}"
+    "4501475847356105242": "Seite {$PH}",
+    "5738776740832108487": "Letzter Lauf",
+    "4101112613638927150": "Noch nie gelaufen",
+    "5492203865671254425": "Läuft seit {$INTERPOLATION}"
   }
 }

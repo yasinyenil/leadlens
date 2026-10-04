@@ -123,6 +123,49 @@ describe('Campaigns page', () => {
     expect(await screen.findByRole('status')).toBeTruthy();
   });
 
+  it('shows when a campaign last ran and how that ended (S3-23)', async () => {
+    const http = await renderCampaigns();
+    http.expectOne(campaignsRequest).flush({
+      items: [
+        {
+          ...page.items[0],
+          lastRunAt: '2026-10-03T02:00:00Z',
+          lastRunFinishedAt: '2026-10-03T02:04:00Z',
+          lastRunStatus: 'PARTIAL',
+        },
+      ],
+    });
+
+    const row = (await screen.findByText('Warehouse NRW')).closest('tr')!;
+
+    expect(within(row).getByText('Partial')).toBeTruthy();
+    expect(within(row).getByText(/03\.10\.2026/)).toBeTruthy();
+    expect(row.getAttribute('aria-busy')).toBeNull();
+  });
+
+  it('says so when a campaign has never run', async () => {
+    const http = await renderCampaigns();
+    http.expectOne(campaignsRequest).flush(page);
+
+    expect(await screen.findByText('Never run')).toBeTruthy();
+  });
+
+  it('marks the campaign that is running and does not let it be started twice', async () => {
+    const http = await renderCampaigns();
+    http.expectOne(campaignsRequest).flush({
+      items: [{ ...page.items[0], lastRunAt: '2026-10-04T10:00:00Z', lastRunStatus: 'RUNNING' }],
+    });
+
+    const row = (await screen.findByText('Warehouse NRW')).closest('tr')!;
+
+    expect(row.getAttribute('aria-busy')).toBe('true');
+    expect(row.classList.contains('campaigns-running')).toBe(true);
+    expect(within(row).getByText(/Running since/)).toBeTruthy();
+    expect(
+      (within(row).getByRole('button', { name: 'Run Warehouse NRW' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
   it('shows why a run was refused', async () => {
     const http = await renderCampaigns();
     http.expectOne(campaignsRequest).flush(page);
