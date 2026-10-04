@@ -9,12 +9,12 @@
     @for (tick of ticks(); track tick.value) {
       <line
         class="grid"
-        [attr.x1]="left"
-        [attr.x2]="plotRight"
+        [attr.x1]="left()"
+        [attr.x2]="plotRight()"
         [attr.y1]="tick.y"
         [attr.y2]="tick.y"
       />
-      <text class="axis" [attr.x]="left - 8" [attr.y]="tick.y + 6" text-anchor="end">
+      <text class="axis" [attr.x]="left() - 8" [attr.y]="tick.y + 6" text-anchor="end">
         {{ tick.value }}
       </text>
     }

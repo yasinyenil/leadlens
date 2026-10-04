@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { niceMax } from './dashboard/daily-chart';
+import { margins, niceMax } from './dashboard/daily-chart';
 import { isBusy, jobLabel, sourcesOf } from './dashboard/dashboard';
 import { NO_FILTERS, dateRange, hasFilters, toQuery } from './leads/filters';
 import { changes } from './organization/organization-edit-dialog';
@@ -42,6 +42,15 @@ describe('dashboard', () => {
     expect(niceMax(17)).toBe(20);
     expect(niceMax(50)).toBe(50);
     expect(niceMax(730)).toBe(1000);
+  });
+
+  it('margins_fourDigitNumbers_getRoomOnBothSides', () => {
+    // two digits fit the default margins
+    expect(margins(50, 12)).toEqual({ left: 44, right: 40 });
+    // "5000" on the axis and "1893" at the end of the line did not
+    expect(margins(5000, 1893)).toEqual({ left: 56, right: 60 });
+    // the middle tick can be the longest label: 0.5 under a top of 1
+    expect(margins(1, 0).left).toBe(46);
   });
 
   it('isBusy_queuedRecordsOrWaitingJobs_isBusy', () => {

@@ -7,12 +7,24 @@ type DayCount = Schemas['DayCount'];
 
 const WIDTH = 640;
 const HEIGHT = 240;
-const LEFT = 44;
-const RIGHT = 40;
 const TOP = 12;
 const BOTTOM = 30;
-const PLOT_RIGHT = WIDTH - RIGHT;
+/** viewBox units one digit takes at the label size of 17. */
+const DIGIT = 10;
 const BASELINE = HEIGHT - BOTTOM;
+
+/**
+ * Room for the numbers beside the plot: the axis labels on the left and the last value on the right. Both grow
+ * with the number of digits, because a campaign that finds thousands of leads in a day needs "5000" and "1893" to
+ * fit, and a fixed margin sized for two digits cut them off.
+ */
+export function margins(yMax: number, lastValue: number): { left: number; right: number } {
+  const widest = Math.max(String(yMax).length, String(yMax / 2).length);
+  return {
+    left: Math.max(44, widest * DIGIT + 16),
+    right: Math.max(40, String(lastValue).length * DIGIT + 20),
+  };
+}
 
 /** A clean top of the axis: 1, 2, 5, 10, 20, 50 … at or above the highest day. */
 export function niceMax(value: number): number {
@@ -45,6 +57,8 @@ export function DailyChart({ days }: { days: DayCount[] }) {
   const [hovered, setHovered] = useState<number | null>(null);
 
   const yMax = niceMax(Math.max(0, ...days.map((d) => d.count ?? 0)));
+  const { left: LEFT, right: RIGHT } = margins(yMax, days.at(-1)?.count ?? 0);
+  const PLOT_RIGHT = WIDTH - RIGHT;
   const step = days.length > 1 ? (PLOT_RIGHT - LEFT) / (days.length - 1) : 0;
   const points = days.map((day, i) => ({
     x: LEFT + i * step,

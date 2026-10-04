@@ -4,8 +4,8 @@ import { DayCount } from '../../api/model/day-count';
 
 const WIDTH = 640;
 const HEIGHT = 240;
-const LEFT = 44;
-const RIGHT = 40;
+/** viewBox units one digit takes at the label size of 17. */
+const DIGIT = 10;
 const TOP = 12;
 const BOTTOM = 30;
 
@@ -28,8 +28,6 @@ export class DailyChart {
 
   protected readonly width = WIDTH;
   protected readonly height = HEIGHT;
-  protected readonly left = LEFT;
-  protected readonly plotRight = WIDTH - RIGHT;
   protected readonly baseline = HEIGHT - BOTTOM;
   protected readonly showTable = signal(false);
   protected readonly hovered = signal<number | null>(null);
@@ -39,11 +37,17 @@ export class DailyChart {
     niceMax(Math.max(0, ...this.days().map((d) => d.count ?? 0))),
   );
 
+  private readonly margins = computed(() =>
+    margins(this.yMax(), this.days().at(-1)?.count ?? 0),
+  );
+  protected readonly left = computed(() => this.margins().left);
+  protected readonly plotRight = computed(() => WIDTH - this.margins().right);
+
   protected readonly points = computed(() => {
     const days = this.days();
-    const step = days.length > 1 ? (this.plotRight - LEFT) / (days.length - 1) : 0;
+    const step = days.length > 1 ? (this.plotRight() - this.left()) / (days.length - 1) : 0;
     return days.map((day, i) => ({
-      x: LEFT + i * step,
+      x: this.left() + i * step,
       y: this.baseline - ((day.count ?? 0) / this.yMax()) * (this.baseline - TOP),
       day,
     }));
@@ -109,7 +113,7 @@ export class DailyChart {
     const x = ((event.clientX - box.left) / box.width) * WIDTH;
     const points = this.points();
     const step = points.length > 1 ? points[1].x - points[0].x : 1;
-    const index = Math.round((x - LEFT) / step);
+    const index = Math.round((x - this.left()) / step);
     this.hovered.set(Math.min(points.length - 1, Math.max(0, index)));
   }
 
@@ -121,6 +125,19 @@ export class DailyChart {
   protected shortDate(date: string): string {
     return shortDate(date);
   }
+}
+
+/**
+ * Room for the numbers beside the plot: the axis labels on the left and the last value on the right. Both grow
+ * with the number of digits, because a campaign that finds thousands of leads in a day needs "5000" and "1893" to
+ * fit, and a fixed margin sized for two digits cut them off.
+ */
+export function margins(yMax: number, lastValue: number): { left: number; right: number } {
+  const widest = Math.max(String(yMax).length, String(yMax / 2).length);
+  return {
+    left: Math.max(44, widest * DIGIT + 16),
+    right: Math.max(40, String(lastValue).length * DIGIT + 20),
+  };
 }
 
 export function niceMax(value: number): number {
