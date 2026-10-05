@@ -10,8 +10,9 @@ The contract is `api/openapi.yaml`, generated from code by springdoc and committ
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/auth/login` · `/auth/logout` · GET `/auth/me` | Session |
-| GET/POST | `/campaigns` | List / create |
-| GET/PATCH/DELETE | `/campaigns/{id}` | Read / update / archive. `scheduleCron` (S2-08): standard cron in Europe/Berlin (`0 2 * * *` = 02:00 nightly; six fields with seconds also accepted), at most hourly, `""` in a PATCH clears it; the view carries `nextRunAt` (null when manual only or not ACTIVE) |
+| GET/POST | `/campaigns` | List / create. `types` (S3-24): names of the campaign's types, at most 10 of 40 characters; a name that is not a type yet becomes one, and a name is matched without case. The list takes `?type=` (repeatable) and then returns only the campaigns that have every given type |
+| GET | `/campaigns/types` | The names of every campaign type, alphabetical (S3-24). A type exists for as long as a campaign has it, archived ones included |
+| GET/PATCH/DELETE | `/campaigns/{id}` | Read / update / archive. `types` in a PATCH is the complete list (`[]` removes them all, leaving it out changes nothing). `scheduleCron` (S2-08): standard cron in Europe/Berlin (`0 2 * * *` = 02:00 nightly; six fields with seconds also accepted), at most hourly, `""` in a PATCH clears it; the view carries `nextRunAt` (null when manual only or not ACTIVE) |
 | POST | `/campaigns/keywords:expand` | LLM keyword + OSM tag suggestions for `{seeds}`. Not per campaign and nothing stored: the wizard asks before the campaign exists (S1-11). 503 when the LLM is unreachable |
 | PUT | `/campaigns/{id}/keywords` | Save approved keywords |
 | POST | `/campaigns/taxonomy:propose` · GET/PUT `/campaigns/{id}/taxonomy` | Taxonomy. The proposal takes `{name, description, seeds}` and is not per campaign: the wizard asks before the campaign exists (S2-03). 503 when the LLM is unreachable |

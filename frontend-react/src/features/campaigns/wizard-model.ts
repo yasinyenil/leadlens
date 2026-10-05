@@ -13,6 +13,8 @@ export type PickableSource = (typeof PICKABLE_SOURCES)[number];
 export interface KeywordsStep {
   name: string;
   description: string;
+  /** What the campaign is sorted by in the list (S3-24). */
+  types: string[];
   seeds: string[];
   osmTags: string[];
   approvedSynonyms: string[];
@@ -106,6 +108,7 @@ export function toCreateCampaign(
   const base = {
     name: keywords.name.trim(),
     description: keywords.description.trim() || undefined,
+    types: keywords.types,
     sources: PICKABLE_SOURCES.filter((source) => sources[source]) as Source[],
     scheduleCron: scheduleCron || undefined,
   };

@@ -13,6 +13,7 @@ import { cn } from 'cn';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { type Schemas, api, call, errorDetail } from '@/api/client';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -27,12 +28,14 @@ import {
 import { t } from '@/i18n';
 import { dateTime, hourMinute, mediumDate, shortDateTime } from '@/shared/format';
 import { ErrorText, LoadingBar, Notice, PageTitle, Tip } from '@/shared/ui/feedback';
+import { MultiSelect } from '@/shared/ui/multi-select';
 import { Pager } from '@/shared/ui/pager';
 import { StatusChip } from '@/shared/ui/status-chip';
 import { EditDialog } from './edit-dialog';
 import { RunHistoryDialog } from './run-history-dialog';
 import { describeRegion, describeSchedule } from './schedule';
 import { ScheduleDialog } from './schedule-dialog';
+import { useCampaignTypes } from './type-picker';
 
 type CampaignView = Schemas['CampaignView'];
 
@@ -101,6 +104,9 @@ export default function Campaigns() {
   const queryClient = useQueryClient();
   /** Archived campaigns are hidden by default (docs/10); this is how they are found again. */
   const [includeArchived, setIncludeArchived] = useState(false);
+  /** Only campaigns that have every one of these types (S3-24); none = all campaigns. */
+  const [typeFilter, setTypeFilter] = useState<string[]>([]);
+  const types = useCampaignTypes().data ?? [];
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [notice, setNotice] = useState<string | null>(null);
@@ -110,7 +116,7 @@ export default function Campaigns() {
   const [open, setOpen] = useState<Open>(null);
 
   const list = useQuery({
-    queryKey: ['campaigns', 'list', page, pageSize, includeArchived],
+    queryKey: ['campaigns', 'list', page, pageSize, includeArchived, typeFilter],
     placeholderData: keepPreviousData,
     // keeps asking while something is running, and stops by itself once nothing is
     refetchInterval: (query) =>
@@ -118,7 +124,7 @@ export default function Campaigns() {
     queryFn: () =>
       call(
         api.GET('/api/v1/campaigns', {
-          params: { query: { page, limit: pageSize, includeArchived } },
+          params: { query: { page, limit: pageSize, includeArchived, type: typeFilter } },
         }),
       ),
   });
@@ -197,7 +203,26 @@ export default function Campaigns() {
     <>
       <div className="flex flex-wrap items-center gap-4">
         <PageTitle>{t('Campaigns')}</PageTitle>
-        <Label className="ml-auto font-normal">
+        {/* a type that is filtered by stays in the menu even when its last campaign lost it, so it can be unticked */}
+        {(types.length > 0 || typeFilter.length > 0) && (
+          <MultiSelect
+            className="ml-auto max-w-72 min-w-44 justify-start"
+            label={t('Filter by type')}
+            placeholder={t('All types')}
+            values={typeFilter}
+            onChange={(chosen) => {
+              setTypeFilter(chosen);
+              setPage(1);
+            }}
+            options={[...new Set([...types, ...typeFilter])].map((name) => ({
+              value: name,
+              label: name,
+            }))}
+          />
+        )}
+        <Label
+          className={cn('font-normal', types.length === 0 && typeFilter.length === 0 && 'ml-auto')}
+        >
           <Switch
             checked={includeArchived}
             onCheckedChange={(checked) => {
@@ -223,9 +248,11 @@ export default function Campaigns() {
 
       {list.isSuccess && campaigns.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {t(
-            'No campaigns yet. A campaign says what to look for and where; create one to get leads.',
-          )}
+          {typeFilter.length > 0
+            ? t('No campaign has all of these types.')
+            : t(
+                'No campaigns yet. A campaign says what to look for and where; create one to get leads.',
+              )}
         </p>
       ) : campaigns.length > 0 ? (
         <>
@@ -258,6 +285,20 @@ export default function Campaigns() {
                   {/* a long name wraps instead of pushing the row actions out of the window */}
                   <TableCell className="max-w-72 min-w-40 font-medium whitespace-normal">
                     {campaign.name}
+                    {campaign.types?.length ? (
+                      <ul
+                        aria-label={t('Types of {name}', { name: campaign.name })}
+                        className="mt-1 flex flex-wrap gap-1"
+                      >
+                        {campaign.types.map((type) => (
+                          <li key={type}>
+                            <Badge variant="secondary" className="font-normal">
+                              {type}
+                            </Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </TableCell>
                   <TableCell className="whitespace-normal">{describeRegion(campaign)}</TableCell>
                   <TableCell>{campaign.sources?.join(', ')}</TableCell>

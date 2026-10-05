@@ -20,6 +20,7 @@ import { ErrorText, Tip } from '@/shared/ui/feedback';
 import { Field, SelectField } from '@/shared/ui/field';
 import { MultiSelect } from '@/shared/ui/multi-select';
 import { OSM_TAG, describeRegion } from './schedule';
+import { TypePicker } from './type-picker';
 
 type CampaignView = Schemas['CampaignView'];
 type CampaignKeyword = Schemas['CampaignKeyword'];
@@ -119,6 +120,7 @@ export function EditDialog({ campaign, onSaved, onClose }: Props) {
     (campaign.sources ?? []).filter((source) => SOURCES.some((o) => o.value === source)),
   );
   const [status, setStatus] = useState(campaign.status === 'PAUSED' ? 'PAUSED' : 'ACTIVE');
+  const [types, setTypes] = useState<string[]>(campaign.types ?? []);
   /** The three lists once the operator has changed one of them; until then they are what the campaign has. */
   const [changed, setChanged] = useState<Terms | null>(null);
   const [saving, setSaving] = useState(false);
@@ -178,6 +180,8 @@ export function EditDialog({ campaign, onSaved, onClose }: Props) {
               description: description.trim(),
               sources: sources as Source[],
               status: status as 'ACTIVE' | 'PAUSED',
+              // the complete list: [] takes every type away
+              types,
             },
           }),
         ),
@@ -248,6 +252,7 @@ export function EditDialog({ campaign, onSaved, onClose }: Props) {
               ]}
             />
           </div>
+          <TypePicker values={types} onChange={setTypes} />
 
           <h3 className="font-medium">{t('What this campaign searches for')}</h3>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">

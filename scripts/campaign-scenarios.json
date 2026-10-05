@@ -16,7 +16,11 @@
           "WEBSITE",
           "WIKIDATA"
         ],
-        "scheduleCron": "0 2 * * *"
+        "scheduleCron": "0 2 * * *",
+        "types": [
+          "Logistik",
+          "Nordrhein-Westfalen"
+        ]
       },
       "scoringWeights": {
         "categoryFit": 30,
@@ -222,7 +226,11 @@
           "WEBSITE",
           "WIKIDATA"
         ],
-        "scheduleCron": "0 3 * * *"
+        "scheduleCron": "0 3 * * *",
+        "types": [
+          "Erneuerbare Energien",
+          "Nordrhein-Westfalen"
+        ]
       },
       "scoringWeights": {
         "categoryFit": 35,
@@ -415,7 +423,11 @@
           "WEBSITE",
           "WIKIDATA"
         ],
-        "scheduleCron": "30 2 * * *"
+        "scheduleCron": "30 2 * * *",
+        "types": [
+          "Logistik",
+          "Hessen"
+        ]
       },
       "scoringWeights": {
         "categoryFit": 30,
@@ -611,7 +623,11 @@
           "WEBSITE",
           "WIKIDATA"
         ],
-        "scheduleCron": "30 3 * * *"
+        "scheduleCron": "30 3 * * *",
+        "types": [
+          "Erneuerbare Energien",
+          "Hessen"
+        ]
       },
       "scoringWeights": {
         "categoryFit": 35,
@@ -803,7 +819,11 @@
           "WEBSITE",
           "WIKIDATA"
         ],
-        "scheduleCron": "0 1 * * *"
+        "scheduleCron": "0 1 * * *",
+        "types": [
+          "Logistik",
+          "Baden-Württemberg"
+        ]
       },
       "scoringWeights": {
         "categoryFit": 30,
@@ -995,7 +1015,11 @@
           "WEBSITE",
           "WIKIDATA"
         ],
-        "scheduleCron": "0 2 * * 1,3,5"
+        "scheduleCron": "0 2 * * 1,3,5",
+        "types": [
+          "Erneuerbare Energien",
+          "Baden-Württemberg"
+        ]
       },
       "scoringWeights": {
         "categoryFit": 35,
@@ -1188,7 +1212,13 @@
           "JOBSUCHE",
           "WEBSITE"
         ],
-        "scheduleCron": "0 6 * * 6"
+        "scheduleCron": "0 6 * * 6",
+        "types": [
+          "Erneuerbare Energien",
+          "Solar & Speicher",
+          "Logistik",
+          "Nordrhein-Westfalen"
+        ]
       },
       "scoringWeights": {
         "categoryFit": 35,

@@ -16,6 +16,7 @@ import { ChipInput } from '@/shared/ui/chip-input';
 import { ErrorText, LoadingBar, PageTitle, Tip } from '@/shared/ui/feedback';
 import { Field, SelectField } from '@/shared/ui/field';
 import { CUSTOM, OSM_TAG, scheduleOptions } from './schedule';
+import { TypePicker } from './type-picker';
 import {
   type CategoryRow,
   type KeywordsStep,
@@ -94,6 +95,7 @@ export default function CampaignWizard() {
   const [keywords, setKeywords] = useState<KeywordsStep>({
     name: '',
     description: '',
+    types: [],
     seeds: [],
     osmTags: [],
     approvedSynonyms: [],
@@ -380,6 +382,7 @@ export default function CampaignWizard() {
             />
           )}
         </Field>
+        <TypePicker values={keywords.types} onChange={(types) => patch({ types })} />
         <ChipInput
           label={t('Search terms')}
           placeholder={t('Lager, Logistik…')}
@@ -669,6 +672,12 @@ export default function CampaignWizard() {
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-sm">
           <dt className="text-muted-foreground">{t('Name')}</dt>
           <dd>{keywords.name}</dd>
+          {keywords.types.length > 0 && (
+            <>
+              <dt className="text-muted-foreground">{t('Types')}</dt>
+              <dd>{keywords.types.join(', ')}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">{t('Search terms')}</dt>
           <dd>{[...keywords.seeds, ...keywords.approvedSynonyms].join(', ')}</dd>
           <dt className="text-muted-foreground">{t('OSM tags')}</dt>

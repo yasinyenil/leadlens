@@ -13,6 +13,7 @@ import {
 const keywords = (change: Partial<KeywordsStep> = {}): KeywordsStep => ({
   name: 'Warehouses NRW',
   description: '',
+  types: [],
   seeds: ['Lager'],
   osmTags: ['building=warehouse'],
   approvedSynonyms: [],
@@ -75,7 +76,7 @@ describe('what the wizard sends', () => {
   it('toCreateCampaign_adminArea_sendsTheRegionCodeAndNoCentre', () => {
     expect(
       toCreateCampaign(
-        keywords({ name: ' Warehouses NRW ' }),
+        keywords({ name: ' Warehouses NRW ', types: ['Logistik', 'NRW'] }),
         adminArea,
         { ...noSources, OSM: true, WIKIDATA: true },
         { preset: '0 2 * * *', cron: '' },
@@ -83,6 +84,7 @@ describe('what the wizard sends', () => {
     ).toEqual({
       name: 'Warehouses NRW',
       description: undefined,
+      types: ['Logistik', 'NRW'],
       sources: ['OSM', 'WIKIDATA'],
       scheduleCron: '0 2 * * *',
       regionType: 'ADMIN_AREA',

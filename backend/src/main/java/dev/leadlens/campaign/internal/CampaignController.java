@@ -36,12 +36,13 @@ class CampaignController {
     @GetMapping
     @Operation(
             summary = "Lists campaigns, newest last. Paged by page number, counted from 1; archived ones are "
-                    + "hidden by default.")
+                    + "hidden by default. With type (repeatable), only the campaigns that have every given type.")
     PageResponse<CampaignView> list(
             @RequestParam(required = false) @Nullable Integer page,
             @RequestParam(required = false) @Nullable Integer limit,
-            @RequestParam(defaultValue = "false") boolean includeArchived) {
-        return campaigns.list(page, limit, includeArchived);
+            @RequestParam(defaultValue = "false") boolean includeArchived,
+            @RequestParam(required = false) @Nullable List<String> type) {
+        return campaigns.list(page, limit, includeArchived, type == null ? List.of() : type);
     }
 
     @PostMapping
@@ -68,6 +69,12 @@ class CampaignController {
     ResponseEntity<Void> archive(@PathVariable UUID id) {
         campaigns.archive(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/types")
+    @Operation(summary = "The names of every campaign type in use, in alphabetical order (S3-24).")
+    List<String> types() {
+        return campaigns.availableTypes();
     }
 
     @GetMapping("/regions")

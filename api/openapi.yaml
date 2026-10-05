@@ -69,6 +69,13 @@ paths:
         schema:
           type: boolean
           default: false
+      - in: query
+        name: type
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
       responses:
         "200":
           content:
@@ -77,7 +84,8 @@ paths:
                 $ref: "#/components/schemas/PageResponseCampaignView"
           description: OK
       summary: "Lists campaigns, newest last. Paged by page number, counted from 1;\
-        \ archived ones are hidden by default."
+        \ archived ones are hidden by default. With type (repeatable), only the campaigns\
+        \ that have every given type."
       tags:
       - campaign-controller
     post:
@@ -157,6 +165,21 @@ paths:
       summary: Suggests 5 to 10 categories from the local LLM.
       tags:
       - taxonomy-controller
+  /api/v1/campaigns/types:
+    get:
+      operationId: types
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+          description: OK
+      summary: "The names of every campaign type in use, in alphabetical order (S3-24)."
+      tags:
+      - campaign-controller
   /api/v1/campaigns/{campaignId}/imports:
     get:
       operationId: listImports
@@ -1422,6 +1445,10 @@ components:
           - ACTIVE
           - PAUSED
           - ARCHIVED
+        types:
+          type: array
+          items:
+            type: string
         updatedAt:
           type: string
           format: date-time
@@ -1473,6 +1500,10 @@ components:
             - PLACES
             - WIKIDATA
           minItems: 1
+        types:
+          type: array
+          items:
+            type: string
       required:
       - name
       - regionType
@@ -2114,6 +2145,10 @@ components:
           - ACTIVE
           - PAUSED
           - ARCHIVED
+        types:
+          type: array
+          items:
+            type: string
     PatchOrganization:
       type: object
       properties:

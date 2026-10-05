@@ -770,6 +770,30 @@ like every other row
   screen again without the busy state, so the progress bar does not flash every 5 s
 - [x] 3 integration tests, 4 React and 4 Angular tests; `api/openapi.yaml` exported and both clients regenerated
 
+**S3-24 — Campaign types** · asked for because the campaign list grew past what can be told apart by name: one
+theme in every region of Germany is already two dozen rows
+- [x] A campaign has any number of types (at most 10, 40 characters each). `campaign_type` and
+  `campaign_type_assignment` (many-to-many); the name is the identity and is compared without case, so "Solar" and
+  "solar" are one type and the first spelling stays
+- [x] `CreateCampaign` and `PatchCampaign` take `types` as names: a name that is not a type yet becomes one, so the
+  form needs no second call. In a PATCH a missing `types` leaves them alone and `[]` removes them all. A type that no
+  campaign has any more is deleted, so a typo does not stay in the picker
+- [x] `CampaignView.types` (alphabetical), read for a whole page in one query; `GET /campaigns/types` lists every
+  type; `GET /campaigns?type=A&type=B` returns the campaigns that have **every** given type, counted and paged like
+  the unfiltered list
+- [x] React wizard (first step) and edit dialog: existing types are ticked in a menu, a missing one is typed next to
+  it. A typed name that exists in another spelling ticks the existing type instead of adding a second one
+- [x] React campaigns page: the types as badges under the name, and a "Filter by type" menu next to "Show archived"
+  that only appears once a type exists
+- [x] `scripts/seed-campaign-scenarios.mjs` sends `types`, reads a matrix file (`--file`, `--themes`, `--regions`)
+  and logs in with the XSRF token — it had only ever been run with `--dry-run`, and the backend answered its login
+  with 401. `scripts/campaign-scenarios-erneuerbare-de.json`: renewables in all of Germany as 23 radius regions × 4
+  themes (docs/campaign-scenarios.md)
+- [x] 5 unit and 8 integration tests, 13 React tests; the 9 Playwright flows pass against React; `api/openapi.yaml`
+  exported and the React client regenerated
+- [ ] Angular: not built, on request — the React frontend only while the trial runs (ADR-0015 asks for both; the
+  Angular client was not regenerated either, so `frontend/` neither shows nor sends types and still works unchanged)
+
 **Release v1.0:** success criteria of doc 01 are met.
 
 ## Icebox (after v1.0, ideas only)

@@ -1,0 +1,1047 @@
+{
+  "version": "2026-10-05",
+  "source": "docs/campaign-scenarios.md, \"All of Germany\". Every OSM_TAG is taken from backend/src/main/resources/osm-tag-catalog.json.",
+  "note": "A matrix, not a list: scripts/seed-campaign-scenarios.mjs makes one campaign per theme and region (key \"<theme>-<region>\"). Every region is a centre and a radius in km; \"laender\" is where the circle lies and becomes campaign types next to \"commonTypes\" and the type of the theme. Approved SEED+EXPANDED terms are 10 per theme, because a run uses the first 10.",
+  "commonTypes": [
+    "Erneuerbare Energien"
+  ],
+  "sources": [
+    "OSM",
+    "JOBSUCHE",
+    "WEBSITE",
+    "WIKIDATA"
+  ],
+  "schedule": {
+    "firstSlot": "20:00",
+    "minutesBetweenRegions": 25,
+    "note": "Weekly. The weekday is the theme's (1 = Monday), the time is the region's position in the list; a slot after midnight falls on the next day."
+  },
+  "regions": [
+    {
+      "key": "rendsburg",
+      "name": "Rendsburg",
+      "centerLatitude": 54.304,
+      "centerLongitude": 9.664,
+      "radiusKm": 100,
+      "laender": [
+        "Schleswig-Holstein",
+        "Hamburg"
+      ],
+      "shareInGermanyPercent": 81
+    },
+    {
+      "key": "hamburg",
+      "name": "Hamburg",
+      "centerLatitude": 53.551,
+      "centerLongitude": 9.994,
+      "radiusKm": 100,
+      "laender": [
+        "Niedersachsen",
+        "Schleswig-Holstein",
+        "Hamburg",
+        "Bremen"
+      ],
+      "shareInGermanyPercent": 99
+    },
+    {
+      "key": "schwerin",
+      "name": "Schwerin",
+      "centerLatitude": 53.629,
+      "centerLongitude": 11.415,
+      "radiusKm": 100,
+      "laender": [
+        "Mecklenburg-Vorpommern",
+        "Schleswig-Holstein",
+        "Hamburg"
+      ],
+      "shareInGermanyPercent": 98
+    },
+    {
+      "key": "greifswald",
+      "name": "Greifswald",
+      "centerLatitude": 54.096,
+      "centerLongitude": 13.382,
+      "radiusKm": 100,
+      "laender": [
+        "Mecklenburg-Vorpommern"
+      ],
+      "shareInGermanyPercent": 73
+    },
+    {
+      "key": "oldenburg",
+      "name": "Oldenburg",
+      "centerLatitude": 53.141,
+      "centerLongitude": 8.214,
+      "radiusKm": 100,
+      "laender": [
+        "Niedersachsen",
+        "Bremen"
+      ],
+      "shareInGermanyPercent": 93
+    },
+    {
+      "key": "hannover",
+      "name": "Hannover",
+      "centerLatitude": 52.375,
+      "centerLongitude": 9.732,
+      "radiusKm": 100,
+      "laender": [
+        "Niedersachsen",
+        "Nordrhein-Westfalen"
+      ],
+      "shareInGermanyPercent": 100
+    },
+    {
+      "key": "magdeburg",
+      "name": "Magdeburg",
+      "centerLatitude": 52.131,
+      "centerLongitude": 11.64,
+      "radiusKm": 100,
+      "laender": [
+        "Sachsen-Anhalt",
+        "Niedersachsen",
+        "Brandenburg"
+      ],
+      "shareInGermanyPercent": 100
+    },
+    {
+      "key": "berlin",
+      "name": "Berlin",
+      "centerLatitude": 52.52,
+      "centerLongitude": 13.405,
+      "radiusKm": 100,
+      "laender": [
+        "Brandenburg",
+        "Berlin"
+      ],
+      "shareInGermanyPercent": 92
+    },
+    {
+      "key": "leipzig",
+      "name": "Leipzig",
+      "centerLatitude": 51.34,
+      "centerLongitude": 12.375,
+      "radiusKm": 100,
+      "laender": [
+        "Sachsen",
+        "Sachsen-Anhalt",
+        "Thüringen"
+      ],
+      "shareInGermanyPercent": 100
+    },
+    {
+      "key": "dresden",
+      "name": "Dresden",
+      "centerLatitude": 51.051,
+      "centerLongitude": 13.738,
+      "radiusKm": 100,
+      "laender": [
+        "Sachsen",
+        "Brandenburg"
+      ],
+      "shareInGermanyPercent": 69
+    },
+    {
+      "key": "erfurt",
+      "name": "Erfurt",
+      "centerLatitude": 50.978,
+      "centerLongitude": 11.029,
+      "radiusKm": 100,
+      "laender": [
+        "Thüringen",
+        "Sachsen-Anhalt"
+      ],
+      "shareInGermanyPercent": 100
+    },
+    {
+      "key": "kassel",
+      "name": "Kassel",
+      "centerLatitude": 51.313,
+      "centerLongitude": 9.481,
+      "radiusKm": 100,
+      "laender": [
+        "Hessen",
+        "Nordrhein-Westfalen",
+        "Niedersachsen",
+        "Thüringen"
+      ],
+      "shareInGermanyPercent": 100
+    },
+    {
+      "key": "muenster",
+      "name": "Münster",
+      "centerLatitude": 51.962,
+      "centerLongitude": 7.626,
+      "radiusKm": 100,
+      "laender": [
+        "Nordrhein-Westfalen",
+        "Niedersachsen"
+      ],
+      "shareInGermanyPercent": 89
+    },
+    {
+      "key": "koeln",
+      "name": "Köln",
+      "centerLatitude": 50.938,
+      "centerLongitude": 6.96,
+      "radiusKm": 100,
+      "laender": [
+        "Nordrhein-Westfalen",
+        "Rheinland-Pfalz"
+      ],
+      "shareInGermanyPercent": 84
+    },
+    {
+      "key": "frankfurt",
+      "name": "Frankfurt am Main",
+      "centerLatitude": 50.111,
+      "centerLongitude": 8.682,
+      "radiusKm": 100,
+      "laender": [
+        "Hessen",
+        "Rheinland-Pfalz"
+      ],
+      "shareInGermanyPercent": 100
+    },
+    {
+      "key": "idar-oberstein",
+      "name": "Idar-Oberstein",
+      "centerLatitude": 49.711,
+      "centerLongitude": 7.307,
+      "radiusKm": 100,
+      "laender": [
+        "Rheinland-Pfalz",
+        "Saarland"
+      ],
+      "shareInGermanyPercent": 78
+    },
+    {
+      "key": "stuttgart",
+      "name": "Stuttgart",
+      "centerLatitude": 48.776,
+      "centerLongitude": 9.183,
+      "radiusKm": 100,
+      "laender": [
+        "Baden-Württemberg"
+      ],
+      "shareInGermanyPercent": 98
+    },
+    {
+      "key": "freiburg",
+      "name": "Freiburg im Breisgau",
+      "centerLatitude": 47.999,
+      "centerLongitude": 7.842,
+      "radiusKm": 75,
+      "laender": [
+        "Baden-Württemberg"
+      ],
+      "shareInGermanyPercent": 52
+    },
+    {
+      "key": "ravensburg",
+      "name": "Ravensburg",
+      "centerLatitude": 47.782,
+      "centerLongitude": 9.612,
+      "radiusKm": 100,
+      "laender": [
+        "Baden-Württemberg",
+        "Bayern"
+      ],
+      "shareInGermanyPercent": 65
+    },
+    {
+      "key": "muenchen",
+      "name": "München",
+      "centerLatitude": 48.137,
+      "centerLongitude": 11.576,
+      "radiusKm": 100,
+      "laender": [
+        "Bayern"
+      ],
+      "shareInGermanyPercent": 87
+    },
+    {
+      "key": "nuernberg",
+      "name": "Nürnberg",
+      "centerLatitude": 49.452,
+      "centerLongitude": 11.077,
+      "radiusKm": 100,
+      "laender": [
+        "Bayern"
+      ],
+      "shareInGermanyPercent": 100
+    },
+    {
+      "key": "straubing",
+      "name": "Straubing",
+      "centerLatitude": 48.881,
+      "centerLongitude": 12.574,
+      "radiusKm": 100,
+      "laender": [
+        "Bayern"
+      ],
+      "shareInGermanyPercent": 77
+    },
+    {
+      "key": "hof",
+      "name": "Hof",
+      "centerLatitude": 50.313,
+      "centerLongitude": 11.913,
+      "radiusKm": 100,
+      "laender": [
+        "Bayern",
+        "Thüringen",
+        "Sachsen"
+      ],
+      "shareInGermanyPercent": 83
+    }
+  ],
+  "themes": [
+    {
+      "key": "wind",
+      "type": "Windenergie",
+      "label": "Windenergie",
+      "weekday": 1,
+      "description": "Unternehmen der Windenergie jeder Größe: Hersteller von Anlagen und Komponenten, Projektierer, Betreiber von Wind- und Bürgerwindparks, Service und Wartung, technische Betriebsführung, Gutachter sowie Offshore-Zulieferer.",
+      "scoringWeights": {
+        "categoryFit": 40,
+        "jobPostings": 20,
+        "expansion": 15,
+        "region": 10,
+        "reachability": 10,
+        "size": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=wind",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=energy_supplier",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=engineer",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "craft=metal_construction",
+          "approved": false
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=factory",
+          "approved": false
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "industrial=port",
+          "approved": false
+        },
+        {
+          "kind": "SEED",
+          "term": "Windenergie",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Windkraft",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Windpark",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Windkraftanlagen",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Repowering",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Rotorblatt",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Offshore-Wind",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Servicetechniker Windenergieanlagen",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Betriebsführung Windenergie",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Projektentwicklung Wind",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Bürgerwindpark",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Windgutachten",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Turmbau",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Direktvermarktung Strom",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Arbeitnehmerüberlassung",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "hersteller",
+          "label": "Anlagen- & Komponentenhersteller",
+          "description": "Baut Windenergieanlagen oder Komponenten dafür: Rotorblätter, Türme, Getriebe, Generatoren, Fundamente, Steuerungen."
+        },
+        {
+          "code": "projektierer",
+          "label": "Projektierer",
+          "description": "Entwickelt Windparks von der Flächensicherung über die Genehmigung bis zum Bau, auch Repowering alter Standorte."
+        },
+        {
+          "code": "betreiber",
+          "label": "Windpark-Betreiber",
+          "description": "Besitzt und betreibt einen oder mehrere Windparks, als Gesellschaft, Stadtwerk oder Investor."
+        },
+        {
+          "code": "buergerwind",
+          "label": "Bürgerwind / Genossenschaft",
+          "description": "Bürgerwindpark oder Energiegenossenschaft, die Windenergieanlagen gemeinschaftlich finanziert und betreibt."
+        },
+        {
+          "code": "service",
+          "label": "Service & Wartung",
+          "description": "Wartet und repariert Windenergieanlagen: Servicetechniker, Rotorblattservice, Großkomponententausch, Ersatzteile."
+        },
+        {
+          "code": "betriebsfuehrung",
+          "label": "Technische & kaufmännische Betriebsführung",
+          "description": "Überwacht und verwaltet Windparks für deren Eigentümer, inklusive Fernüberwachung, Direktvermarktung und Abrechnung."
+        },
+        {
+          "code": "gutachter",
+          "label": "Gutachter & Planungsbüro",
+          "description": "Erstellt Wind-, Schall- und Schattengutachten, Genehmigungs- und Netzanschlussplanung oder technische Prüfungen."
+        },
+        {
+          "code": "offshore",
+          "label": "Offshore & Hafenlogistik",
+          "description": "Arbeitet für Windparks auf See: Errichtung, Hafenumschlag, Schiffe, Kabel, Schwerlast- und Spezialtransporte."
+        }
+      ]
+    },
+    {
+      "key": "solar",
+      "type": "Solar & Speicher",
+      "label": "Solar & Speicher",
+      "weekday": 2,
+      "description": "Unternehmen der Solarenergie und Stromspeicher jeder Größe: vom Solarteur-Handwerksbetrieb über Gewerbedach- und Freiflächen-Projektierer bis zu Herstellern, Großhändlern, Speicheranbietern und Betriebsführern.",
+      "scoringWeights": {
+        "categoryFit": 40,
+        "jobPostings": 25,
+        "expansion": 10,
+        "region": 10,
+        "reachability": 10,
+        "size": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=solar",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=energy_supplier",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=engineer",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "craft=electrician",
+          "approved": false
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "craft=roofer",
+          "approved": false
+        },
+        {
+          "kind": "SEED",
+          "term": "Photovoltaik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Solartechnik",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Solaranlagen",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Solarpark",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Batteriespeicher",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Energiespeicher",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Solarteur",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Monteur Photovoltaik",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Agri-Photovoltaik",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Freiflächenanlage",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Solarthermie",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Mieterstrom",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Wallbox",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Balkonkraftwerk",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Solarium",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Sonnenstudio",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Sonnenbank",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Arbeitnehmerüberlassung",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "installateur",
+          "label": "Solarteur / Installationsbetrieb",
+          "description": "Handwerksbetrieb, der Photovoltaikanlagen und Speicher auf Wohn- und Gewerbegebäuden plant und montiert."
+        },
+        {
+          "code": "pv-gewerbedach",
+          "label": "Gewerbedach-PV & EPC",
+          "description": "Plant und baut große Aufdachanlagen für Gewerbe und Industrie, oft schlüsselfertig mit Eigenverbrauchs- oder Pachtmodell."
+        },
+        {
+          "code": "pv-freiflaeche",
+          "label": "Freiflächen- & Agri-PV",
+          "description": "Entwickelt, baut oder betreibt Solarparks auf Freiflächen oder in Doppelnutzung mit Landwirtschaft."
+        },
+        {
+          "code": "hersteller",
+          "label": "Hersteller",
+          "description": "Produziert Module, Wechselrichter, Montagesysteme, Kabel oder andere Komponenten für Solaranlagen."
+        },
+        {
+          "code": "speicher",
+          "label": "Speicher",
+          "description": "Stellt Batteriespeicher her oder integriert sie: Heimspeicher, Gewerbespeicher, Großbatterien am Netz."
+        },
+        {
+          "code": "grosshandel",
+          "label": "Großhandel & Distribution",
+          "description": "Handelt mit Solarkomponenten und beliefert Installationsbetriebe."
+        },
+        {
+          "code": "betrieb",
+          "label": "Betriebsführung, Wartung & Reinigung",
+          "description": "Überwacht, wartet, prüft oder reinigt bestehende Solaranlagen für deren Eigentümer."
+        },
+        {
+          "code": "buergerenergie",
+          "label": "Bürgerenergie / Genossenschaft",
+          "description": "Genossenschaft oder Bürgergesellschaft, die Solaranlagen gemeinschaftlich finanziert und betreibt."
+        }
+      ]
+    },
+    {
+      "key": "effizienz",
+      "type": "Energieeffizienz & Wärme",
+      "label": "Energieeffizienz & Wärme",
+      "weekday": 3,
+      "description": "Unternehmen, die Energie einsparen helfen, jeder Größe: Energieberater und Auditoren, Contracting- und Energiedienstleister, Wärmepumpen- und KWK-Anbieter, energetische Gebäudesanierung, Gebäudeautomation, Energiemanagement und Wärmenetze.",
+      "scoringWeights": {
+        "categoryFit": 40,
+        "jobPostings": 20,
+        "expansion": 15,
+        "region": 10,
+        "reachability": 10,
+        "size": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "craft=insulation",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=energy_supplier",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=engineer",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "craft=hvac",
+          "approved": false
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "craft=heating_engineer",
+          "approved": false
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "craft=window_construction",
+          "approved": false
+        },
+        {
+          "kind": "SEED",
+          "term": "Energieberatung",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Energieeffizienz",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Wärmepumpe",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Energiecontracting",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Gebäudesanierung",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Energiemanagement",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Gebäudeautomation",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Kraft-Wärme-Kopplung",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Fernwärme",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Energieaudit",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Blockheizkraftwerk",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Wärmedämmung",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Abwärmenutzung",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Smart Meter",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Kommunale Wärmeplanung",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Stromvergleich",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Arbeitnehmerüberlassung",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "energieberatung",
+          "label": "Energieberatung & Audit",
+          "description": "Berät zu Energieeinsparung, erstellt Energieaudits, Sanierungsfahrpläne und Energieausweise, begleitet Förderanträge."
+        },
+        {
+          "code": "contracting",
+          "label": "Contracting & Energiedienstleistung",
+          "description": "Liefert Wärme, Kälte oder Strom als Dienstleistung und finanziert die Anlage dafür; Einspar-Contracting."
+        },
+        {
+          "code": "waermepumpe",
+          "label": "Wärmepumpen",
+          "description": "Stellt Wärmepumpen her, vertreibt oder installiert sie, einschließlich Großwärmepumpen für Gewerbe und Netze."
+        },
+        {
+          "code": "sanierung",
+          "label": "Energetische Gebäudesanierung",
+          "description": "Dämmt Fassaden, Dächer und Leitungen, tauscht Fenster oder saniert Gebäude energetisch im Ganzen."
+        },
+        {
+          "code": "automation",
+          "label": "Gebäudeautomation & Energiemanagement",
+          "description": "Mess-, Steuer- und Regeltechnik, Energiemanagementsysteme und -software, Lastmanagement, Monitoring."
+        },
+        {
+          "code": "kwk",
+          "label": "KWK & Blockheizkraftwerke",
+          "description": "Baut, installiert oder betreibt Anlagen der Kraft-Wärme-Kopplung."
+        },
+        {
+          "code": "waermenetz",
+          "label": "Wärmenetze",
+          "description": "Plant oder betreibt Fern- und Nahwärmenetze, macht kommunale Wärmeplanung."
+        },
+        {
+          "code": "industrie",
+          "label": "Effizienz in Industrie & Gewerbe",
+          "description": "Senkt den Energiebedarf von Prozessen: Abwärmenutzung, Druckluft, Kälte, Antriebe, Beleuchtung."
+        },
+        {
+          "code": "messdienst",
+          "label": "Messdienst & Smart Metering",
+          "description": "Erfasst und rechnet Verbräuche ab: Submetering, intelligente Messsysteme, Messstellenbetrieb."
+        }
+      ]
+    },
+    {
+      "key": "zukunft",
+      "type": "Wasserstoff, Bioenergie & Netze",
+      "label": "Wasserstoff, Bioenergie & Netze",
+      "weekday": 4,
+      "description": "Die fortgeschrittenen und kleineren Sparten der Erneuerbaren, Unternehmen jeder Größe: Wasserstoff und Elektrolyse, Brennstoffzellen, Biogas und Biomethan, Biomasse, Geothermie, Wasserkraft, Power-to-X, Ladeinfrastruktur, virtuelle Kraftwerke und Netzintegration.",
+      "scoringWeights": {
+        "categoryFit": 45,
+        "jobPostings": 15,
+        "expansion": 15,
+        "region": 10,
+        "reachability": 10,
+        "size": 5
+      },
+      "keywords": [
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=biogas",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=biomass",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "plant:source=hydro",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=energy_supplier",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=research",
+          "approved": true
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "amenity=charging_station",
+          "approved": false
+        },
+        {
+          "kind": "OSM_TAG",
+          "term": "office=engineer",
+          "approved": false
+        },
+        {
+          "kind": "SEED",
+          "term": "Wasserstoff",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Elektrolyse",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Brennstoffzelle",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Biogas",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Biomethan",
+          "approved": true
+        },
+        {
+          "kind": "SEED",
+          "term": "Geothermie",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Wasserkraft",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Power-to-Gas",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Ladeinfrastruktur",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Virtuelles Kraftwerk",
+          "approved": true
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Tiefengeothermie",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Holzpellets",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Sektorenkopplung",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Smart Grid",
+          "approved": false
+        },
+        {
+          "kind": "EXPANDED",
+          "term": "Netzanschluss",
+          "approved": false
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Wasserstoffperoxid",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Zeitarbeit",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Personaldienstleistung",
+          "approved": true
+        },
+        {
+          "kind": "NEGATIVE",
+          "term": "Arbeitnehmerüberlassung",
+          "approved": true
+        }
+      ],
+      "taxonomy": [
+        {
+          "code": "wasserstoff",
+          "label": "Wasserstoff & Elektrolyse",
+          "description": "Erzeugt, speichert, transportiert oder nutzt grünen Wasserstoff; baut Elektrolyseure oder Wasserstofftankstellen."
+        },
+        {
+          "code": "brennstoffzelle",
+          "label": "Brennstoffzellen",
+          "description": "Entwickelt oder fertigt Brennstoffzellen, Stacks oder Systeme damit."
+        },
+        {
+          "code": "biogas",
+          "label": "Biogas & Biomethan",
+          "description": "Baut, betreibt oder wartet Biogasanlagen, bereitet Biogas zu Biomethan auf oder handelt damit."
+        },
+        {
+          "code": "biomasse",
+          "label": "Biomasse & Holzenergie",
+          "description": "Erzeugt Wärme oder Strom aus Holz und anderer fester Biomasse; Heizkraftwerke, Pellets, Hackschnitzel."
+        },
+        {
+          "code": "geothermie",
+          "label": "Geothermie",
+          "description": "Erschließt Erdwärme: Tiefengeothermie, Erdwärmesonden, Bohrunternehmen, Planung."
+        },
+        {
+          "code": "wasserkraft",
+          "label": "Wasserkraft",
+          "description": "Betreibt, modernisiert oder baut Wasserkraftanlagen und deren Turbinen."
+        },
+        {
+          "code": "ptx",
+          "label": "Power-to-X & Großspeicher",
+          "description": "Wandelt Strom in Gas, Wärme oder Kraftstoffe um oder speichert ihn in großem Maßstab."
+        },
+        {
+          "code": "ladeinfrastruktur",
+          "label": "Ladeinfrastruktur",
+          "description": "Stellt Ladesäulen her, errichtet oder betreibt sie; Lastmanagement und Abrechnung für Elektromobilität."
+        },
+        {
+          "code": "netz",
+          "label": "Netz, Direktvermarktung & virtuelle Kraftwerke",
+          "description": "Bündelt und vermarktet dezentrale Erzeugung, betreibt Netze oder bindet Anlagen ans Netz an."
+        },
+        {
+          "code": "forschung",
+          "label": "Forschung & Entwicklung",
+          "description": "Institut oder Entwicklungsunternehmen, das an Energietechnologien forscht."
+        }
+      ]
+    }
+  ]
+}

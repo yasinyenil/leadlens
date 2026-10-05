@@ -1,9 +1,11 @@
-# Campaign scenarios — renewable energy and warehousing in NRW, Hessen and Baden-Württemberg
+# Campaign scenarios — renewable energy and warehousing in NRW, Hessen and Baden-Württemberg, and renewables in all of Germany
 
 Seven ready-to-run campaign definitions: one renewables and one warehousing/logistics campaign per Bundesland,
 plus a cross-theme one. They are data, not code — nothing here changes the application. The machine-readable
 version is [`scripts/campaign-scenarios.json`](../scripts/campaign-scenarios.json), the loader is
-[`scripts/seed-campaign-scenarios.mjs`](../scripts/seed-campaign-scenarios.mjs).
+[`scripts/seed-campaign-scenarios.mjs`](../scripts/seed-campaign-scenarios.mjs). A second file covers
+[all of Germany for renewables](#all-of-germany-renewables-as-23-radius-regions--4-themes), 92 campaigns by centre
+and radius.
 
 ```bash
 node scripts/seed-campaign-scenarios.mjs --dry-run
@@ -17,7 +19,8 @@ The loader goes through the REST API (`POST /api/v1/campaigns`, then `PUT …/ke
 through SQL, because the app resolves `campaign.region_polygon` from `regions-de.geojson` on create — a raw INSERT
 would leave it null and the region component of every score would be 0. Campaigns are created **PAUSED** unless you
 pass `--activate`, so no cron fires before you have looked at the keyword list. Scoring weights are not in the API
-yet; the loader prints the `update campaign set scoring_weights = …` statements at the end.
+yet; the loader prints the `update campaign set scoring_weights = …` statements at the end. Every campaign is
+created with its types (S3-24), e.g. `Logistik` + `Hessen`, so the campaigns page can be filtered by them.
 
 ## Four mechanics that shaped these scenarios
 
@@ -157,6 +160,125 @@ says little about a roof.
 - Categories: `eigentuemer-nutzer`, `mieter`, `bestandshalter`, `pv-vorhanden`, `flotte-laden`.
 - `amenity=charging_station` is included unapproved: approve it if you want existing charging sites as a separate
   entry point.
+
+## All of Germany: renewables as 23 radius regions × 4 themes
+
+[`scripts/campaign-scenarios-erneuerbare-de.json`](../scripts/campaign-scenarios-erneuerbare-de.json) is a matrix, not
+a list: the loader makes one campaign per theme and region, **92 campaigns**
+named like "Windenergie · Raum Kassel". Every region is a **centre and a radius in km** (`RADIUS`), never a
+Bundesland code.
+
+```bash
+node scripts/seed-campaign-scenarios.mjs --file campaign-scenarios-erneuerbare-de.json --dry-run
+```
+
+```bash
+node scripts/seed-campaign-scenarios.mjs --file campaign-scenarios-erneuerbare-de.json --themes wind --regions kassel,hof --password 'your-admin-password'
+```
+
+`--themes` and `--regions` take keys from the tables below; without them everything is created. Start with one theme
+or a few regions: 92 campaigns are 92 keyword lists to look at.
+
+**Why a matrix.** A run uses the first 10 approved terms (mechanic 2), and "every kind of renewables company" does
+not fit into 10 terms. So the subject is split into four themes with 10 terms each, and each theme runs in every
+region. The size of a company is not a filter anywhere: the `size` weight is 5 in all four profiles, so a
+three-person Solarteur is not scored down against a utility.
+
+**Types (S3-24).** Every campaign gets `Erneuerbare Energien`, its theme, and the Bundesländer its circle lies in. The
+campaigns page then narrows 92 rows to the 5 that are `Windenergie` + `Bayern`. A Land is listed for a circle when it
+is the centre's own, makes up at least 15 % of the circle's German area, or lies in it by more than half (which is
+how Bremen, Hamburg, Berlin and the Saarland get a campaign without a circle of their own).
+
+### The regions
+
+23 circles cover 98.2 % of Germany's area, measured on a 5 km grid against `regions-de.geojson`. What is left
+out are edges: Sylt and Fehmarn, the Wadden Sea part of the coastal Länder, Berchtesgaden, the Prignitz corner and
+the area east of Guben. Neighbouring circles overlap, so a company near a border becomes a lead of two campaigns;
+the organization itself is stored once.
+
+| Key | Centre | Latitude, longitude | km | Länder (types) | In Germany |
+|---|---|---|---|---|---|
+| `rendsburg` | Rendsburg | 54.304, 9.664 | 100 | Schleswig-Holstein, Hamburg | 81 % |
+| `hamburg` | Hamburg | 53.551, 9.994 | 100 | Niedersachsen, Schleswig-Holstein, Hamburg, Bremen | 99 % |
+| `schwerin` | Schwerin | 53.629, 11.415 | 100 | Mecklenburg-Vorpommern, Schleswig-Holstein, Hamburg | 98 % |
+| `greifswald` | Greifswald | 54.096, 13.382 | 100 | Mecklenburg-Vorpommern | 73 % |
+| `oldenburg` | Oldenburg | 53.141, 8.214 | 100 | Niedersachsen, Bremen | 93 % |
+| `hannover` | Hannover | 52.375, 9.732 | 100 | Niedersachsen, Nordrhein-Westfalen | 100 % |
+| `magdeburg` | Magdeburg | 52.131, 11.64 | 100 | Sachsen-Anhalt, Niedersachsen, Brandenburg | 100 % |
+| `berlin` | Berlin | 52.52, 13.405 | 100 | Brandenburg, Berlin | 92 % |
+| `leipzig` | Leipzig | 51.34, 12.375 | 100 | Sachsen, Sachsen-Anhalt, Thüringen | 100 % |
+| `dresden` | Dresden | 51.051, 13.738 | 100 | Sachsen, Brandenburg | 69 % |
+| `erfurt` | Erfurt | 50.978, 11.029 | 100 | Thüringen, Sachsen-Anhalt | 100 % |
+| `kassel` | Kassel | 51.313, 9.481 | 100 | Hessen, Nordrhein-Westfalen, Niedersachsen, Thüringen | 100 % |
+| `muenster` | Münster | 51.962, 7.626 | 100 | Nordrhein-Westfalen, Niedersachsen | 89 % |
+| `koeln` | Köln | 50.938, 6.96 | 100 | Nordrhein-Westfalen, Rheinland-Pfalz | 84 % |
+| `frankfurt` | Frankfurt am Main | 50.111, 8.682 | 100 | Hessen, Rheinland-Pfalz | 100 % |
+| `idar-oberstein` | Idar-Oberstein | 49.711, 7.307 | 100 | Rheinland-Pfalz, Saarland | 78 % |
+| `stuttgart` | Stuttgart | 48.776, 9.183 | 100 | Baden-Württemberg | 98 % |
+| `freiburg` | Freiburg im Breisgau | 47.999, 7.842 | 75 | Baden-Württemberg | 52 % |
+| `ravensburg` | Ravensburg | 47.782, 9.612 | 100 | Baden-Württemberg, Bayern | 65 % |
+| `muenchen` | München | 48.137, 11.576 | 100 | Bayern | 87 % |
+| `nuernberg` | Nürnberg | 49.452, 11.077 | 100 | Bayern | 100 % |
+| `straubing` | Straubing | 48.881, 12.574 | 100 | Bayern | 77 % |
+| `hof` | Hof | 50.313, 11.913 | 100 | Bayern, Thüringen, Sachsen | 83 % |
+
+"In Germany" is the share of the circle that is German territory. The rest is sea or a neighbouring country, and
+OpenStreetMap and Wikidata answer for it too: expect Dutch, French, Swiss, Austrian, Czech and Polish companies in
+the border circles. Jobsuche does not, it only knows German postings.
+
+**Why 100 km.** Smaller circles would be better for the name search (below) but 75 km needs 39 circles for the same
+coverage, 156 campaigns. 100 km is also the largest size at which a circle still reads as one region.
+
+### Mechanic 5: the name search is not dependable at this size
+
+In a `RADIUS` campaign Overpass is also asked for each primary key with a name filter built from the search terms
+(mechanic 1). That statement was measured against overpass-api.de on 2026-10-05, in the evening, with all four slots
+free: 10 km answered in 3 s, 30 km in 15 s, 50 km was refused, and at 75 km one attempt of six answered (15 s) while
+five were refused within 10 s with "the server is probably too busy" — the answer S3-19 saw for whole Bundesländer.
+At 100 km, count on the tag statements (they are specific and answer at Bundesland size) and on Jobsuche, Wikidata
+and the crawl for the terms; treat a name hit from OSM as a bonus, and a run that ends PARTIAL because of the name
+statements as normal. Two ways to get the name search back where it matters: clone a campaign with a 25–30 km radius
+around a cluster (Husum, Bremerhaven, Prenzlau, Freiburg …), or approve the held-back craft tags below in that clone.
+
+### The themes
+
+**`wind` — Windenergie** (Monday night)
+- Tags: `plant:source=wind`, `office=energy_supplier`, `office=engineer`; held back, not approved: `craft=metal_construction`, `industrial=factory`, `industrial=port`
+- Terms: Windenergie, Windkraft, Windpark, Windkraftanlagen, Repowering, Rotorblatt, Offshore-Wind, Servicetechniker Windenergieanlagen, Betriebsführung Windenergie, Projektentwicklung Wind. Backlog: Bürgerwindpark, Windgutachten, Turmbau, Direktvermarktung Strom
+- Excluded: Zeitarbeit, Personaldienstleistung, Arbeitnehmerüberlassung
+- Categories: `hersteller`, `projektierer`, `betreiber`, `buergerwind`, `service`, `betriebsfuehrung`, `gutachter`, `offshore`
+- Weights: categoryFit 40, jobPostings 20, expansion 15, region 10, reachability 10, size 5
+
+**`solar` — Solar & Speicher** (Tuesday night)
+- Tags: `plant:source=solar`, `office=energy_supplier`, `office=engineer`; held back, not approved: `craft=electrician`, `craft=roofer`
+- Terms: Photovoltaik, Solartechnik, Solaranlagen, Solarpark, Batteriespeicher, Energiespeicher, Solarteur, Monteur Photovoltaik, Agri-Photovoltaik, Freiflächenanlage. Backlog: Solarthermie, Mieterstrom, Wallbox, Balkonkraftwerk
+- Excluded: Solarium, Sonnenstudio, Sonnenbank, Zeitarbeit, Personaldienstleistung, Arbeitnehmerüberlassung
+- Categories: `installateur`, `pv-gewerbedach`, `pv-freiflaeche`, `hersteller`, `speicher`, `grosshandel`, `betrieb`, `buergerenergie`
+- Weights: categoryFit 40, jobPostings 25, expansion 10, region 10, reachability 10, size 5
+
+**`effizienz` — Energieeffizienz & Wärme** (Wednesday night)
+- Tags: `craft=insulation`, `office=energy_supplier`, `office=engineer`; held back, not approved: `craft=hvac`, `craft=heating_engineer`, `craft=window_construction`
+- Terms: Energieberatung, Energieeffizienz, Wärmepumpe, Energiecontracting, Gebäudesanierung, Energiemanagement, Gebäudeautomation, Kraft-Wärme-Kopplung, Fernwärme, Energieaudit. Backlog: Blockheizkraftwerk, Wärmedämmung, Abwärmenutzung, Smart Meter, Kommunale Wärmeplanung
+- Excluded: Stromvergleich, Zeitarbeit, Personaldienstleistung, Arbeitnehmerüberlassung
+- Categories: `energieberatung`, `contracting`, `waermepumpe`, `sanierung`, `automation`, `kwk`, `waermenetz`, `industrie`, `messdienst`
+- Weights: categoryFit 40, jobPostings 20, expansion 15, region 10, reachability 10, size 5
+
+**`zukunft` — Wasserstoff, Bioenergie & Netze** (Thursday night)
+- Tags: `plant:source=biogas`, `plant:source=biomass`, `plant:source=hydro`, `office=energy_supplier`, `office=research`; held back, not approved: `amenity=charging_station`, `office=engineer`
+- Terms: Wasserstoff, Elektrolyse, Brennstoffzelle, Biogas, Biomethan, Geothermie, Wasserkraft, Power-to-Gas, Ladeinfrastruktur, Virtuelles Kraftwerk. Backlog: Tiefengeothermie, Holzpellets, Sektorenkopplung, Smart Grid, Netzanschluss
+- Excluded: Wasserstoffperoxid, Zeitarbeit, Personaldienstleistung, Arbeitnehmerüberlassung
+- Categories: `wasserstoff`, `brennstoffzelle`, `biogas`, `biomasse`, `geothermie`, `wasserkraft`, `ptx`, `ladeinfrastruktur`, `netz`, `forschung`
+- Weights: categoryFit 45, jobPostings 15, expansion 15, region 10, reachability 10, size 5
+
+The held-back tags are the broad ones — every electrician, every heating installer, every factory in a 100 km
+circle. Approve them in a small-radius clone, not here.
+
+### Schedule
+
+Weekly, PAUSED until you activate them. The weekday is the theme's, the time is the region's position in the table:
+the first region at 20:00, the next every 25 minutes, the last at 05:10 the following morning. So at most one of
+these campaigns starts at a time. They do run through the night, Monday evening to Friday morning, which is also
+when the seven scenarios above have their slots (01:00–03:30): if you activate both sets, move one of them.
 
 ## After loading
 

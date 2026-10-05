@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Schemas } from '@/api/client';
-import { renderApp, stubApi } from '@/test-support';
+import { renderApp, stubApi as stubCalls } from '@/test-support';
 import Campaigns from './campaigns';
 
 type CampaignView = Schemas['CampaignView'];
@@ -23,6 +23,10 @@ const page = (...items: CampaignView[]) => ({
 });
 
 const rowOf = async (name: string) => (await screen.findByText(name)).closest('tr')!;
+
+/** The page also asks which types exist; a test that is not about them has none. */
+const stubApi = (replies: Parameters<typeof stubCalls>[0]) =>
+  stubCalls({ 'GET /api/v1/campaigns/types': { body: [] }, ...replies });
 
 describe('Campaigns: last run (S3-23)', () => {
   it('shows when a campaign last ran and how that ended', async () => {
@@ -98,5 +102,56 @@ describe('Campaigns: last run (S3-23)', () => {
 
     expect(await screen.findByText(/Running since/)).toBeInTheDocument();
     expect(await screen.findByRole('status')).toHaveTextContent('Warehouses NRW is running.');
+  });
+});
+
+describe('Campaigns: types (S3-24)', () => {
+  it('shows the types of a campaign under its name', async () => {
+    stubApi({
+      'GET /api/v1/campaigns': page(campaign({ types: ['Bayern', 'Windenergie'] })),
+    });
+    renderApp(<Campaigns />);
+
+    const types = within(await rowOf('Warehouses NRW')).getByRole('list', {
+      name: 'Types of Warehouses NRW',
+    });
+
+    expect(
+      within(types)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Bayern', 'Windenergie']);
+  });
+
+  it('asks only for the campaigns that have the ticked types', async () => {
+    const calls = stubApi({
+      'GET /api/v1/campaigns/types': { body: ['Bayern', 'Windenergie'] },
+      'GET /api/v1/campaigns': (request) =>
+        new URL(request.url).searchParams.getAll('type').length > 0
+          ? page(campaign({ id: '2', name: 'Wind Bayern', types: ['Bayern', 'Windenergie'] }))
+          : page(campaign({}), campaign({ id: '2', name: 'Wind Bayern' })),
+    });
+    renderApp(<Campaigns />);
+    await rowOf('Warehouses NRW');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Filter by type' }));
+    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Windenergie' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Bayern' }));
+
+    await waitFor(() => expect(screen.queryByText('Warehouses NRW')).not.toBeInTheDocument());
+    expect(screen.getByText('Wind Bayern')).toBeInTheDocument();
+    const asked = calls.mock.calls
+      .map(([request]) => new URL(request.url))
+      .filter((url) => url.pathname === '/api/v1/campaigns')
+      .at(-1)!;
+    expect(asked.searchParams.getAll('type')).toEqual(['Windenergie', 'Bayern']);
+  });
+
+  it('has no type filter while no campaign has a type', async () => {
+    stubApi({ 'GET /api/v1/campaigns': page(campaign({})) });
+    renderApp(<Campaigns />);
+    await rowOf('Warehouses NRW');
+
+    expect(screen.queryByRole('button', { name: 'Filter by type' })).not.toBeInTheDocument();
   });
 });

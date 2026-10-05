@@ -33,6 +33,7 @@ class CampaignService {
     private final CampaignRepository campaigns;
     private final CampaignGeometryRepository geometry;
     private final CampaignRunRepository runs;
+    private final CampaignTypeRepository types;
     private final RegionCatalog regions;
     private final ApplicationEventPublisher events;
 
@@ -40,11 +41,13 @@ class CampaignService {
             CampaignRepository campaigns,
             CampaignGeometryRepository geometry,
             CampaignRunRepository runs,
+            CampaignTypeRepository types,
             RegionCatalog regions,
             ApplicationEventPublisher events) {
         this.campaigns = campaigns;
         this.geometry = geometry;
         this.runs = runs;
+        this.types = types;
         this.regions = regions;
         this.events = events;
     }
@@ -57,6 +60,7 @@ class CampaignService {
                 request.centerLongitude(),
                 request.radiusKm());
         validateCron(request.scheduleCron());
+        List<String> typeNames = CampaignTypeNames.normalise(request.types() == null ? List.of() : request.types());
 
         CampaignEntity entity = new CampaignEntity(Uuids.v7(), request.name().trim(), CampaignStatus.ACTIVE);
         entity.setDescription(request.description());
@@ -73,27 +77,43 @@ class CampaignService {
                 request.centerLatitude(),
                 request.centerLongitude(),
                 request.radiusKm());
+        types.replaceAll(entity.getId(), typeNames);
         scheduleChanged(entity);
         return toView(entity);
     }
 
+    /** @param withTypes when not empty, only the campaigns that have every one of these types (S3-24) */
     @Transactional(readOnly = true)
-    PageResponse<CampaignView> list(@Nullable Integer page, @Nullable Integer limit, boolean includeArchived) {
+    PageResponse<CampaignView> list(
+            @Nullable Integer page, @Nullable Integer limit, boolean includeArchived, List<String> withTypes) {
         int pageSize = PageResponse.sanitiseLimit(limit);
         int pageNumber = PageResponse.sanitisePage(page);
         PageRequest request = PageRequest.of(pageNumber - 1, pageSize, Sort.by(Sort.Direction.ASC, "id"));
 
-        Page<CampaignEntity> found = includeArchived
-                ? campaigns.findAll(request)
-                : campaigns.findByStatusNot(CampaignStatus.ARCHIVED, request);
+        List<String> typeFilter = CampaignTypeNames.normalise(withTypes);
+        Page<CampaignEntity> found;
+        if (typeFilter.isEmpty()) {
+            found = includeArchived
+                    ? campaigns.findAll(request)
+                    : campaigns.findByStatusNot(CampaignStatus.ARCHIVED, request);
+        } else {
+            List<UUID> matching = types.findCampaignsWithAll(typeFilter);
+            found = matching.isEmpty()
+                    ? Page.empty(request)
+                    : includeArchived
+                            ? campaigns.findByIdIn(matching, request)
+                            : campaigns.findByIdInAndStatusNot(matching, CampaignStatus.ARCHIVED, request);
+        }
 
-        // one query for the newest run of every campaign on the page, not one per row
-        Map<UUID, CampaignRunRepository.RunRow> lastRuns = runs.findLatest(
-                found.getContent().stream().map(CampaignEntity::getId).toList());
+        // one query each for the newest run and the types of every campaign on the page, not one per row
+        List<UUID> ids = found.getContent().stream().map(CampaignEntity::getId).toList();
+        Map<UUID, CampaignRunRepository.RunRow> lastRuns = runs.findLatest(ids);
+        Map<UUID, List<String>> typesOf = types.findByCampaigns(ids);
 
         return new PageResponse<>(
                 found.getContent().stream()
-                        .map(entity -> toView(entity, lastRuns.get(entity.getId())))
+                        .map(entity -> toView(
+                                entity, lastRuns.get(entity.getId()), typesOf.getOrDefault(entity.getId(), List.of())))
                         .toList(),
                 pageNumber,
                 pageSize,
@@ -130,6 +150,9 @@ class CampaignService {
         if (request.status() != null) {
             entity.setStatus(request.status());
         }
+        if (request.types() != null) {
+            types.replaceAll(entity.getId(), CampaignTypeNames.normalise(request.types()));
+        }
         if (request.regionType() != null) {
             validateRegion(
                     request.regionType(),
@@ -165,6 +188,11 @@ class CampaignService {
     private void scheduleChanged(CampaignEntity entity) {
         events.publishEvent(
                 new CampaignScheduler.ScheduleChanged(entity.getId(), entity.getScheduleCron(), entity.getStatus()));
+    }
+
+    @Transactional(readOnly = true)
+    List<String> availableTypes() {
+        return types.findAll();
     }
 
     @Transactional(readOnly = true)
@@ -236,10 +264,15 @@ class CampaignService {
     }
 
     private CampaignView toView(CampaignEntity entity) {
-        return toView(entity, runs.findLatest(List.of(entity.getId())).get(entity.getId()));
+        List<UUID> id = List.of(entity.getId());
+        return toView(
+                entity,
+                runs.findLatest(id).get(entity.getId()),
+                types.findByCampaigns(id).getOrDefault(entity.getId(), List.of()));
     }
 
-    private CampaignView toView(CampaignEntity entity, CampaignRunRepository.@Nullable RunRow lastRun) {
+    private CampaignView toView(
+            CampaignEntity entity, CampaignRunRepository.@Nullable RunRow lastRun, List<String> typeNames) {
         Optional<CampaignGeometryRepository.Centre> centre =
                 entity.getRegionType() == RegionType.RADIUS ? geometry.findCentre(entity.getId()) : Optional.empty();
         String regionName = entity.getRegionCode() == null
@@ -266,6 +299,7 @@ class CampaignService {
                 lastRun == null ? null : lastRun.startedAt(),
                 lastRun == null ? null : lastRun.finishedAt(),
                 lastRun == null ? null : lastRun.status(),
+                typeNames,
                 entity.getStatus(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt());

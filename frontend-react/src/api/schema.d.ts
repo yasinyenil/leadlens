@@ -62,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists campaigns, newest last. Paged by page number, counted from 1; archived ones are hidden by default. */
+        /** Lists campaigns, newest last. Paged by page number, counted from 1; archived ones are hidden by default. With type (repeatable), only the campaigns that have every given type. */
         get: operations["list"];
         put?: never;
         /** Creates a campaign and resolves its region polygon. */
@@ -121,6 +121,23 @@ export interface paths {
         put?: never;
         /** Suggests 5 to 10 categories from the local LLM. */
         post: operations["proposeTaxonomy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The names of every campaign type in use, in alphabetical order (S3-24). */
+        get: operations["types"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -820,6 +837,7 @@ export interface components {
             sources?: ("OSM" | "JOBSUCHE" | "WEBSITE" | "CSV" | "PLACES" | "WIKIDATA")[];
             /** @enum {string} */
             status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            types?: string[];
             /** Format: date-time */
             updatedAt?: string;
         };
@@ -837,6 +855,7 @@ export interface components {
             regionType: "ADMIN_AREA" | "RADIUS" | "POLYGON";
             scheduleCron?: string;
             sources: ("OSM" | "JOBSUCHE" | "WEBSITE" | "CSV" | "PLACES" | "WIKIDATA")[];
+            types?: string[];
         };
         CsvImport: {
             /** Format: uuid */
@@ -1144,6 +1163,7 @@ export interface components {
             sources?: ("OSM" | "JOBSUCHE" | "WEBSITE" | "CSV" | "PLACES" | "WIKIDATA")[];
             /** @enum {string} */
             status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            types?: string[];
         };
         PatchOrganization: {
             description?: string;
@@ -1342,6 +1362,7 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 includeArchived?: boolean;
+                type?: string[];
             };
             header?: never;
             path?: never;
@@ -1448,6 +1469,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaxonomyCategory"][];
+                };
+            };
+        };
+    };
+    types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
         };

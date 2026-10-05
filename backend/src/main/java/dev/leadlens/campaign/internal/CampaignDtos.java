@@ -22,6 +22,8 @@ final class CampaignDtos {
     /**
      * Create request. Which region fields are required depends on {@code regionType}, which annotations cannot express
      * on their own, so {@link CampaignService} checks the combination.
+     *
+     * @param types names of the campaign's types (S3-24); a name that is not a type yet becomes one
      */
     record CreateCampaign(
             @NotBlank @Size(max = 200) String name,
@@ -32,9 +34,14 @@ final class CampaignDtos {
             @Nullable @Min(-180) @Max(180) Double centerLongitude,
             @Nullable @Min(1) @Max(300) Integer radiusKm,
             @NotEmpty List<SourceType> sources,
-            @Nullable String scheduleCron) {}
+            @Nullable String scheduleCron,
+            @Nullable List<String> types) {}
 
-    /** Patch request: every field is optional, null means "leave unchanged" (docs/10 uses PATCH). */
+    /**
+     * Patch request: every field is optional, null means "leave unchanged" (docs/10 uses PATCH).
+     *
+     * @param types the complete list of the campaign's types; an empty list removes them all
+     */
     record PatchCampaign(
             @Nullable @Size(max = 200) String name,
             @Nullable @Size(max = 2000) String description,
@@ -45,7 +52,8 @@ final class CampaignDtos {
             @Nullable @Min(1) @Max(300) Integer radiusKm,
             @Nullable List<SourceType> sources,
             @Nullable String scheduleCron,
-            @Nullable CampaignStatus status) {}
+            @Nullable CampaignStatus status,
+            @Nullable List<String> types) {}
 
     /**
      * @param scheduleCron standard cron in German time, e.g. {@code 0 2 * * *}; null = manual only (S2-08)
@@ -53,6 +61,7 @@ final class CampaignDtos {
      * @param lastRunAt when the newest run started; null when the campaign has never run (S3-23)
      * @param lastRunFinishedAt when that run ended; null while it is still running
      * @param lastRunStatus RUNNING, SUCCEEDED, PARTIAL or FAILED; RUNNING is how the list sees what is at work
+     * @param types what the campaign is sorted by in the list, in alphabetical order (S3-24)
      */
     record CampaignView(
             UUID id,
@@ -70,6 +79,7 @@ final class CampaignDtos {
             @Nullable Instant lastRunAt,
             @Nullable Instant lastRunFinishedAt,
             @Nullable String lastRunStatus,
+            List<String> types,
             CampaignStatus status,
             Instant createdAt,
             Instant updatedAt) {}
