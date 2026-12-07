@@ -45,7 +45,7 @@ jobs:
         run: |
           ./gradlew exportOpenApi --no-daemon
           git diff --exit-code ../api/openapi.yaml || (echo "::error::api/openapi.yaml is stale. Run ./gradlew exportOpenApi and commit." && exit 1)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: backend-reports, path: backend/build/reports }
 
@@ -168,7 +168,7 @@ jobs:
       - name: Container logs
         if: failure()
         run: E2E_ADMIN_PASSWORD_HASH=unused $COMPOSE logs --no-color > compose.log
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: e2e-report-${{ matrix.frontend }}
