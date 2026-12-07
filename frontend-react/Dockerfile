@@ -13,6 +13,7 @@ FROM nginx:1.29-alpine
 # templates/*.template are rendered with envsubst at startup: LEADLENS_BACKEND is where /api goes
 ENV LEADLENS_BACKEND=http://backend:8080
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \

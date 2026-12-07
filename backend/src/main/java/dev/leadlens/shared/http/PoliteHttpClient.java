@@ -35,27 +35,49 @@ public class PoliteHttpClient {
 
     private static final Logger log = LoggerFactory.getLogger(PoliteHttpClient.class);
 
+    /** Browsers stop at 20; a company website that needs more than five is broken or a trap. */
+    static final int MAX_REDIRECTS = 5;
+
     private final HttpClient http;
     private final PoliteHttpProperties properties;
     private final MeterRegistry meters;
     private final Sleeper sleeper;
     private final Clock clock;
     private final RobotsCache robots;
+    private final AddressGuard addressGuard;
     private final Map<String, Object> hostLocks = new ConcurrentHashMap<>();
     private final Map<String, Instant> lastRequestPerHost = new ConcurrentHashMap<>();
 
+    /** The production client: public internet only (see {@link AddressGuard}). */
     public PoliteHttpClient(PoliteHttpProperties properties, MeterRegistry meters) {
-        this(properties, meters, Sleeper.real(), Clock.systemUTC());
+        this(properties, meters, AddressGuard.publicInternetOnly());
+    }
+
+    /** With another address guard, e.g. {@link AddressGuard#unrestrictedForTests()} for a stub server on localhost. */
+    public PoliteHttpClient(PoliteHttpProperties properties, MeterRegistry meters, AddressGuard addressGuard) {
+        this(properties, meters, Sleeper.real(), Clock.systemUTC(), addressGuard);
     }
 
     PoliteHttpClient(PoliteHttpProperties properties, MeterRegistry meters, Sleeper sleeper, Clock clock) {
+        this(properties, meters, sleeper, clock, AddressGuard.unrestrictedForTests());
+    }
+
+    PoliteHttpClient(
+            PoliteHttpProperties properties,
+            MeterRegistry meters,
+            Sleeper sleeper,
+            Clock clock,
+            AddressGuard addressGuard) {
         this.properties = properties;
         this.meters = meters;
         this.sleeper = sleeper;
         this.clock = clock;
+        this.addressGuard = addressGuard;
+        // Redirects are followed by hand in exchange(): every hop goes through the address guard and the rate limit.
+        // The JDK's own NORMAL policy would follow a 302 to http://127.0.0.1:8000/ without asking anyone.
         this.http = HttpClient.newBuilder()
                 .connectTimeout(properties.connectTimeout())
-                .followRedirects(HttpClient.Redirect.NORMAL)
+                .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
         this.robots = new RobotsCache(clock, properties.robotsCacheTtl(), userAgentName());
     }
@@ -75,6 +97,7 @@ public class PoliteHttpClient {
      * The User-Agent cannot be overridden this way: it is what makes us reachable (docs/12).
      */
     public FetchResponse get(URI uri, Map<String, String> headers) {
+        addressGuard.check(uri); // before robots.txt: a blocked host gets no request at all, not even for robots.txt
         checkRobots(uri);
         return send(uri, null, headers);
     }
@@ -91,6 +114,7 @@ public class PoliteHttpClient {
 
     /** Like {@link #post(URI, String, String)}, with headers an API needs (a key, a field mask; S3-10). */
     public FetchResponse post(URI uri, String body, String contentType, Map<String, String> headers) {
+        addressGuard.check(uri); // before robots.txt: a blocked host gets no request at all, not even for robots.txt
         checkRobots(uri);
         return send(uri, new Body(body, contentType), headers);
     }
@@ -143,25 +167,8 @@ public class PoliteHttpClient {
         int attempt = 0;
 
         while (true) {
-            awaitSlot(uri);
-            HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
-                    .timeout(properties.readTimeoutFor(host))
-                    .header("User-Agent", userAgent)
-                    .header("Accept-Encoding", "gzip, deflate");
-            headers.forEach((name, value) -> {
-                if (!name.equalsIgnoreCase("User-Agent")) {
-                    builder.header(name, value);
-                }
-            });
-            if (body == null) {
-                builder.GET();
-            } else {
-                builder.header("Content-Type", body.contentType())
-                        .POST(HttpRequest.BodyPublishers.ofString(body.content()));
-            }
-            HttpRequest request = builder.build();
             try {
-                HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+                HttpResponse<byte[]> response = exchange(uri, body, headers, userAgent);
                 Duration retryIn = retryDelay(response, attempt);
                 if (retryIn != null && attempt < properties.maxRetries()) {
                     attempt++;
@@ -205,6 +212,62 @@ public class PoliteHttpClient {
                 record(sample, host, "failed");
                 throw new PoliteHttpException(uri + " was interrupted", e);
             }
+        }
+    }
+
+    /**
+     * One request, following up to {@link #MAX_REDIRECTS} redirects the way browsers do: 307/308 repeat the request,
+     * 301/302/303 continue with a GET, and https never falls back to http. Each hop is checked by the address guard
+     * and waits for its host's slot.
+     */
+    private HttpResponse<byte[]> exchange(URI uri, @Nullable Body body, Map<String, String> headers, String userAgent)
+            throws IOException, InterruptedException {
+        URI current = uri;
+        Body currentBody = body;
+        for (int hop = 0; ; hop++) {
+            addressGuard.check(current);
+            awaitSlot(current);
+            HttpRequest.Builder builder = HttpRequest.newBuilder(current)
+                    .timeout(properties.readTimeoutFor(current.getHost()))
+                    .header("User-Agent", userAgent)
+                    .header("Accept-Encoding", "gzip, deflate");
+            headers.forEach((name, value) -> {
+                if (!name.equalsIgnoreCase("User-Agent")) {
+                    builder.header(name, value);
+                }
+            });
+            if (currentBody == null) {
+                builder.GET();
+            } else {
+                builder.header("Content-Type", currentBody.contentType())
+                        .POST(HttpRequest.BodyPublishers.ofString(currentBody.content()));
+            }
+            HttpResponse<byte[]> response = http.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
+            int status = response.statusCode();
+            boolean redirect = status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+            if (!redirect) {
+                return response;
+            }
+            var location = response.headers().firstValue("Location");
+            if (location.isEmpty()) {
+                return response;
+            }
+            URI next;
+            try {
+                next = current.resolve(location.get().trim());
+            } catch (IllegalArgumentException badLocation) {
+                return response;
+            }
+            if ("https".equalsIgnoreCase(current.getScheme()) && !"https".equalsIgnoreCase(next.getScheme())) {
+                return response; // no downgrade, like the JDK's NORMAL policy
+            }
+            if (hop >= MAX_REDIRECTS) {
+                throw new PoliteHttpException(uri + " redirected more than " + MAX_REDIRECTS + " times");
+            }
+            if (status != 307 && status != 308) {
+                currentBody = null;
+            }
+            current = next;
         }
     }
 

@@ -116,9 +116,17 @@ leadlens:
     token: ${LEADLENS_METRICS_TOKEN:}
     refresh: 60s                    # how often leadlens_leads{campaign,status} is read from the database
   admin:
-    # Single operator account (ADR-0009). A blank hash means a random password is generated and logged at startup.
+    # Single operator account (ADR-0009). A blank hash means a random password is generated and logged at startup,
+    # unless require-password-hash is set (docker profile): then the app refuses to start instead.
     username: ${LEADLENS_ADMIN_USER:admin}
     password-hash: ${LEADLENS_ADMIN_PASSWORD_HASH:}
+    require-password-hash: false
+  login:
+    # Brute-force lockout of POST /api/v1/auth/login (in memory): a client address after 5 failures, a user name
+    # after 20 from anywhere, each for 15 minutes after the last failure. nginx rate-limits the endpoint as well.
+    max-failures-per-client: 5
+    max-failures-per-user: 20
+    lockout: 15m
   llm:
     profile: ${LEADLENS_LLM_PROFILE:small}
     # The embedding dimension (768) is fixed in the schema: every profile must use nomic-embed-text.
@@ -151,8 +159,29 @@ jobrunr:
     metrics:
       enabled: true
   dashboard:
-    enabled: true
+    # The dashboard runs on its own port, outside Spring Security: anyone who reaches :8000 can see, delete and
+    # re-run jobs. It is on for local development, off in the docker profile, and always behind a login when
+    # LEADLENS_JOBRUNR_DASHBOARD_PASSWORD is set. Compose binds the port to 127.0.0.1 either way.
+    enabled: ${LEADLENS_JOBRUNR_DASHBOARD_ENABLED:true}
     port: 8000
+    username: ${LEADLENS_JOBRUNR_DASHBOARD_USER:admin}
+    password: ${LEADLENS_JOBRUNR_DASHBOARD_PASSWORD:}
+
+server:
+  # Trust X-Forwarded-For/-Proto from the nginx container (Tomcat's RemoteIpValve trusts private addresses only), so the
+  # login lockout sees the browser's address and a Secure cookie works behind a TLS proxy.
+  forward-headers-strategy: native
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: strict
+        # true once the app is served over HTTPS (docs/04 "Production"); a Secure cookie is not sent over plain http.
+        secure: ${LEADLENS_SECURE_COOKIES:false}
+  error:
+    include-stacktrace: never
+    include-message: never
 
 management:
   endpoints:
@@ -207,6 +236,13 @@ spring:
     url: jdbc:postgresql://postgres:5432/${POSTGRES_DB:leadlens}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+leadlens:
+  admin:
+    # A container must not log a generated password where `docker logs` shows it: set LEADLENS_ADMIN_PASSWORD_HASH.
+    require-password-hash: true
+jobrunr:
+  dashboard:
+    enabled: ${LEADLENS_JOBRUNR_DASHBOARD_ENABLED:false}
 logging:
   structured:
     format:

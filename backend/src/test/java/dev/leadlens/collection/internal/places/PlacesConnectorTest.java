@@ -17,6 +17,7 @@ import dev.leadlens.collection.WebsiteCrawls;
 import dev.leadlens.collection.spi.CampaignRunContext;
 import dev.leadlens.collection.spi.CampaignRunContext.Region;
 import dev.leadlens.collection.spi.RawDocumentDraft;
+import dev.leadlens.shared.http.AddressGuard;
 import dev.leadlens.shared.http.PoliteHttpClient;
 import dev.leadlens.shared.http.PoliteHttpProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -159,7 +160,7 @@ class PlacesConnectorTest {
                 Set.of("localhost")); // a documented API, like the real host (ADR-0014)
         WebsiteCrawls crawls = (organizationId, campaignId, websiteUrl) -> crawled.add(campaignId + " " + websiteUrl);
         return new PlacesConnector(
-                new PoliteHttpClient(http, new SimpleMeterRegistry()),
+                new PoliteHttpClient(http, new SimpleMeterRegistry(), AddressGuard.unrestrictedForTests()),
                 new PlacesProperties(key, "http://localhost:" + server.port() + PATH, maxRequests, 3, 10),
                 crawls);
     }

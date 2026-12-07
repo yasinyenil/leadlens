@@ -51,12 +51,12 @@ Qwen3 "thinking" mode is disabled for extraction (Ollama `think=false`) to save 
 ## Containers (`infra/docker-compose.yml`)
 | Service | Image | Port (host) | Profile | Volume |
 |---|---|---|---|---|
-| `postgres` | `leadlens/postgres:17` (built from `infra/postgres`) | 5432 | default | `pgdata` |
+| `postgres` | `leadlens/postgres:17` (built from `infra/postgres`) | 127.0.0.1:5432 | default | `pgdata` |
 | `backup` | same image, runs `pg_dump` daily at 02:30, keeps 7 dumps | — | default | `./backups` |
-| `backend` | `ghcr.io/<owner>/leadlens-backend` | 8080, 8000 (JobRunr) | `app` | — |
+| `backend` | `ghcr.io/<owner>/leadlens-backend:${LEADLENS_IMAGE_TAG}` | 127.0.0.1:8080, 127.0.0.1:8000 (JobRunr, off in the container) | `app` | — |
 | `frontend` | `ghcr.io/<owner>/leadlens-frontend`: the Angular build on nginx (`frontend/Dockerfile`, `frontend/nginx/default.conf.template`); proxies `/api` and `/actuator/health` to `LEADLENS_BACKEND` (default `http://backend:8080`); healthy once the backend answers through it | 80 | `app` | — |
-| `prometheus` | `prom/prometheus`, scrapes `/actuator/prometheus` with `LEADLENS_METRICS_TOKEN` from `.env` | 9090 | `observability` | `promdata` |
-| `grafana` | `grafana/grafana`, data source and the LeadLens dashboard provisioned from `infra/observability/grafana` | 3000 | `observability` | `grafanadata` |
+| `prometheus` | `prom/prometheus`, scrapes `/actuator/prometheus` with `LEADLENS_METRICS_TOKEN` from `.env` | 127.0.0.1:9090 | `observability` | `promdata` |
+| `grafana` | `grafana/grafana`, data source and the LeadLens dashboard provisioned from `infra/observability/grafana`; refuses to start without `GRAFANA_ADMIN_PASSWORD` | 127.0.0.1:3000 | `observability` | `grafanadata` |
 
 Day-to-day development: only the default profile runs in Docker. The backend runs from IntelliJ and the frontend from `ng serve`, which gives fast reload and debugging.
 Full-stack demo: `docker compose --profile app --profile observability up -d`.
@@ -73,7 +73,7 @@ off, so the flows need no network and no Ollama.
 Metrics (S3-06): set `LEADLENS_METRICS_TOKEN` in `.env` (e.g. `openssl rand -hex 32`); the backend accepts it as a
 bearer token on `/actuator/prometheus`, and the Prometheus service writes it to the file its scrape config reads. With
 the backend in the IDE, `docker compose -f infra/docker-compose.yml --profile observability up -d` is enough:
-Prometheus scrapes `host.docker.internal:8080`. Grafana at http://localhost:3000 (admin / `GRAFANA_ADMIN_PASSWORD`)
+Prometheus scrapes `host.docker.internal:8080` (and `backend:8080` when the app profile runs). Grafana at http://localhost:3000 (admin / `GRAFANA_ADMIN_PASSWORD`)
 opens with the *LeadLens* dashboard: documents per source, leads per campaign and status, LLM latency and failures,
 outbound HTTP per host with retries and robots.txt blocks, jobs by state, retention, API errors, JVM heap. Edit it in
 `infra/observability/grafana/dashboards/leadlens.json`; the UI copy is read-only.
@@ -87,7 +87,29 @@ outbound HTTP per host with retries and robots.txt blocks, jobs by state, retent
 | 5432 | PostgreSQL |
 | 11434 | Ollama (native) |
 | 9090 / 3000 | Prometheus / Grafana |
-| 80 | nginx (app profile) |
+| 80 | nginx (app profile), the only port compose publishes to the network |
+
+Everything but :80 is bound to `127.0.0.1` (`LEADLENS_BIND_ADDRESS`). Docker writes its own iptables rules, so a port
+published on `0.0.0.0` is open to the network even when ufw/firewalld says otherwise. From another machine use an SSH
+tunnel: `ssh -L 8000:127.0.0.1:8000 <server>`.
+
+## Security baseline
+What protects the app when it runs anywhere but on the owner's PC. The response to a leaked secret is in
+[docs/runbooks/secret-leak-response.md](runbooks/secret-leak-response.md).
+
+| Concern | Measure | Where |
+|---|---|---|
+| Admin login brute force | lockout after 5 failures per client address / 20 per user name for 15 min (429 + `Retry-After`); nginx limits the endpoint to 5/min per address | `LoginAttemptLimiter`, `leadlens.login.*`, nginx `limit_req` |
+| Generated password in logs | the docker profile refuses to start without `LEADLENS_ADMIN_PASSWORD_HASH`; a malformed hash fails at startup instead of locking the operator out | `SecurityConfiguration` |
+| Session cookie | `HttpOnly`, `SameSite=Strict`, `Secure` with `LEADLENS_SECURE_COOKIES=true` behind HTTPS, 8 h timeout | `server.servlet.session` |
+| Browser hardening | CSP without inline scripts, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP; HSTS when the request came over HTTPS | `nginx/security-headers.conf` (both frontends) |
+| SSRF from crawled URLs | every request and every redirect hop is resolved and refused unless all addresses are public unicast; http(s) only; at most 5 redirects, no https→http | `AddressGuard`, `PoliteHttpClient` |
+| JobRunr dashboard | no login of its own: off in the container, password via `LEADLENS_JOBRUNR_DASHBOARD_PASSWORD`, port on 127.0.0.1 | `jobrunr.dashboard.*` |
+| Grafana | no `admin` fallback, sign-up and anonymous access off | compose |
+| Supply chain | images only from the owner's namespace (`GITHUB_OWNER`), pinnable per commit (`LEADLENS_IMAGE_TAG`); Prometheus/Grafana pinned; Actions pinned to SHAs; CI token read-only except the image push job; Dependabot for every npm folder, Dockerfiles and compose | compose, `.github/` |
+
+TLS: nginx listens on :80 only. For a server, put a TLS proxy in front (Caddy or the host's nginx) that sets
+`X-Forwarded-Proto: https`, then set `LEADLENS_SECURE_COOKIES=true`; nginx adds HSTS for such requests.
 
 ## Backup & restore
 - `backup` service: `pg_dump -Fc` daily at 02:30 into `infra/backups/leadlens-YYYYMMDD-HHMMSS.dump`, retaining 7 days.

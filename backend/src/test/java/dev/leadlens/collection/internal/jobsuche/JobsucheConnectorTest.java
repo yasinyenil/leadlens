@@ -15,6 +15,7 @@ import dev.leadlens.collection.spi.CampaignRunContext;
 import dev.leadlens.collection.spi.CampaignRunContext.Region;
 import dev.leadlens.collection.spi.RawDocumentDraft;
 import dev.leadlens.shared.geo.Geocoder;
+import dev.leadlens.shared.http.AddressGuard;
 import dev.leadlens.shared.http.PoliteHttpClient;
 import dev.leadlens.shared.http.PoliteHttpProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -245,7 +246,7 @@ class JobsucheConnectorTest {
                 Map.of(),
                 Set.of("localhost")); // a documented API, like the real host (ADR-0014)
         return new JobsucheConnector(
-                new PoliteHttpClient(http, new SimpleMeterRegistry()),
+                new PoliteHttpClient(http, new SimpleMeterRegistry(), AddressGuard.unrestrictedForTests()),
                 new JobsucheProperties(
                         "http://localhost:" + server.port() + PATH, "jobboerse-jobsuche", 100, maxPages, 10, 30),
                 FAKE_GEOCODER);

@@ -7,9 +7,10 @@ on:
     - cron: "0 3 * * *"   # nightly e2e
   workflow_dispatch:
 
+# Least privilege: read-only for every job. Only `images` may push to ghcr.io, and it only runs on main.
+# Actions are pinned to commit SHAs (a moved tag cannot change what runs here); Dependabot keeps them current.
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -23,7 +24,8 @@ jobs:
     outputs:
       images: ${{ steps.files.outputs.images }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - id: files
         # the image and e2e jobs need the frontend image (frontend/Dockerfile, S3-07)
         run: echo "images=$([ -f frontend/Dockerfile ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -33,16 +35,17 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: backend } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with: { distribution: temurin, java-version: "25" }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - run: ./gradlew check integrationTest jacocoTestReport --no-daemon
       - name: API contract is up to date
         run: |
           ./gradlew exportOpenApi --no-daemon
           git diff --exit-code ../api/openapi.yaml || (echo "::error::api/openapi.yaml is stale. Run ./gradlew exportOpenApi and commit." && exit 1)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: { name: backend-reports, path: backend/build/reports }
 
@@ -51,8 +54,9 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: "24", cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - run: npm run lint
@@ -70,8 +74,9 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend-react } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: "24", cache: npm, cache-dependency-path: frontend-react/package-lock.json }
       - run: npm ci
       - run: npm run lint
@@ -88,12 +93,16 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect.outputs.images == 'true'
     needs: [detect, backend, frontend, frontend-react]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with: { distribution: temurin, java-version: "25" }
-      - uses: gradle/actions/setup-gradle@v4
-      - uses: docker/login-action@v3
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - name: Backend image (Buildpacks)
         working-directory: backend
@@ -132,10 +141,11 @@ jobs:
       LEADLENS_FRONTEND_IMAGE: ${{ matrix.image }}
       COMPOSE: docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --profile app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with: { distribution: temurin, java-version: "25" }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Images (tagged as compose expects them, not pushed)
         run: |
           OWNER="${GITHUB_REPOSITORY_OWNER,,}"
@@ -149,7 +159,7 @@ jobs:
           E2E_ADMIN_PASSWORD_HASH="$(docker run --rm httpd:2.4-alpine htpasswd -bnBC 10 '' "$E2E_PASSWORD" | tr -d ':\n')"
           export E2E_ADMIN_PASSWORD_HASH
           $COMPOSE up -d --wait --wait-timeout 300
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: "24", cache: npm, cache-dependency-path: e2e/package-lock.json }
       - name: Playwright
         working-directory: e2e
@@ -158,7 +168,7 @@ jobs:
       - name: Container logs
         if: failure()
         run: E2E_ADMIN_PASSWORD_HASH=unused $COMPOSE logs --no-color > compose.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: e2e-report-${{ matrix.frontend }}

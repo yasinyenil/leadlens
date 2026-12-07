@@ -6,6 +6,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.leadlens.shared.http.AddressGuard;
 import dev.leadlens.shared.http.PoliteHttpClient;
 import dev.leadlens.shared.http.PoliteHttpProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -130,7 +131,8 @@ class WebsiteCrawlerTest {
                 Duration.ofSeconds(10),
                 Map.of(),
                 Set.of()); // company websites are never API hosts: robots.txt applies (ADR-0014)
-        PoliteHttpClient client = new PoliteHttpClient(http, new SimpleMeterRegistry());
+        PoliteHttpClient client =
+                new PoliteHttpClient(http, new SimpleMeterRegistry(), AddressGuard.unrestrictedForTests());
         return new WebsiteCrawler(client, new WebsiteCrawlProperties(true, maxPages, Duration.ofDays(30), 300));
     }
 }

@@ -15,6 +15,7 @@ import dev.leadlens.campaign.SourceType;
 import dev.leadlens.collection.spi.CampaignRunContext;
 import dev.leadlens.collection.spi.CampaignRunContext.Region;
 import dev.leadlens.collection.spi.RawDocumentDraft;
+import dev.leadlens.shared.http.AddressGuard;
 import dev.leadlens.shared.http.PoliteHttpClient;
 import dev.leadlens.shared.http.PoliteHttpProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -65,7 +66,8 @@ class OverpassConnectorTest {
                 Duration.ofSeconds(30),
                 Map.of(),
                 Set.of("localhost"));
-        PoliteHttpClient http = new PoliteHttpClient(properties, new SimpleMeterRegistry());
+        PoliteHttpClient http =
+                new PoliteHttpClient(properties, new SimpleMeterRegistry(), AddressGuard.unrestrictedForTests());
         OsmTagCatalog catalog = new OsmTagCatalog();
         connector = new OverpassConnector(
                 http,

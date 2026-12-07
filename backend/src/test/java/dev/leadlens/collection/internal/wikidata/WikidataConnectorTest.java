@@ -15,6 +15,7 @@ import dev.leadlens.campaign.SourceType;
 import dev.leadlens.collection.spi.CampaignRunContext;
 import dev.leadlens.collection.spi.CampaignRunContext.Region;
 import dev.leadlens.collection.spi.RawDocumentDraft;
+import dev.leadlens.shared.http.AddressGuard;
 import dev.leadlens.shared.http.PoliteHttpClient;
 import dev.leadlens.shared.http.PoliteHttpProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -56,7 +57,7 @@ class WikidataConnectorTest {
                 Map.of(),
                 Set.of("localhost")); // a documented API, like the real host (ADR-0014)
         connector = new WikidataConnector(
-                new PoliteHttpClient(http, new SimpleMeterRegistry()),
+                new PoliteHttpClient(http, new SimpleMeterRegistry(), AddressGuard.unrestrictedForTests()),
                 new WikidataProperties("http://localhost:" + server.port() + PATH, 500, 10));
     }
 

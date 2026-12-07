@@ -41,7 +41,7 @@ export class AuthControllerService extends BaseService implements AuthController
     }
 
     /**
-     * Starts a session. Returns 401 for wrong credentials.
+     * Starts a session. Returns 401 for wrong credentials and 429 after too many failed attempts.
      * @endpoint post /api/v1/auth/login
      * @param loginRequest 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

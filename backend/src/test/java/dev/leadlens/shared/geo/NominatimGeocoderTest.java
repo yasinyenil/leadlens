@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import dev.leadlens.shared.http.AddressGuard;
 import dev.leadlens.shared.http.PoliteHttpClient;
 import dev.leadlens.shared.http.PoliteHttpProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -160,7 +161,8 @@ class NominatimGeocoderTest {
                         Duration.ofSeconds(10),
                         Map.of(),
                         Set.of("localhost")), // a documented API, like the real host (ADR-0014)
-                new SimpleMeterRegistry());
+                new SimpleMeterRegistry(),
+                AddressGuard.unrestrictedForTests());
     }
 
     private record MapCache(Map<String, GeocodeCache.Entry> entries) implements GeocodeCache {
