@@ -80,7 +80,7 @@ services:
 
   prometheus:
     profiles: ["observability"]
-    image: prom/prometheus:v3.5.0
+    image: prom/prometheus:v3.16.0
     restart: unless-stopped
     env_file: ../.env
     # The scrape token comes from .env (LEADLENS_METRICS_TOKEN); Prometheus reads bearer tokens from a file only.
