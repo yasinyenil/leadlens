@@ -2,7 +2,7 @@
 # health check to the backend, so the SPA and the API share one origin (session cookie and XSRF work without CORS,
 # ADR-0009). Same nginx template and same contract with compose as frontend/Dockerfile, so the two are interchangeable.
 
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
