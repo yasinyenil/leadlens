@@ -378,6 +378,77 @@ class PoliteHttpClientTest {
         assertThat(sleeper.slept).contains(Duration.ofSeconds(30)).doesNotContain(Duration.ofSeconds(120));
     }
 
+    // --- SSRF guard and redirects -------------------------------------------------
+
+    @Test
+    void get_productionGuardAndLocalhost_isBlockedWithoutFetching() {
+        PoliteHttpClient client =
+                new PoliteHttpClient(properties(), meters, sleeper, clock, AddressGuard.publicInternetOnly());
+
+        assertThatThrownBy(() -> client.get(uri("/impressum"))).isInstanceOf(BlockedAddressException.class);
+        assertThat(server.getAllServeEvents()).isEmpty();
+    }
+
+    @Test
+    void get_redirect_isFollowed() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(
+                get(urlEqualTo("/old")).willReturn(aResponse().withStatus(301).withHeader("Location", "/new")));
+        server.stubFor(
+                get(urlEqualTo("/new")).willReturn(aResponse().withStatus(200).withBody("moved here")));
+
+        FetchResponse response = client().get(uri("/old"));
+
+        assertThat(response.isSuccess()).isTrue();
+        assertThat(response.body()).isEqualTo("moved here");
+        // every hop waits for the host's slot like any other request
+        assertThat(sleeper.slept).contains(Duration.ofSeconds(5));
+    }
+
+    @Test
+    void get_redirectToBlockedAddress_isNotFollowed() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(get(urlEqualTo("/page"))
+                .willReturn(aResponse().withStatus(302).withHeader("Location", "/internal/metadata")));
+        server.stubFor(
+                get(urlEqualTo("/internal/metadata")).willReturn(aResponse().withStatus(200)));
+        AddressGuard blocksInternal = target -> {
+            if (target.getPath().startsWith("/internal")) {
+                throw new BlockedAddressException(target, "test");
+            }
+        };
+        PoliteHttpClient client = new PoliteHttpClient(properties(), meters, sleeper, clock, blocksInternal);
+
+        assertThatThrownBy(() -> client.get(uri("/page"))).isInstanceOf(BlockedAddressException.class);
+        server.verify(0, getRequestedFor(urlEqualTo("/internal/metadata")));
+    }
+
+    @Test
+    void get_endlessRedirects_failsAfterTheLimit() {
+        stubRobots("User-agent: *\nAllow: /\n");
+        server.stubFor(
+                get(urlEqualTo("/loop")).willReturn(aResponse().withStatus(302).withHeader("Location", "/loop")));
+
+        assertThatThrownBy(() -> client().get(uri("/loop")))
+                .isInstanceOf(PoliteHttpException.class)
+                .hasMessageContaining("redirected more than");
+        server.verify(PoliteHttpClient.MAX_REDIRECTS + 1, getRequestedFor(urlEqualTo("/loop")));
+    }
+
+    @Test
+    void post_seeOther_continuesWithGet() {
+        server.stubFor(post(urlEqualTo("/api/query"))
+                .willReturn(aResponse().withStatus(303).withHeader("Location", "/api/result")));
+        server.stubFor(get(urlEqualTo("/api/result"))
+                .willReturn(aResponse().withStatus(200).withBody("result")));
+
+        FetchResponse response = apiClient().post(uri("/api/query"), "q", "text/plain");
+
+        assertThat(response.body()).isEqualTo("result");
+        server.verify(postRequestedFor(urlEqualTo("/api/query")));
+        server.verify(getRequestedFor(urlEqualTo("/api/result")));
+    }
+
     // --- helpers ---------------------------------------------------------------
 
     private PoliteHttpClient client() {

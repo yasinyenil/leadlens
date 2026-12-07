@@ -74,6 +74,15 @@ describe('Login', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid username or password.');
   });
 
+  it('says so when the backend locks out after too many failures', async () => {
+    stubApi({ 'POST /api/v1/auth/login': { status: 429 } });
+    renderLogin();
+
+    await signIn('wrong');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many failed sign-ins.');
+  });
+
   it('probes the session first in a fresh browser, so the login carries an XSRF token', async () => {
     document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     const fetch = stubApi({

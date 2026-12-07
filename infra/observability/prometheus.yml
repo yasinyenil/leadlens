@@ -9,5 +9,6 @@ scrape_configs:
       type: Bearer
       credentials_file: /tmp/metrics-token
     static_configs:
-      # backend in IDE on the host, or the 'backend' container in the app profile
-      - targets: ["host.docker.internal:8080"]
+      # the 'backend' container of the app profile (same compose network), or the backend in the IDE on the host.
+      # One of the two is always down. The container is not reached through the host: its port is bound to 127.0.0.1.
+      - targets: ["backend:8080", "host.docker.internal:8080"]

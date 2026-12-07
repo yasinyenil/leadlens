@@ -69,10 +69,19 @@ wait_for() { # wait_for <url> <seconds> <label>
 ensure_env() {
   [ -f .env ] && return 0
   info ".env bulunamadı, .env.example'dan üretiliyor"
-  local password
-  password="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)"
-  sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$password/" \
-      -e "s/^GRAFANA_ADMIN_PASSWORD=.*/GRAFANA_ADMIN_PASSWORD=$password/" .env.example > .env
+  # her secret ayrı: biri sızarsa diğerleri ayakta kalır
+  local db_password grafana_password metrics_token
+  db_password="$(random_secret 24)"
+  grafana_password="$(random_secret 24)"
+  metrics_token="$(random_secret 40)"
+  sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$db_password/" \
+      -e "s/^GRAFANA_ADMIN_PASSWORD=.*/GRAFANA_ADMIN_PASSWORD=$grafana_password/" \
+      -e "s/^LEADLENS_METRICS_TOKEN=.*/LEADLENS_METRICS_TOKEN=$metrics_token/" .env.example > .env
+  chmod 600 .env 2>/dev/null || true
+}
+
+random_secret() {
+  head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "$1"
 }
 
 # --- lifecycle ---------------------------------------------------------------
@@ -136,7 +145,7 @@ start() {
   else
     warn "JDK 25 bulunamadı, backend konteynerde çalıştırılıyor ($GRADLE_IMAGE)"
     ( MSYS_NO_PATHCONV=1 docker run --rm --name "$BACKEND_CONTAINER" \
-        --network leadlens_default -p "$BACKEND_PORT:8080" -p 8000:8000 \
+        --network leadlens_default -p "127.0.0.1:$BACKEND_PORT:8080" -p 127.0.0.1:8000:8000 \
         -v "$ROOT:/work" -w /work/backend \
         -v leadlens-gradle-home:/home/gradle/.gradle -e GRADLE_USER_HOME=/home/gradle/.gradle \
         -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/leadlens \

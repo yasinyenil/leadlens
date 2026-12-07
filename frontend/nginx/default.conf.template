@@ -1,22 +1,41 @@
-# nginx for the LeadLens SPA (S3-07). ${LEADLENS_BACKEND} is filled in at container start.
+# nginx for the LeadLens SPA (S3-07). ${LEADLENS_BACKEND} is filled in at container start. Kept identical to
+# frontend-react/nginx/default.conf.template (ADR-0015).
+
+# HSTS only behind TLS. nginx itself listens on :80; TLS is terminated by the host's proxy (docs/04 "Production").
+map $http_x_forwarded_proto $leadlens_hsts {
+    https   "max-age=31536000; includeSubDomains";
+    default "";
+}
+
+# Brute-force brake for the single admin login (the backend has its own lockout as well): 5 attempts per minute and
+# client address, a burst of 5, then 429.
+limit_req_zone $binary_remote_addr zone=leadlens_login:1m rate=5r/m;
+limit_req_status 429;
+
 server {
     listen 80;
     server_name _;
     root /usr/share/nginx/html;
+    server_tokens off;
 
     # the SPA is a few MB at most; the CSV import allows 10 MB (docs/08), plus multipart overhead
     client_max_body_size 12m;
 
-    # add_header in a location replaces the server's, so the locations that set Cache-Control repeat these
-    add_header X-Content-Type-Options nosniff always;
-    add_header X-Frame-Options DENY always;
-    add_header Referrer-Policy same-origin always;
+    include /etc/nginx/snippets/security-headers.conf;
+
+    location = /api/v1/auth/login {
+        limit_req zone=leadlens_login burst=5 nodelay;
+        proxy_pass ${LEADLENS_BACKEND};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $leadlens_scheme;
+    }
 
     location /api/ {
         proxy_pass ${LEADLENS_BACKEND};
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto $leadlens_scheme;
         # exports and LLM-backed calls (keyword expansion, search) can take a while on a CPU-only machine
         proxy_read_timeout 300s;
     }
@@ -36,17 +55,19 @@ server {
     location ~* \.(?:js|css|woff2?|svg|png|ico)$ {
         expires 1y;
         add_header Cache-Control "public, immutable";
-        add_header X-Content-Type-Options nosniff always;
-        add_header X-Frame-Options DENY always;
-        add_header Referrer-Policy same-origin always;
+        include /etc/nginx/snippets/security-headers.conf;
         try_files $uri =404;
     }
 
     location / {
         add_header Cache-Control "no-cache";
-        add_header X-Content-Type-Options nosniff always;
-        add_header X-Frame-Options DENY always;
-        add_header Referrer-Policy same-origin always;
+        include /etc/nginx/snippets/security-headers.conf;
         try_files $uri $uri/ /index.html;
     }
+}
+
+# The scheme the browser used: a TLS proxy in front tells us with X-Forwarded-Proto, otherwise it is our own.
+map $http_x_forwarded_proto $leadlens_scheme {
+    https   https;
+    default $scheme;
 }

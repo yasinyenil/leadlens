@@ -8,9 +8,24 @@ updates:
     directory: /frontend
     schedule: { interval: weekly }
     groups: { angular: { patterns: ["@angular*"] } }
+  - package-ecosystem: npm
+    directory: /frontend-react
+    schedule: { interval: weekly }
+    groups: { react: { patterns: ["react", "react-dom", "@types/react*"] } }
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule: { interval: weekly }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
   - package-ecosystem: docker
     directory: /infra/postgres
+    schedule: { interval: monthly }
+  # nginx and node base images of both frontends
+  - package-ecosystem: docker
+    directories: [/frontend, /frontend-react]
+    schedule: { interval: monthly }
+  # pinned Prometheus and Grafana images in infra/docker-compose.yml
+  - package-ecosystem: docker-compose
+    directory: /infra
     schedule: { interval: monthly }

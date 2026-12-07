@@ -1,5 +1,10 @@
 name: leadlens
 
+# Only the frontend (nginx, :80) is published to the network. Everything else is bound to 127.0.0.1: Docker writes its
+# own iptables rules, so a published port bypasses ufw/firewalld, and Postgres, the JobRunr dashboard, Prometheus and
+# Grafana must never be reachable from outside. Reach them from another machine through an SSH tunnel
+# (ssh -L 8000:127.0.0.1:8000 server). LEADLENS_BIND_ADDRESS can widen it on purpose, e.g. inside a private network.
+
 services:
   postgres:
     build: ./postgres
@@ -9,7 +14,7 @@ services:
     environment:
       TZ: Europe/Berlin
     command: ["postgres", "-c", "shared_buffers=512MB", "-c", "work_mem=16MB", "-c", "max_connections=50"]
-    ports: ["5432:5432"]
+    ports: ["${LEADLENS_BIND_ADDRESS:-127.0.0.1}:5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -35,7 +40,9 @@ services:
 
   backend:
     profiles: ["app"]
-    image: ghcr.io/${GITHUB_OWNER:-owner}/leadlens-backend:latest
+    # Pulled from the repository owner's own namespace only. Pin a commit (LEADLENS_IMAGE_TAG=<git sha>, CI pushes
+    # one per main build) on a server rather than following latest.
+    image: ghcr.io/${GITHUB_OWNER:-yasinyenil}/leadlens-backend:${LEADLENS_IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file: ../.env
     environment:
@@ -44,7 +51,11 @@ services:
       LEADLENS_OLLAMA_BASE_URL: http://host.docker.internal:11434
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     extra_hosts: ["host.docker.internal:host-gateway"]
-    ports: ["8080:8080", "8000:8000"]
+    # 8080: Prometheus and local debugging only, the browser goes through nginx. 8000: the JobRunr dashboard, which
+    # has no login of its own unless LEADLENS_JOBRUNR_DASHBOARD_PASSWORD is set and is off in the docker profile.
+    ports:
+      - "${LEADLENS_BIND_ADDRESS:-127.0.0.1}:8080:8080"
+      - "${LEADLENS_BIND_ADDRESS:-127.0.0.1}:8000:8000"
     depends_on:
       postgres: { condition: service_healthy }
     deploy:
@@ -55,7 +66,7 @@ services:
     profiles: ["app"]
     # Angular by default. LEADLENS_FRONTEND_IMAGE=leadlens-frontend-react serves the React build instead; both images
     # are nginx with the same config and talk to the same backend (ADR-0015).
-    image: ghcr.io/${GITHUB_OWNER:-owner}/${LEADLENS_FRONTEND_IMAGE:-leadlens-frontend}:latest
+    image: ghcr.io/${GITHUB_OWNER:-yasinyenil}/${LEADLENS_FRONTEND_IMAGE:-leadlens-frontend}:${LEADLENS_IMAGE_TAG:-latest}
     restart: unless-stopped
     ports: ["80:80"]
     depends_on: [backend]
@@ -69,7 +80,7 @@ services:
 
   prometheus:
     profiles: ["observability"]
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.5.0
     restart: unless-stopped
     env_file: ../.env
     # The scrape token comes from .env (LEADLENS_METRICS_TOKEN); Prometheus reads bearer tokens from a file only.
@@ -83,20 +94,32 @@ services:
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - promdata:/prometheus
-    ports: ["9090:9090"]
+    ports: ["${LEADLENS_BIND_ADDRESS:-127.0.0.1}:9090:9090"]
 
   grafana:
     profiles: ["observability"]
-    image: grafana/grafana:latest
+    image: grafana/grafana:12.1.1
     restart: unless-stopped
+    env_file: ../.env
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    # The admin password comes from GRAFANA_ADMIN_PASSWORD in the repo-root .env. Compose itself does not read that
+    # file for ${...}, which is how the old "${GRAFANA_ADMIN_PASSWORD:-admin}" always ended up as "admin". No password,
+    # no Grafana. Grafana applies it when its volume is created; change it later in the UI or with grafana-cli.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        [ -n "$${GRAFANA_ADMIN_PASSWORD}" ] || { echo "GRAFANA_ADMIN_PASSWORD is empty in .env" >&2; exit 1; };
+        export GF_SECURITY_ADMIN_PASSWORD="$${GRAFANA_ADMIN_PASSWORD}";
+        exec /run.sh
     volumes:
       - grafanadata:/var/lib/grafana
       # data source and the committed LeadLens dashboard, provisioned at startup (S3-06)
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
-    ports: ["3000:3000"]
+    ports: ["${LEADLENS_BIND_ADDRESS:-127.0.0.1}:3000:3000"]
     depends_on: [prometheus]
 
 volumes:

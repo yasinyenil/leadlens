@@ -22,7 +22,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CurrentUser"
           description: OK
-      summary: Starts a session. Returns 401 for wrong credentials.
+      summary: Starts a session. Returns 401 for wrong credentials and 429 after too many failed attempts.
       tags:
       - auth-controller
   /api/v1/auth/logout:

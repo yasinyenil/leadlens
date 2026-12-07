@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Starts a session. Returns 401 for wrong credentials. */
+        /** Starts a session. Returns 401 for wrong credentials and 429 after too many failed attempts. */
         post: operations["login"];
         delete?: never;
         options?: never;

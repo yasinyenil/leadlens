@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { ApiError } from '@/api/client';
 import { useAuth } from '@/core/auth/auth-context';
 import { t } from '@/i18n';
 import { ErrorText } from '@/shared/ui/feedback';
@@ -28,9 +29,13 @@ export default function Login() {
     try {
       await auth.login(username, password);
       await navigate(search.get('returnUrl') ?? '/dashboard');
-    } catch {
-      // Never say which half was wrong, mirroring the backend.
-      setError(t('Invalid username or password.'));
+    } catch (e) {
+      // Never say which half was wrong, mirroring the backend. 429: the backend's brute-force lockout.
+      setError(
+        e instanceof ApiError && e.status === 429
+          ? t('Too many failed sign-ins. Try again in a few minutes.')
+          : t('Invalid username or password.'),
+      );
     } finally {
       setSubmitting(false);
     }

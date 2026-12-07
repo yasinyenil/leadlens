@@ -165,7 +165,33 @@ class AuthenticationIT {
         assertThat(cookie("JSESSIONID").map(HttpCookie::getValue)).isPresent().isNotEqualTo(before);
     }
 
+    @Test
+    void login_tooManyFailuresFromOneClient_isLockedOutEvenWithTheRightPassword() throws Exception {
+        // Its own client address (nginx passes it as X-Forwarded-For), so the lockout does not leak into other tests.
+        String client = "203.0.113.7";
+        for (int attempt = 0; attempt < 5; attempt++) {
+            assertThat(loginFrom(client, USERNAME, "guess-" + attempt).statusCode())
+                    .isEqualTo(401);
+        }
+
+        HttpResponse<String> locked = loginFrom(client, USERNAME, PASSWORD);
+
+        assertThat(locked.statusCode()).isEqualTo(429);
+        assertThat(locked.headers().firstValue("Retry-After")).isPresent();
+        assertThat(loginFrom("203.0.113.8", USERNAME, PASSWORD).statusCode()).isEqualTo(200);
+    }
+
     // --- helpers ---------------------------------------------------------------
+
+    private HttpResponse<String> loginFrom(String clientAddress, String username, String password) throws Exception {
+        get("/api/v1/auth/me");
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + "/api/v1/auth/login"))
+                .header("Content-Type", "application/json")
+                .header("X-Forwarded-For", clientAddress)
+                .POST(HttpRequest.BodyPublishers.ofString(credentials(username, password)));
+        cookie("XSRF-TOKEN").ifPresent(token -> request.header("X-XSRF-TOKEN", token.getValue()));
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
 
     private HttpResponse<String> login(String username, String password) throws Exception {
         get("/api/v1/auth/me"); // the browser's first call; hands us the XSRF cookie

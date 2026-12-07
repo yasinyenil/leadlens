@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,19 +31,35 @@ class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository contextRepository;
+    private final LoginAttemptLimiter attempts;
 
-    AuthController(AuthenticationManager authenticationManager, SecurityContextRepository contextRepository) {
+    AuthController(
+            AuthenticationManager authenticationManager,
+            SecurityContextRepository contextRepository,
+            LoginAttemptLimiter attempts) {
         this.authenticationManager = authenticationManager;
         this.contextRepository = contextRepository;
+        this.attempts = attempts;
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Starts a session. Returns 401 for wrong credentials.")
+    @Operation(summary = "Starts a session. Returns 401 for wrong credentials and 429 after too many failed attempts.")
     CurrentUser login(
             @RequestBody @Validated LoginRequest request, HttpServletRequest http, HttpServletResponse response) {
+        // The client address is the browser's, not nginx's: server.forward-headers-strategy=native reads
+        // X-Forwarded-For from the trusted proxy (≈ ForwardedHeadersMiddleware).
+        String client = http.getRemoteAddr();
+        attempts.checkAllowed(client, request.username());
         // Bad credentials bubble up as AuthenticationException and are translated to 401 (see GlobalErrorHandler).
-        Authentication authentication = authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
+        } catch (AuthenticationException failed) {
+            attempts.recordFailure(client, request.username());
+            throw failed;
+        }
+        attempts.recordSuccess(client, request.username());
 
         // A new session id after login prevents session fixation.
         HttpSession existing = http.getSession(false);

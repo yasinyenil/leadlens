@@ -1,6 +1,7 @@
 package dev.leadlens.shared.internal.security;
 
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -33,10 +34,13 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
  * <p>No CORS and no JWT: the SPA is served from the same origin through the dev proxy or nginx.
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({AdminUserProperties.class, MetricsProperties.class})
+@EnableConfigurationProperties({AdminUserProperties.class, MetricsProperties.class, LoginProperties.class})
 class SecurityConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfiguration.class);
+
+    /** $2a$, $2b$ or $2y$ (htpasswd), a two-digit cost, then 53 characters of salt and hash. */
+    private static final Pattern BCRYPT_HASH = Pattern.compile("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$");
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -90,6 +94,19 @@ class SecurityConfiguration {
 
     @Bean
     UserDetailsService userDetailsService(AdminUserProperties properties, PasswordEncoder passwordEncoder) {
+        if (!properties.hasPasswordHash() && properties.requirePasswordHash()) {
+            // A container's log is readable by everyone with `docker logs`: a generated password there is a leak.
+            throw new IllegalStateException(
+                    "LEADLENS_ADMIN_PASSWORD_HASH is not set. Set it in .env to the bcrypt hash "
+                            + "of the admin password (docs/05-dev-environment.md); this profile does not generate one.");
+        }
+        if (properties.hasPasswordHash()
+                && !BCRYPT_HASH.matcher(properties.passwordHash()).matches()) {
+            // A malformed hash never matches any password, so the operator would be locked out without a clue.
+            throw new IllegalStateException(
+                    "LEADLENS_ADMIN_PASSWORD_HASH is not a bcrypt hash (60 characters, starting "
+                            + "with $2a$, $2b$ or $2y$, no quotes)");
+        }
         String passwordHash = properties.hasPasswordHash()
                 ? properties.passwordHash()
                 : generateAndLogTemporaryPassword(properties.username(), passwordEncoder);
